@@ -52,13 +52,7 @@ jobs:
           npx electron-builder --win --publish never
           ls dist
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: VolleyManager-windows
-          path: |
-            desktop/dist/VolleyManager-Setup.exe
-            desktop/dist/VolleyManager-Portable.exe
-
+      # bez upload-artifact: pliki trafiają tylko do Releases (nie zajmują miejsca na artefakty Actions)
       - name: Opublikuj w Releases (stały link)
         shell: bash
         env:
