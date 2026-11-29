@@ -1,12 +1,10 @@
 # 🏐 Golden Set: Volleyball Club Manager
 
-Manager siatkówki na PC i telefon, działający offline.
+Manager siatkówki na PC (Windows), działający offline.
 
-**Zagraj:** https://matrixi96.github.io/volley-manager/
+> Na razie rozwijana jest tylko wersja na PC. Wersja w przeglądarce i na Androida jest wstrzymana.
 
 **Windows:** https://github.com/matrixi96/volley-manager/releases/tag/windows-latest — `VolleyManager-Setup.exe` (instalator) albo `VolleyManager-Portable.exe` (bez instalacji). Aplikacja (Electron, katalog `desktop/`) buduje się automatycznie po każdej zmianie gry; F11 = pełny ekran, Ctrl +/− = powiększenie.
-
-**Android (APK):** https://github.com/matrixi96/volley-manager/releases/tag/android-latest — pobierz `VolleyManager.apk` na telefonie i zainstaluj. Plik buduje się automatycznie (GitHub Actions, Capacitor) po każdej zmianie gry; nowa wersja instaluje się na starą i zapis zostaje. APK to wersja do wydania podpisana prywatnym kluczem, który jest tylko w sekretach repozytorium (`ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASS`, alias `goldenset`) — bez nich budowanie się zatrzymuje. Kopię klucza trzymaj poza repozytorium: bez niej nie da się wydać aktualizacji, która zainstaluje się na starą wersję.
 
 ## Co jest w grze
 - Kreator trenera (imię, wiek, doświadczenie, umiejętności i cechy mentalne), reputacja, cele zarządu, zwolnienia i oferty pracy.
@@ -25,14 +23,7 @@ Manager siatkówki na PC i telefon, działający offline.
 - Sponsorzy (tytularny, główny, techniczny, średni, mali), oferty co miesiąc, umowy 1–12 miesięcy; siedziba klubu decyduje o liczbie miejsc dla sponsorów i wielkości sztabu.
 - Transfery, kontrakty, wolni zawodnicy, finanse klubu.
 - Statystyki meczów i sezonu, liderzy, ranking drużyn.
-- Zapis automatyczny, 3 sloty i kod zapisu do przenoszenia gry między urządzeniami.
-
-## Instalacja jako aplikacja
-- **Android (Chrome):** otwórz adres gry → menu ⋮ → „Zainstaluj aplikację” / „Dodaj do ekranu głównego”.
-- **iPhone (Safari):** Udostępnij → „Do ekranu początkowego”.
-- **PC (Chrome / Edge):** ikona instalacji na końcu paska adresu.
-
-Po pierwszym otwarciu gra działa bez internetu.
+- Zapis automatyczny, 3 sloty i kod zapisu do przenoszenia gry między komputerami.
 
 ## Dla twórcy
 Źródła są w katalogu `src/`. Po zmianach zbuduj grę: `python src/build.py` (tworzy `index.html`).

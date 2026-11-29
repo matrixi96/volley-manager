@@ -1,12 +1,7 @@
 name: Android APK
 
+# Wersja na Androida jest wstrzymana — build tylko ręcznie (Actions → Android APK → Run workflow).
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'index.html'
-      - 'android/**'
-      - '.github/workflows/android.yml'
   workflow_dispatch:
 
 permissions:
