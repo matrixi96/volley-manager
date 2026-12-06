@@ -169,6 +169,9 @@ function tick(){const m=ui.match;if(!m||m.over||m.paused||m.animating||ui.to)ret
   // decyzje rywala (czas, zmiany) zapadają po zakończonej akcji, przed kolejną zagrywką
   const to1=m.sides[1].to;for(const s of aiTurn(m,1))m.log.push({t:esc(s),c:'sys'});
   if(m.sides[1].to<to1&&ui.speed>=800){m.comm={t:`Czas dla ${m.sides[1].team.short}. Trener rywala chce przerwać serię.`,w:1};startTimeout(1);return;}
+  // „Tylko ważne akcje”: zwykła akcja liczy się od razu, bez animacji
+  if(ui.imp&&typeof impNow==='function'&&!impNow(m)){const sl0=m.sets.length,sc0=m.score.slice();const ev0=doRally(m,true);if(!m.over)persistLive();m.comm=rallyComment(m,ev0,m.sets.length>sl0,sc0);
+    if(ev0.setEnd&&!m.over){ui.toReq=false;startSetBreak();return;}if(ui.toReq&&!m.over){ui.toReq=false;startTimeout(0);return;}render();schedule(90);return;}
   if(animOn()){m.comm=null;document.querySelectorAll('.mcom').forEach(e=>{e.textContent='';e.className='mcom';});}
   const hall=ui.mview!=='klasyczny'&&document.getElementById('mcv');const pre=animOn()&&hall?formation(m):null;
   const sl=m.sets.length,sc=m.score.slice();
@@ -225,7 +228,7 @@ function doRally(m,skipAI){let ret;ui.talkRes=null;if(!m.quick&&m._snapSet!==m.s
   if(ev.matchEnd){finishMatch(m);m.log.push({t:`KONIEC MECZU! <b>${esc(m.sides[m.winner].team.name)}</b> wygrywa ${Math.max(...m.setsWon)}:${Math.min(...m.setsWon)}.`,c:'set'});}
   return ret;
 }
-function setSpeed(ms){ui.speed=ms;const m=ui.match;if(m&&!m.over){m.paused=false;ui.subSel=null;}render();schedule();}
+function setSpeed(ms){ui.speed=ms;ui.imp=false;const m=ui.match;if(m&&!m.over){m.paused=false;ui.subSel=null;}render();schedule();}
 function togglePause(){const m=ui.match;if(!m||m.over)return;if(ui.to){endTimeout();return;}m.paused=!m.paused;persistLive();
   if(m.animating){document.querySelectorAll('.ppbtn').forEach(b=>{b.textContent=m.paused?'▶ Graj':'⏸ Pauza';b.classList.toggle('go',m.paused);});return;}
   if(!m.paused)ui.subSel=null;render();schedule();}
@@ -285,7 +288,7 @@ function liveView(){
   ${m.over?`<div class="card row"><b>Mecz zakończony: ${esc(m.sides[m.winner].team.name)} wygrywa ${Math.max(...m.setsWon)}:${Math.min(...m.setsWon)}</b><span class="sp"></span><button class="btn" onclick="ui.view='post';render()">Podsumowanie</button><button class="ghost" onclick="ui.match=null;render()">Dalej</button></div>`:
   `<div class="card ctrl"><div class="row wrap">
     <button class="btn" onclick="togglePause()">${m.paused?'▶ Graj':'⏸ Pauza'}</button>
-    ${sp.map(([ms,l])=>`<button class="ghost ${ui.speed===ms&&!m.paused?'on':''}" onclick="setSpeed(${ms})">${l}</button>`).join('')}
+    ${sp.map(([ms,l])=>`<button class="ghost ${ui.speed===ms&&!m.paused?'on':''}" onclick="setSpeed(${ms})">${l}</button>`).join('')}<button class="ghost ${ui.imp?'on':''}" onclick="toggleImp()" title="Zwykłe akcje liczą się szybko w tle. Mecz zwalnia do normalnego tempa przy wyniku od 20 pkt w secie, przy serii 3 punktów, w tie-breaku i przy radzie asystenta.">⚡ Tylko ważne</button>
     <button class="ghost" onclick="simToSetEnd()">Do końca seta</button><button class="ghost" onclick="simToEnd()">Do końca meczu</button><button class="ghost" onclick="ui.mview=ui.mview==='klasyczny'?'hala':'klasyczny';render()">${ui.mview==='klasyczny'?'🏟️ Widok hali':'▦ Widok klasyczny'}</button>${v3dCan()&&ui.mview!=='klasyczny'?`<button class="ghost" onclick="v3dToggle()" title="Przełącz widok hali: 3D / 2D">${ui.v3d?'🏐 Hala 2D':'🎮 Hala 3D'}</button>`:''}<button class="ghost ${ui.anim!==false?'on':''}" onclick="ui.anim=ui.anim===false;render()" title="Animacja piłki przy prędkości Wolno i Normalnie">🏐 Animacja: ${ui.anim!==false?'wł.':'wył.'}</button></div>
    <div class="row wrap" style="margin-top:8px">
     <button class="ghost" ${a.to<=0?'disabled':''} onclick="myTimeout()">⏱ Czas (${a.to})</button>

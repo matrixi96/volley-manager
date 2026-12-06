@@ -142,7 +142,8 @@ function fmRecent(m){const s=S();let rows=[],title='Ostatnie wyniki';
 // ---- asystent ----
 function fmAdvice(m){if(m.over)return null;const a=m.sides[0],b=m.sides[1];const h=(m.hist||[]).filter(x=>x[0]===m.setNo);
   let run=0;for(let k=h.length-1;k>=0;k--){const prev=k?h[k-1]:[0,0,0];if(h[k][2]>prev[2])run++;else break;}
-  if(run>=3&&a.to>0)return {k:'to'+m.setNo+'-'+h.length,t:`Rywal zdobył ${run} punkty z rzędu. Weź czas i porozmawiaj z zespołem.`,btn:'Weź czas',act:'myTimeout()'};
+  if(run>=3&&a.to>0)return {k:'to'+m.setNo+'-'+h.length,t:`Rywal zdobył ${run} punkty z rzędu. Weź czas i porozmawiaj z zespołem.`,btn:'Weź czas',act:'myTimeout()',btn2:'🧘 Spokojnie!',act2:"myShout('calm')"};
+  {const sa=subAdvice(m);if(sa)return sa;}
   const oc=onCourt(a,m.serving===0);const tired=oc.filter(e=>e.role!=='L'&&e.p.en<55).sort((x,y)=>x.p.en-y.p.en)[0];
   if(tired&&a.subs>0)return {k:'sub'+tired.p.id,t:`${tired.p.last} opada z sił (energia ${Math.round(tired.p.en)}%). Wpuść zmiennika.`,btn:'Wybierz zmianę',act:`selSub(${tired.slot})`};
   if(typeof MENT!=='undefined'&&MENT){const sh=oc.filter(e=>(e.p.cf||0)<=-1.5).sort((x,y)=>x.p.cf-y.p.cf)[0];
@@ -158,9 +159,9 @@ function fmAdvice(m){if(m.over)return null;const a=m.sides[0],b=m.sides[1];const
 function fmAssistant(m){const ad=fmAdvice(m);if(!ad)return `<div class="card fmw"><div class="fmh"><b>Asystent</b></div><div class="small">Mecz zakończony.</div></div>`;
   const hid=ui.asstHide===ad.k;
   if(ui.asstOpen)return asstInline(m);
-  return `<div class="card fmw"><div class="fmh"><b>Asystent</b><button class="ghost sm" onclick="ui.asstOpen=1;render()">💬 Zapytaj</button></div>
+  return `<div class="card fmw ${ad.btn&&!hid&&/^(to|sub)/.test(ad.k)?'ashot':''}"><div class="fmh"><b>Asystent</b><button class="ghost sm" onclick="ui.asstOpen=1;render()">💬 Zapytaj</button></div>
    <div class="small fmat">${hid?'<span class="mut">Brak nowych uwag.</span>':esc(ad.t)}</div>
-   ${ad.btn&&!hid?`<div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" onclick="${ad.act}">✓ ${esc(ad.btn)}</button><button class="ghost sm" onclick="ui.asstHide='${ad.k}';render()">✕</button></div>`:''}</div>`;}
+   ${ad.btn&&!hid?`<div class="row wrap" style="gap:6px;margin-top:6px"><button class="btn sm" onclick="${ad.act}">✓ ${esc(ad.btn)}</button>${ad.btn2?`<button class="ghost sm" onclick="${ad.act2}">${esc(ad.btn2)}</button>`:`<button class="ghost sm" onclick="ui.asstHide='${ad.k}';render()">✕</button>`}</div>`:''}</div>`;}
 // ---- dynamika meczu ----
 function fmMomentum(m){const h=m.hist||[];const kc=kitColors(m);const W=240,H=70,mid=H/2;
   const sets=[...new Set(h.map(x=>x[0]))];const n=Math.max(h.length,50);
@@ -207,7 +208,7 @@ function fmTop(m){const [a,b]=m.sides;const kc=kitColors(m);const sp=[[1600,'0,5
      <b class="fmpt ${m.serving===0&&!m.over?'srv':''}">${m.over?'–':m.score[0]}</b><span class="fmcol">:</span><b class="fmpt ${m.serving===1&&!m.over?'srv':''}">${m.over?'–':m.score[1]}</b>
      <b class="fmsw">${m.setsWon[1]}</b>${chip(1)}
      <span class="fmsets small mut">${m.sets.map(s=>`${s[0]}:${s[1]}`).join(' · ')}</span></div>
-   <div class="fmtr2">${m.over?'':`<button class="ghost sm" onclick="setSpeed(${nxt})" title="Prędkość">⏩ ${curSp>=0?sp[curSp][1]:'1x'}</button>
+   <div class="fmtr2">${m.over?'':`<button class="ghost sm ${ui.imp?'on':''}" onclick="toggleImp()" title="Zwykłe akcje liczą się szybko w tle. Mecz zwalnia do normalnego tempa przy wyniku od 20 pkt w secie, przy serii 3 punktów, w tie-breaku i przy radzie asystenta.">⚡ Tylko ważne</button><button class="ghost sm" onclick="setSpeed(${nxt})" title="Prędkość">⏩ ${ui.imp?'1x':curSp>=0?sp[curSp][1]:'1x'}</button>
      <button class="ghost sm ${ui.fmPanel==='more'?'on':''}" onclick="ui.fmPanel=ui.fmPanel==='more'?null:'more';render()" aria-label="Więcej">⋯</button>`}</div></div>`;}
 function fmPanel(m){const a=m.sides[0];
   if(ui.fmPanel==='tac')return `<div class="card fmpanel"><div class="row wrap" style="gap:12px">
@@ -215,7 +216,7 @@ function fmPanel(m){const a=m.sides[0];
     <label class="small">Rozegranie <select onchange="setDist(+this.value)">${DIST_OPT.map((o,i)=>`<option value="${i}" ${a.tactics.dist===i?'selected':''}>${o[0]}</option>`).join('')}</select></label>
     <span class="small mut">${esc(SERVE_OPT[a.tactics.serve][1])} ${esc(DIST_OPT[a.tactics.dist][1])}</span></div>
     ${distQHtml(a.tactics)}
-    <div class="tacgrid wide">${atkTacHtml(a.tactics)}</div>
+    <div class="tacgrid wide">${atkTacHtml(a.tactics)}</div>${typeof tkAtkPHtml==='function'?tkAtkPHtml(myTac()):''}
     <div class="tacgrid">${tgtTacHtml(m)}${srvTacRows(a.tactics,a.pl)}${shieldTacHtml(a.tactics,a.pl)}${freeTacHtml(a.tactics)}${p1TacHtml(a.tactics)}</div><div class="tacgrid wide">${blockTacHtml(a.tactics)}</div>${rotCard(m)}</div>`;
   if(ui.fmPanel==='more')return `<div class="card fmpanel"><div class="row wrap" style="gap:6px">
     <button class="ghost sm" onclick="ui.fmPanel=null;simToSetEnd()">⏭ Do końca seta</button><button class="ghost sm" onclick="ui.fmPanel=null;simToEnd()">⏭⏭ Do końca meczu</button>
@@ -357,7 +358,7 @@ function anaBars(m,i,D){const kc=kitColors(m)[i];if(!D.n)return '<div class="sma
 function fmAnalyst(m){const sk=anaSkill();const D1=anaData(m,1),D0=anaData(m,0);const adv=anaAdvice(m);
   const lvl=!sk?'brak analityka':sk<9?`słaby · ${sk}/20`:sk<15?`dobry · ${sk}/20`:`świetny · ${sk}/20`;
   return `<div class="card fmw"><div class="fmh"><b>Analityk</b><span class="small mut">${sk?esc(anaName())+' · ':''}${lvl}</span></div>
-   <div class="small"><b>${esc(m.sides[1].team.short)}</b> <span class="mut">rywal</span></div>${anaBars(m,1,D1)}
+   <div class="small"><b>${esc(m.sides[1].team.short)}</b> <span class="mut">rywal</span></div>${anaBars(m,1,D1)}${oppDirMap(m)}
    <div class="small" style="margin-top:6px"><b>${esc(m.sides[0].team.short)}</b> <span class="mut">Twoja drużyna</span></div>${anaBars(m,0,D0)}
    ${adv?`<div class="small anaadv">💡 ${adv.t}</div>`:!sk?'<div class="small mut">Bez analityka widać tylko ogólne tendencje. Zatrudnij go w zakładce Sztab.</div>':sk<9?'<div class="small mut">Słaby analityk: dane całych drużyn, zaokrąglone, z opóźnieniem.</div>':''}
    ${sk>=9?`<button class="link small" onclick="ui.fmPanel=ui.fmPanel==='ana'?null:'ana';render()">${ui.fmPanel==='ana'?'Zwiń':'Szczegóły zawodników'}</button>`:''}</div>`;}
@@ -447,6 +448,7 @@ function rallyComment(m,ev,setEnded,pre){const seq=ev.seq||[];const N=id=>{const
   return {t:t+x,w};}
 // ================= ASYSTENT NA ŻĄDANIE =================
 function asstAll(m){const a=m.sides[0],b=m.sides[1];const sk=staffSkill('asy');const A=teamTotals(a),B=teamTotals(b);const out=[];const h=(m.hist||[]).filter(x=>x[0]===m.setNo);
+  {const sa=subAdvice(m);if(sa)out.push({g:'Zmiana',t:sa.t,btn:sa.btn,act:sa.act});}
   // forma ostatnich akcji
   const lastN=h.slice(-8);let my=0;lastN.forEach((x,k)=>{const p=k?lastN[k-1]:(h[h.length-lastN.length-1]||[0,0,0]);if(x[1]>p[1])my++;});
   if(lastN.length>=6)out.push({g:'Przebieg',t:my>=6?`Gramy świetnie: ${my} z ostatnich ${lastN.length} punktów dla nas. Nic nie zmieniaj.`:my<=2?`Ostatnie ${lastN.length} akcji: tylko ${my} punkty dla nas. Rywal przejął inicjatywę.`:`Wyrównana gra: ${my} z ostatnich ${lastN.length} punktów dla nas.`,btn:my<=2&&a.to>0?'Weź czas':null,act:'myTimeout()'});
@@ -501,3 +503,41 @@ function myShout(k){const m=ui.match;if(!m||m.over||ui.to)return;const t0=SHOUTS
   m.log.push({t:`🗣️ ${esc(who)}: „${esc(t[1])}” — efekt na drużynę: ${esc(fxText(m.sides[0].sh))}${r.up?` — ${r.up} zawodników podbudowanych`:''}${r.dn?`, ${r.dn} spiętych`:''}${r.f<0.5?' (zawodnicy już to dziś słyszeli, słabszy efekt)':''}.`,c:'sys'});
   ui.shout={t:t[1],ic:t[2],t0:Date.now(),r:rs};m.comm={t:`🗣️ ${who}: „${t[1]}”`,w:0};persistLive();
   if(m.animating){updateShoutBar();document.querySelectorAll('.mcom').forEach(e=>{e.textContent=m.comm.t;e.className='mcom me';});return;}render();}
+
+// ================= MECZ NA ŻYWO: RADA ZMIANY, MAPA KIERUNKÓW RYWALA, TEMPO „TYLKO WAŻNE AKCJE” =================
+// rada asystenta: słaby atakujący na boisku (np. 1 z 5) i wypoczęty zmiennik na tej samej pozycji na ławce
+function subAdvice(m){const a=m.sides[0];if(!m||m.over||a.subs<=0)return null;const L=ui.asstLater||{};
+  const bench=benchOf(a).filter(p=>!(p.inj>0)&&(p.en??100)>=80);if(!bench.length)return null;
+  const weak=onCourt(a,m.serving===0).filter(e=>(e.role==='P'||e.role==='A'||e.role==='S')&&e.p.st&&e.p.st.att>=5&&e.p.st.kill/e.p.st.att<=0.22)
+    .sort((x,y)=>x.p.st.kill/x.p.st.att-y.p.st.kill/y.p.st.att);
+  for(const e of weak){const k='sub'+m.setNo+'-'+e.p.id;if(L[k])continue;
+    const r=bench.filter(p=>p.pos===e.role).sort((x,y)=>rating(y)-rating(x))[0];if(!r)continue;
+    return {k,t:`${e.p.last} ma tylko ${e.p.st.kill} z ${e.p.st.att} skończonych ataków. Na ławce czeka wypoczęty ${r.last} (energia ${Math.round(r.en??100)}%).`,
+      btn:_t('Zmień: {0} za {1}',r.last,e.p.last),act:`asstSub(${e.slot},'${r.id}')`,btn2:'Później',act2:`asstLater('${k}')`};}
+  return null;}
+// ta sama zmiana co ręczna (doSub); „Później” ukrywa radę do końca seta
+function asstSub(slot,pid){const m=ui.match;if(!m||m.over)return;ui.subSel=slot;doSub(pid);}
+function asstLater(k){(ui.asstLater||(ui.asstLater={}))[k]=1;render();}
+// mapa kierunków ataku rywala: mini-boisko (nasza połowa, siatka u góry), grubość kreski = jak często
+function oppDirMap(m){const sk=anaSkill();const ds=(m.dirStats||[]).filter(d=>d.i===1&&d.d!=='free');
+  if(ds.length<3)return '<div class="small mut dmh">Mapa ataków rywala pojawi się po kilku akcjach.</div>';
+  const t=m.sides[0].tactics;const kc=kitColors(m)[1];const det=sk>=9;const N=12;
+  // L4 = lewe skrzydło rywala (atakuje przed naszą prawą stroną siatki), R2 = prawe skrzydło rywala
+  const G={L4:{x:84,c:[18,86],l:[90,88],tp:[72,24]},R2:{x:16,c:[82,86],l:[10,88],tp:[28,24]}};
+  const ln=(x0,to,v,dash)=>v>0?`<line x1="${x0}" y1="${N}" x2="${to[0]}" y2="${to[1]}" stroke="${kc}" stroke-width="${(0.8+v*4.5).toFixed(1)}" stroke-linecap="round" opacity="${(0.35+v*0.55).toFixed(2)}"${dash?' stroke-dasharray="2.5 3"':''}/>`:'';
+  const tx=(x,y,v)=>det&&v>0?`<text x="${x}" y="${y}" class="dmt">${Math.round(v*100)}%</text>`:'';
+  let svg='',btn='';
+  for(const [w,key,side] of [['L4','blkR','R'],['R2','blkL','L']]){const xs=ds.filter(d=>d.w===w);const n=xs.length;if(!n)continue;const g=G[w];
+    const c=xs.filter(d=>d.d==='cross').length,l=xs.filter(d=>d.d==='line').length,tp=xs.filter(d=>d.d==='tip').length;
+    const sh=k=>det?k/n:Math.round(k/n*3)/3;// bez analityka tylko z grubsza
+    svg+=ln(g.x,g.c,sh(c))+ln(g.x,g.l,sh(l))+ln(g.x,g.tp,sh(tp),1)+tx(g.x+(g.c[0]-g.x)*0.3,N+(g.c[1]-N)*0.3-3,c/n)+tx(g.l[0]+(w==='L4'?-8:8),76,l/n);
+    const cl=c+l;if(cl>=8&&!btn){const r=c/cl;const best=r>=0.62?0:r<=0.38?2:null;
+      if(best!=null&&(t[key]??1)!==best)btn=`<button class="btn sm" onclick="setBlk('${side}',${best});render()">🧱 Blok na ${best===0?'skos':'prostą'} z ${side==='L'?'lewej':'prawej'}</button><span class="small mut"> ${Math.round((best===0?r:1-r)*100)}% ataków z ${side==='L'?'prawego':'lewego'} skrzydła rywala idzie ${best===0?'po skosie':'po prostej'}.</span>`;}}
+  if(det){const xs=ds.filter(d=>d.w==='M');const n=xs.length;if(n){const f=k=>xs.filter(d=>d.d===k).length/n;
+    svg+=ln(50,[50,90],f('midS'))+ln(50,[14,84],f('midL'))+ln(50,[86,84],f('midR'));}}
+  return `<div class="dmap"><svg viewBox="0 0 100 100" class="dmsv" aria-label="Mapa kierunków ataku rywala"><rect x="3" y="${N}" width="94" height="84" class="dmc"/><line x1="3" y1="${N+28}" x2="97" y2="${N+28}" class="dm3"/><line x1="0" y1="${N}" x2="100" y2="${N}" class="dmn"/>${svg}</svg>
+   <div class="small mut">Kierunki ataków rywala na naszą połowę: grubsza kreska — częściej, przerywana — kiwka.${det?'':' Bez analityka tylko z grubsza; środek i procenty pokaże analityk.'}</div>${btn?`<div class="row wrap dmb">${btn}</div>`:''}</div>`;}
+// tempo „Tylko ważne akcje”: zwykłe akcje liczą się szybko w tle, ważne idą normalnym tempem
+function impNow(m){if(!m||m.over)return true;if(m.setNo>=5)return true;if(Math.max(...m.score)>=20)return true;if(m.run&&m.run.n>=3)return true;
+  const ad=fmAdvice(m);return !!(ad&&ad.btn&&ui.asstHide!==ad.k&&/^(to|sub)/.test(ad.k));}
+function toggleImp(){ui.imp=!ui.imp;if(ui.imp&&ui.speed<800)ui.speed=800;const m=ui.match;if(m&&!m.over&&!ui.to){m.paused=false;ui.subSel=null;}render();schedule();}

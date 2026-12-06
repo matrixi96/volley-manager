@@ -13,7 +13,7 @@ const EN={
  'Szukaj zawodnika…':'Search player…','NASTĘPNY DZIEŃ':'NEXT DAY','Przejdź do następnego dnia':'Go to the next day','WRÓĆ DO MECZU':'BACK TO MATCH','GRAJ MECZ':'PLAY MATCH','DALEJ':'CONTINUE',
  'Sezon':'Season','Sparingi':'Friendlies','Przerwa':'Off-season','Koniec sezonu':'End of season','Play-off':'Play-offs',
  'Rozgrywki':'Competition','Następny rywal':'Next opponent','Morale':'Morale','Zgranie':'Cohesion','Zarząd':'Board','Kibice':'Fans','Pozycja':'Position','Budżet':'Balance',
- 'Sparing {0}/{1}':'Friendly {0}/{1}','{0} · {1}. kolejka':'{0} · round {1}','wolny':'free agent','Brak zawodników.':'No players.',
+ 'Sparing {0}/{1}':'Friendly {0}/{1}','Zmień: {0} za {1}':'Swap: {0} for {1}','{0} · {1}. kolejka':'{0} · round {1}','wolny':'free agent','Brak zawodników.':'No players.',
  // pozycje
  'Rozgrywający':'Setter','Atakujący':'Opposite','Przyjmujący':'Outside hitter','Środkowy':'Middle blocker','Libero':'Libero',
  'ROZ':'SET','ATA':'OPP','PRZ':'OH','ŚRO':'MB','LIB':'LIB',
