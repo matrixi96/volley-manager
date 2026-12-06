@@ -372,7 +372,8 @@ function attackPhase(m,A,q,by,log,act,pd){
   // taktyka ataku: AT 0 = mieszany, 1 = mocny atak, 2 = więcej kiwek; AD 0 = wg zawodnika, 1 = skos, 2 = prosta, 3 = za blok, 4 = obijanie bloku
   // ustawienia strefy (lewe skrzydło / środek / prawe skrzydło / druga linia) nadpisują ogólne
   const ZK=!fr?'B':wing==='M'?'M':wing==='L4'?'L':'R';const TZ=(side.tactics.atkZ&&side.tactics.atkZ[ZK])||{};
-  const AT=TZ.atk!=null?TZ.atk:(side.tactics.atk||0),AD=TZ.adir!=null?TZ.adir:(side.tactics.adir||0);
+  const TP=(side.tactics.atkP&&side.tactics.atkP[a.id])||{};// polecenie indywidualne dla zawodnika ma pierwszeństwo przed strefą
+  const AT=TP.atk!=null?TP.atk:TZ.atk!=null?TZ.atk:(side.tactics.atk||0),AD=TP.adir!=null?TP.adir:TZ.adir!=null?TZ.adir:(side.tactics.adir||0);
   let tipP=quick?0.02:sq<0.42?0.1+kiwN*0.3:0.025+kiwN*0.05;
   if(!quick){if(AT===1)tipP*=0.3;else if(AT===2)tipP=Math.min(0.55,tipP*2.4+0.04);if(AD===3)tipP=Math.min(0.6,tipP+0.07);}
   const comply=(MENT?clamp(0.1+czA*0.65+eff(a,'kcj')/20*0.15+(sq-0.5)*0.35,0.15,0.97):(0.5+czA*0.35))*(AD?obeyF(a):1);// na ile zawodnik wykona polecenie trenera co do kierunku
