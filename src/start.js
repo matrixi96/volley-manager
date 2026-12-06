@@ -4,7 +4,8 @@ function WQO(){return [['full',sL('Szczegółowo','Detailed'),sL('Każdy mecz li
 function wqOf(c){const d=ui.cc||{};return (d.wq&&d.wq[c])||'full';}
 function wqSet(c,v){const d=ccDraft();d.wq=Object.assign({},d.wq,{[c]:v});render();}
 {const _q=quickLg;quickLg=function(l){const q=SAVE&&SAVE.wq&&SAVE.wq[lgCountry(l)];if(q&&typeof myCountry==='function'&&lgCountry(l)!==myCountry()){if(q==='fast')return true;if(q==='full')return false;}return _q(l);};}
-{const _ns=newSeason;newSeason=function(){if(SAVE&&!SAVE.wq&&ui.cc&&ui.cc.wq)SAVE.wq=Object.assign({},ui.cc.wq);return _ns.apply(this,arguments);};}
+{const _ns=newSeason;newSeason=function(){const fresh=SAVE&&!SAVE.wgStart&&!!ui.cc;if(SAVE&&!SAVE.wq&&ui.cc&&ui.cc.wq)SAVE.wq=Object.assign({},ui.cc.wq);const r=_ns.apply(this,arguments);
+  try{if(fresh&&SAVE.team!=null&&S()){SAVE.wgStart={n:S().n,add:round5k(wageBill()*0.12)};if(SAVE.bud)budPlan();}}catch(e){console.error(e);}return r;};}
 function stSteps(cur){const d=ui.cc||{};const S3=[[1,sL('Trener','Manager')],[2,sL('Świat gry','Game world')],[3,sL('Klub','Club')]];
   return `<div class="ststeps">${S3.map(([k,l],i)=>{const done=k<cur;const on=k===cur;const go=done?(k===1?'stGo1()':'stGo2()'):'';
     return `${i?'<span class="stsep"></span>':''}<button class="stst ${on?'on':''} ${done?'done':''}" ${go?`onclick="${go}"`:'disabled'}><span>${done?'✓':k}</span>${l}</button>`;}).join('')}</div>`;}
