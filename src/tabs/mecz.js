@@ -349,17 +349,17 @@ function anaAdvice(m){const sk=anaSkill();if(sk<9)return null;const D=anaData(m,
     if(b[2]>=55&&(t.blkM??1)!==b[1])return {k:'anaM'+b[1]+m.setNo,t:`Analityk: ataki rywala ze środka idą głównie ${b[3]} (${b[2]}%). Ustaw blok na środku: „${MID_OPT[b[1]][0].toLowerCase()}”.`,btn:`Blok środek: ${MID_OPT[b[1]][0].toLowerCase()}`,act:`tacSet('blkM',${b[1]})`};}
   return null;}
 function anaBars(m,i,D){const kc=kitColors(m)[i];if(!D.n)return '<div class="small mut">Jeszcze bez ataków.</div>';
-  if(!D.sk){const x=[['L4','PRZ'],['R2','ATA']].map(([w,r])=>{const v=D.wings[w];if(!v||v.n<5)return '';return `${r}: ${v.rawC>0.55?'raczej skos':v.rawC<0.45?'raczej prosta':'po równo'}`;}).filter(Boolean).join(' · ');return `<div class="small mut">${x||'Za mało danych.'}</div>`;}
+  if(!D.sk){const x=(i===1?[['R2','Lewa strona (ich ATA)'],['L4','Prawa strona (ich PRZ)']]:[['L4','Lewe skrzydło (PRZ)'],['R2','Prawe skrzydło (ATA)']]).map(([w,r])=>{const v=D.wings[w];if(!v||v.n<5)return '';return `${r}: ${v.rawC>0.55?'raczej skos':v.rawC<0.45?'raczej prosta':'po równo'}`;}).filter(Boolean).join(' · ');return `<div class="small mut">${x||'Za mało danych.'}</div>`;}
   const row=(w,l)=>{const v=D.wings[w];if(!v)return '';
     if(w==='M')return `<div class="anarow"><span class="mut">${l} <small>(${v.n})</small></span><span class="small">prosto <b>${v.mS}%</b> · skos 5 <b>${v.mL}%</b> · skos 1 <b>${v.mR}%</b>${v.tip?` · kiwka ${v.tip}%`:''}</span></div>`;
     const tot=Math.max(1,v.cross+v.line+v.tip);
     return `<div class="anarow"><span class="mut">${l} <small>(${v.n})</small></span><span class="anab"><i style="width:${v.cross/tot*100}%;background:${kc}" title="skos"></i><i style="width:${v.line/tot*100}%;background:${kc};opacity:.45" title="prosta"></i><i style="width:${v.tip/tot*100}%;background:#8b99b6" title="kiwka"></i></span><span class="small"><b>${v.cross}%</b> skos · <b>${v.line}%</b> prosta${v.tip?` · ${v.tip}% kiwka`:''}</span></div>`;};
-  return row('L4','PRZ (lewe skrzydło)')+row('R2','ATA (prawe skrzydło)')+row('M','Środek / pipe');}
+  return i===1?row('R2','Lewa strona siatki — ich ATA')+row('L4','Prawa strona siatki — ich PRZ')+row('M','Środek / pipe'):row('L4','Lewe skrzydło — nasz PRZ')+row('R2','Prawe skrzydło — nasz ATA')+row('M','Środek / pipe');}
 function fmAnalyst(m){const sk=anaSkill();const D1=anaData(m,1),D0=anaData(m,0);const adv=anaAdvice(m);
   const lvl=!sk?'brak analityka':sk<9?`słaby · ${sk}/20`:sk<15?`dobry · ${sk}/20`:`świetny · ${sk}/20`;
   return `<div class="card fmw"><div class="fmh"><b>Analityk</b><span class="small mut">${sk?esc(anaName())+' · ':''}${lvl}</span></div>
    <div class="small"><b>${esc(m.sides[1].team.short)}</b> <span class="mut">rywal</span></div>${anaBars(m,1,D1)}${oppDirMap(m)}
-   <div class="small" style="margin-top:6px"><b>${esc(m.sides[0].team.short)}</b> <span class="mut">Twoja drużyna</span></div>${anaBars(m,0,D0)}
+   <div class="small" style="margin-top:6px"><b>${esc(m.sides[0].team.short)}</b> <span class="mut">Twoja drużyna</span></div>${anaBars(m,0,D0)}${setDistMap(m,0)}${sk>=9?setDistMap(m,1):''}
    ${adv?`<div class="small anaadv">💡 ${adv.t}</div>`:!sk?'<div class="small mut">Bez analityka widać tylko ogólne tendencje. Zatrudnij go w zakładce Sztab.</div>':sk<9?'<div class="small mut">Słaby analityk: dane całych drużyn, zaokrąglone, z opóźnieniem.</div>':''}
    ${sk>=9?`<button class="link small" onclick="ui.fmPanel=ui.fmPanel==='ana'?null:'ana';render()">${ui.fmPanel==='ana'?'Zwiń':'Szczegóły zawodników'}</button>`:''}</div>`;}
 function anaTable(m,i){const D=anaData(m,i);if(!D.pl.length)return '<div class="small mut">Brak danych.</div>';
@@ -518,25 +518,49 @@ function subAdvice(m){const a=m.sides[0];if(!m||m.over||a.subs<=0)return null;co
 // ta sama zmiana co ręczna (doSub); „Później” ukrywa radę do końca seta
 function asstSub(slot,pid){const m=ui.match;if(!m||m.over)return;ui.subSel=slot;doSub(pid);}
 function asstLater(k){(ui.asstLater||(ui.asstLater={}))[k]=1;render();}
-// mapa kierunków ataku rywala: mini-boisko (nasza połowa, siatka u góry), grubość kreski = jak często
+// mapa kierunków ataku rywala: nasza połowa widziana zza naszej linii końcowej (siatka u góry, lewa strona = lewa)
+// L4 = lewe skrzydło rywala (zwykle przyjmujący) — atakuje na PRAWĄ stronę naszej siatki; R2 = prawe skrzydło rywala (zwykle atakujący) — na LEWĄ
+const AM_COL={cross:'#f59e0b',line:'#38bdf8',tip:'#cbd5e1',mid:'#a78bfa'};
+function amDefs(){return `<defs>${Object.entries(AM_COL).map(([k,c])=>`<marker id="am-${k}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')}</defs>`;}
+function amCourt(){return `<rect x="20" y="22" width="200" height="150" class="am-c"/><line x1="20" y1="72" x2="220" y2="72" class="am-3"/><line x1="12" y1="22" x2="228" y2="22" class="am-n"/>
+  <text x="22" y="15" class="am-s">LEWA strona siatki</text><text x="218" y="15" class="am-s" text-anchor="end">PRAWA strona siatki</text>`;}
+function amArrow(x0,y0,x1,y1,v,k,lab){if(!(v>0))return '';const w=(1.2+v*7).toFixed(1);
+  return `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${AM_COL[k]}" stroke-width="${w}" stroke-linecap="round" opacity="${(0.45+v*0.5).toFixed(2)}"${k==='tip'?' stroke-dasharray="4 4"':''} marker-end="url(#am-${k})"/>`+(lab?`<g><circle cx="${x1}" cy="${y1}" r="11" class="am-b" stroke="${AM_COL[k]}"/><text x="${x1}" y="${y1+3.5}" class="am-t">${lab}</text></g>`:'');}
 function oppDirMap(m){const sk=anaSkill();const ds=(m.dirStats||[]).filter(d=>d.i===1&&d.d!=='free');
   if(ds.length<3)return '<div class="small mut dmh">Mapa ataków rywala pojawi się po kilku akcjach.</div>';
-  const t=m.sides[0].tactics;const kc=kitColors(m)[1];const det=sk>=9;const N=12;
-  // L4 = lewe skrzydło rywala (atakuje przed naszą prawą stroną siatki), R2 = prawe skrzydło rywala
-  const G={L4:{x:84,c:[18,86],l:[90,88],tp:[72,24]},R2:{x:16,c:[82,86],l:[10,88],tp:[28,24]}};
-  const ln=(x0,to,v,dash)=>v>0?`<line x1="${x0}" y1="${N}" x2="${to[0]}" y2="${to[1]}" stroke="${kc}" stroke-width="${(0.8+v*4.5).toFixed(1)}" stroke-linecap="round" opacity="${(0.35+v*0.55).toFixed(2)}"${dash?' stroke-dasharray="2.5 3"':''}/>`:'';
-  const tx=(x,y,v)=>det&&v>0?`<text x="${x}" y="${y}" class="dmt">${Math.round(v*100)}%</text>`:'';
-  let svg='',btn='';
-  for(const [w,key,side] of [['L4','blkR','R'],['R2','blkL','L']]){const xs=ds.filter(d=>d.w===w);const n=xs.length;if(!n)continue;const g=G[w];
+  const t=m.sides[0].tactics;const det=sk>=9;let svg='',btn='',lst='';const cnt=w=>ds.filter(d=>d.w===w).length;
+  let sel=ui.amSel;if(!sel||(sel==='M'&&!det)||!cnt(sel))sel=['R2','L4','M'].filter(w=>w!=='M'||det).sort((a,b)=>cnt(b)-cnt(a))[0];
+  // punkty: [start x, kiwka, prosta, skos]
+  const G={L4:{x:200,tip:[182,52],line:[208,158],cross:[48,150],who:'ich PRZ',side:'PRAWA'},R2:{x:40,tip:[58,52],line:[32,158],cross:[192,150],who:'ich ATA',side:'LEWA'}};
+  for(const [w,key,side] of [['R2','blkL','L'],['L4','blkR','R']]){const xs=ds.filter(d=>d.w===w);const n=xs.length;if(!n)continue;const g=G[w];
     const c=xs.filter(d=>d.d==='cross').length,l=xs.filter(d=>d.d==='line').length,tp=xs.filter(d=>d.d==='tip').length;
-    const sh=k=>det?k/n:Math.round(k/n*3)/3;// bez analityka tylko z grubsza
-    svg+=ln(g.x,g.c,sh(c))+ln(g.x,g.l,sh(l))+ln(g.x,g.tp,sh(tp),1)+tx(g.x+(g.c[0]-g.x)*0.3,N+(g.c[1]-N)*0.3-3,c/n)+tx(g.l[0]+(w==='L4'?-8:8),76,l/n);
+    const sh=k=>det?k/n:Math.round(k/n*3)/3;const pc=k=>det?Math.round(k/n*100)+'%':'';
+    if(sel===w){svg+=amArrow(g.x,24,g.cross[0],g.cross[1],sh(c),'cross',pc(c))+amArrow(g.x,24,g.line[0],g.line[1],sh(l),'line',pc(l))+amArrow(g.x,24,g.tip[0],g.tip[1],sh(tp),'tip',det&&tp?pc(tp):'');
+    svg+=`<circle cx="${g.x}" cy="24" r="5" fill="#fff"/><text x="${g.x>120?g.x-9:g.x+9}" y="35" class="am-w" text-anchor="${g.x>120?'end':'start'}">${g.who} atakuje stąd</text>`;}
+    lst+=`<div class="am-row"><b>${g.side} strona siatki</b> <span class="mut">— ${g.who} (${n} ${n===1?'atak':n<5?'ataki':'ataków'})</span>: ${det?`skos ${Math.round(c/n*100)}% · prosta ${Math.round(l/n*100)}%${tp?` · kiwka ${Math.round(tp/n*100)}%`:''}`:(c>l*1.3?'raczej po skosie':l>c*1.3?'raczej po prostej':'po równo')}</div>`;
     const cl=c+l;if(cl>=8&&!btn){const r=c/cl;const best=r>=0.62?0:r<=0.38?2:null;
-      if(best!=null&&(t[key]??1)!==best)btn=`<button class="btn sm" onclick="setBlk('${side}',${best});render()">🧱 Blok na ${best===0?'skos':'prostą'} z ${side==='L'?'lewej':'prawej'}</button><span class="small mut"> ${Math.round((best===0?r:1-r)*100)}% ataków z ${side==='L'?'prawego':'lewego'} skrzydła rywala idzie ${best===0?'po skosie':'po prostej'}.</span>`;}}
-  if(det){const xs=ds.filter(d=>d.w==='M');const n=xs.length;if(n){const f=k=>xs.filter(d=>d.d===k).length/n;
-    svg+=ln(50,[50,90],f('midS'))+ln(50,[14,84],f('midL'))+ln(50,[86,84],f('midR'));}}
-  return `<div class="dmap"><svg viewBox="0 0 100 100" class="dmsv" aria-label="Mapa kierunków ataku rywala"><rect x="3" y="${N}" width="94" height="84" class="dmc"/><line x1="3" y1="${N+28}" x2="97" y2="${N+28}" class="dm3"/><line x1="0" y1="${N}" x2="100" y2="${N}" class="dmn"/>${svg}</svg>
-   <div class="small mut">Kierunki ataków rywala na naszą połowę: grubsza kreska — częściej, przerywana — kiwka.${det?'':' Bez analityka tylko z grubsza; środek i procenty pokaże analityk.'}</div>${btn?`<div class="row wrap dmb">${btn}</div>`:''}</div>`;}
+      if(best!=null&&(t[key]??1)!==best)btn=`<button class="btn sm" onclick="setBlk('${side}',${best});render()">🧱 Blok na ${best===0?'skos':'prostą'} — ${side==='L'?'lewa':'prawa'} strona siatki</button><span class="small mut"> ${Math.round((best===0?r:1-r)*100)}% ataków ${g.who} idzie ${best===0?'po skosie':'po prostej'}.</span>`;}}
+  if(det){const xs=ds.filter(d=>d.w==='M');const n=xs.length;if(n){const f=k=>xs.filter(d=>d.d===k).length/n;const pc=k=>Math.round(f(k)*100)+'%';
+    if(sel==='M')svg+=`<circle cx="120" cy="24" r="5" fill="#fff"/>`+amArrow(120,24,120,150,f('midS'),'mid',pc('midS'))+amArrow(120,24,42,118,f('midL'),'mid',pc('midL'))+amArrow(120,24,198,118,f('midR'),'mid',pc('midR'));
+    lst+=`<div class="am-row"><b>Środek</b> <span class="mut">(${n})</span>: prosto ${pc('midS')} · w strefę 5 ${pc('midL')} · w strefę 1 ${pc('midR')}</div>`;}}
+  const leg=`<div class="am-leg"><span><i style="background:${AM_COL.cross}"></i>skos</span><span><i style="background:${AM_COL.line}"></i>prosta</span><span><i class="d" style="border-color:${AM_COL.tip}"></i>kiwka</span>${det?`<span><i style="background:${AM_COL.mid}"></i>środek</span>`:''}</div>`;
+  const tabs=`<div class="seg am-sel">${[['R2','Lewa strona'],['L4','Prawa strona'],['M','Środek']].filter(([w])=>w!=='M'||det).map(([w,l])=>`<button class="${sel===w?'on':''}" onclick="ui.amSel='${w}';render()" ${cnt(w)?'':'disabled'}>${l} (${cnt(w)})</button>`).join('')}</div>`;
+  return `<div class="dmap"><div class="am-h">Gdzie atakuje rywal — nasza połowa</div>${tabs}<svg viewBox="0 0 240 180" class="am-sv" aria-label="Mapa kierunków ataku rywala">${amDefs()}${amCourt()}${svg}</svg>${leg}${lst}
+   <div class="small mut">Lewa/prawa = strony siatki z naszego punktu widzenia — tak jak ustawiasz blok.${det?'':' Bez analityka tylko z grubsza; procenty i środek pokaże analityk.'}</div>${btn?`<div class="row wrap dmb">${btn}</div>`:''}</div>`;}
+// rozegranie: do kogo i jak wystawia rozgrywający (i = 0 my, 1 rywal)
+const SD_CAT=[['L4f','Lewe skrzydło',[40,40]],['R2f','Prawe skrzydło',[200,40]],['q1','Krótka',[112,44]],['q2','Krótka z tyłu',[176,44]],['pipe','Pipe',[120,112]],['L4b','Druga linia (lewa)',[48,120]],['R2b','Druga linia (prawa)',[192,120]]];
+function sdCat(d){if(d.fr==null)return null;if(d.q===2)return 'q2';if(d.q===1)return 'q1';if(d.w==='M')return d.fr?'q1':'pipe';return d.w+(d.fr?'f':'b');}
+function setDistMap(m,i){const ds=(m.dirStats||[]).filter(d=>d.i===i&&d.d!=='free'&&d.fr!=null);const n=ds.length;
+  if(n<3)return `<div class="small mut">Rozegranie pokaże się po kilku atakach.</div>`;const kc=kitColors(m)[i];
+  const C={};for(const d of ds){const k=sdCat(d);if(!k)continue;(C[k]=C[k]||{n:0,k:0}).n++;if(d.r==='kill')C[k].k++;}
+  const sx=150,sy=58;let svg=`<circle cx="${sx}" cy="${sy}" r="7" fill="${kc}" stroke="#fff" stroke-width="1.5"/><text x="${sx+10}" y="${sy+14}" class="am-w">rozgrywający</text>`;
+  const rows=[];
+  for(const [k,l,[x,y]] of SD_CAT){const c=C[k];if(!c)continue;const v=c.n/n;
+    svg+=`<line x1="${sx}" y1="${sy}" x2="${x}" y2="${y}" stroke="${kc}" stroke-width="${(1+v*9).toFixed(1)}" stroke-linecap="round" opacity="${(0.35+v*0.55).toFixed(2)}"/><circle cx="${x}" cy="${y}" r="${(9+v*10).toFixed(1)}" class="am-b" stroke="${kc}"/><text x="${x}" y="${y+4}" class="am-t">${c.n}</text>`;
+    rows.push([c.n,`<div class="am-row"><b>${l}</b>: ${c.n}× <span class="mut">(${Math.round(v*100)}%, skończone ${Math.round(c.k/c.n*100)}%)</span></div>`]);}
+  rows.sort((a,b)=>b[0]-a[0]);
+  return `<div class="dmap"><div class="am-h">${i===0?'Nasze rozegranie':'Rozegranie rywala'} — gdzie idą piłki (${n})</div><svg viewBox="0 0 240 180" class="am-sv" aria-label="Rozegranie">${amCourt()}${svg}</svg>${rows.map(r=>r[1]).join('')}
+   <div class="small mut">Liczba w kółku = ile razy wystawił w to miejsce. Piłki sytuacyjne (przebicia) nie są liczone.</div></div>`;}
 // tempo „Tylko ważne akcje”: zwykłe akcje liczą się szybko w tle, ważne idą normalnym tempem
 function impNow(m){if(!m||m.over)return true;if(m.setNo>=5)return true;if(Math.max(...m.score)>=20)return true;if(m.run&&m.run.n>=3)return true;
   const ad=fmAdvice(m);return !!(ad&&ad.btn&&ui.asstHide!==ad.k&&/^(to|sub)/.test(ad.k));}

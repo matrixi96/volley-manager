@@ -240,7 +240,7 @@ function fixedYear(){try{const x=SAVE.sc||{};const subs=Object.keys(x.sub||{}).f
 // oszczędności liczą się do budżetu dopiero powyżej 1 mln zł (bezpiecznik przed przejadaniem rezerw)
 function budResTh(){const e=SAVE.team!=null?(LG_ECO[myLg()]||1):1;return round5k(300000+700000*clamp((e-0.2)/0.8,0,1));}
 function budReserve(){return Math.max(0,(SAVE.fin?SAVE.fin.bal:0)-budResTh());}
-const BUD_RES_K=0.5,BUD_WG_SHARE=0.68;
+const BUD_RES_K=1,BUD_WG_SHARE=0.68;
 function budWgShare(){const e=SAVE.team!=null?(LG_ECO[myLg()]||1):1;return 0.78+0.07*clamp((1-e)/0.8,0,1);}
 function budPlan(){const s=S();const rev=Math.max(0,revForecast()*budAcc()-fixedYear());const reserve=budReserve();const pool=rev+reserve*BUD_RES_K;const sp=budSplit();
   const old=SAVE.bud&&SAVE.bud.n===s.n?SAVE.bud:null;
@@ -277,7 +277,8 @@ function budSplitAmt(pool,sp,res){const M=budMins();const free=pool-M.wg-M.op;co
   const SA=budStartAdd();
   if(free<=0)return {wg:round5k(M.wg+SA),op:round5k(M.op),tr:round5k(rT)};
   let wg=M.wg+free*f.wg,op=M.op+free*f.op,tr=free*f.tr;
-  {const rev=pool-(res||0)*BUD_RES_K;const hi=(typeof surTh==='function'&&SAVE.fin&&SAVE.fin.bal>surTh())?0.97:0.9;const cap=Math.max(M.wg,Math.min(rev*hi,rev*budWgShare()+(res||0)*0.25));if(wg>cap){tr+=wg-cap;wg=cap;}}
+  // v249: bez limitu pensji względem przychodów — jedyną granicą jest to, ile klub ma pieniędzy (pula)
+
   return {wg:round5k(wg+SA),op:round5k(op),tr:round5k(Math.max(0,tr))};}
 // podział WOLNYCH pieniędzy (po zarezerwowaniu obecnych pensji i utrzymania): domyślnie głównie na transfery
 const BUD_FREE_DEF={wg:0.45,tr:0.35,op:0.2};
@@ -292,7 +293,7 @@ function budSliders(b,sp0){const sp=budFree();const M=budMins();const free=b.poo
   if(free<=0)return `<div class="budsp"><b>Podział budżetu</b>${head}<div class="small bad">Suwaki są wyłączone — obecne pensje i utrzymanie obiektów zajmują całą pulę, więc nie ma czego dzielić. Budżet transferowy pochodzi teraz z oszczędności klubu (${fmt(b.tr)}).</div>
     <div class="small mut" style="margin-top:4px">Jak to zmienić: sprzedaj lub odeślij drogich zawodników (pensje), podpisz więcej sponsorów, awansuj (wyższe wpływy) albo poproś zarząd o pieniądze.</div></div>`;
   const wgMax=budSplitAmt(b.pool,Object.assign({},sp,{wg:1,op:0,tr:0}),b.res).wg;const wgCap=wgMax<=b.wg+5000;
-  return `<div class="budsp"><b>Podział budżetu</b>${head}${wgCap?`<div class="small tkw" style="grid-column:1/-1">Pensje są już na granicy zarządu (ok. ${Math.round(budWgShare()*100)}% przychodów), więc suwak pensji nic nie zmieni — nadwyżka idzie na transfery. Granicę podnoszą wyższe przychody.${budStartAdd()?` W pierwszym sezonie kariery zarząd dał zapas ${fmt(budStartAdd())} ponad granicę.`:''}</div>`:''}${[['tr','Transfery'],['wg','Pensje (zapas na nowe kontrakty)'],['op','Funkcjonowanie (budowy, obóz)']].map(([k,l])=>`<label>${l} <b>${Math.round(sp[k]*100)}%</b> <span class="small mut">→ ${fmt(b[k])}</span><input type="range" min="0" max="100" value="${Math.round(sp[k]*100)}" oninput="this.previousElementSibling.previousElementSibling.textContent=this.value+'%'" onchange="budSetSplit('${k}',this.value)"></label>`).join('')}
+  return `<div class="budsp"><b>Podział budżetu</b>${head}${[['tr','Transfery'],['wg','Pensje (zapas na nowe kontrakty)'],['op','Funkcjonowanie (budowy, obóz)']].map(([k,l])=>`<label>${l} <b>${Math.round(sp[k]*100)}%</b> <span class="small mut">→ ${fmt(b[k])}</span><input type="range" min="0" max="100" value="${Math.round(sp[k]*100)}" oninput="this.previousElementSibling.previousElementSibling.textContent=this.value+'%'" onchange="budSetSplit('${k}',this.value)"></label>`).join('')}
    <div class="small mut" style="grid-column:1/-1">Przesunięcie suwaka od razu przelicza budżety (kwoty obok). Pensji i utrzymania nie da się zejść poniżej zarezerwowanego minimum.</div></div>`;}
 // raport dyrektora co miesiąc: ostrzega, gdy budżet się kończy
 function budMonthly(){const b=BUD();if(!b)return;const L=budLeft();const fs=finSk();const msg=[];
