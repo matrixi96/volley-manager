@@ -17,3 +17,15 @@ function spPromoDaily(d){const x=SAVE.spPromo;if(!x||SAVE.team==null||myLg()!==x
   try{genSpOffers();}catch(e){console.error(e);return;}
   if(typeof sendMail==='function')sendMail({cat:'spon',from:'Dział marketingu',t:`Nowi sponsorzy po awansie do ${LG_N[x.lg]}`,s:'Oferty na stawkach nowej ligi',b:{type:'text',x:`Po awansie do ${LG_N[x.lg]} zgłosili się nowi sponsorzy. Ich stawki są liczone według nowej ligi — wyraźnie wyższe niż dotąd. Oferty czekają w zakładce Sponsorzy. Obecne umowy zostają na starych warunkach do końca.`},act:1,lab:'Sponsorzy'});}
 {const _md=mailDaily;mailDaily=function(d){try{spPromoDaily(d);}catch(e){console.error(e);}return _md.apply(this,arguments);};}
+// oferty sponsorów w dowolnym dniu: miesięczna pula ofert trafia do kolejki z losowymi dniami przyjścia; oferta jest ważna 30 dni
+function spQueue(d){const s=SPN();const keep=s.off||{};for(const k in keep)for(const o of keep[k])if(!o.exp)o.exp=addDays(d,30);
+  genSpOffers();const fresh=s.off;s.off=keep;for(const [k] of SP_CAT)s.off[k]=s.off[k]||[];
+  const last=+addDays(addMonths(d,1),-1).slice(8);s.pend=(s.pend||[]).concat(Object.values(fresh).flat().map(o=>Object.assign(o,{arr:d.slice(0,8)+String(1+Math.floor(R()*last)).padStart(2,'0')})));}
+function spArrive(d){if(SAVE.team==null)return;const s=SPN();if(!s.off)return;let gone=0;
+  for(const k in s.off){const n0=s.off[k].length;s.off[k]=s.off[k].filter(o=>!o.exp||o.exp>d);gone+=n0-s.off[k].length;}
+  if(!s.pend||!s.pend.length)return;const now=s.pend.filter(o=>o.arr<=d);if(!now.length)return;s.pend=s.pend.filter(o=>o.arr>d);
+  for(const o of now){o.exp=addDays(d,30);delete o.arr;(s.off[o.cat]=s.off[o.cat]||[]).push(o);s.off[o.cat].sort((a,b)=>b.m-a.m);}
+  const cn=c=>(SP_CAT.find(x=>x[0]===c)||[,c])[1].toLowerCase();
+  if(typeof sendMail==='function')sendMail({cat:'spon',from:'Dział marketingu',t:now.length===1?`Nowa oferta sponsorska: ${now[0].n}`:`Nowe oferty sponsorskie (${now.length})`,
+    s:now.map(o=>`${o.n} (${cn(o.cat)}) — ${fmt(o.m)}/mies., ${o.mo} mies.`).join(' · ')+'. Oferta jest ważna 30 dni.',b:{type:'spons',free:now.length},act:1,lab:'Oferty'});}
+{const _md2=mailDaily;mailDaily=function(d){try{spArrive(d);}catch(e){console.error(e);}return _md2.apply(this,arguments);};}

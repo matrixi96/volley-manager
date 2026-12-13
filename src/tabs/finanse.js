@@ -57,11 +57,9 @@ function addMonths(d,n){const [y,m]=d.split('-').map(Number);const t=new Date(Da
 // 1. dnia miesiąca: raty, wygasanie umów, nowe oferty. Zwraca {inc}
 function sponsorsMonth(d){const s=SPN();let inc=0;const ended=[],ending=[];s.brk=Math.round((s.brk||0)*0.75*100)/100;
   for(const c of s.act.slice()){if(c.left>0){inc+=c.m;c.left--;if(c.left===0)ending.push(c);}else{ended.push(c);s.act=s.act.filter(x=>x!==c);}}
-  genSpOffers();
+  spQueue(d);// v251: oferty nie przychodzą wszystkie 1. dnia — rozkładają się na cały miesiąc
   for(const c of ended)sendMail({cat:'spon',from:'Dział marketingu',t:`Wygasła umowa: ${c.n}`,s:`Umowa sponsorska (${SP_CAT.find(x=>x[0]===c.cat)[1].toLowerCase()}) wygasła. Sprawdź nowe oferty.`,b:{type:'spexp',c},act:1,lab:'Umowa wygasła'});
   for(const c of ending)sendMail({cat:'spon',from:'Dział marketingu',t:`Ostatni miesiąc umowy: ${c.n}`,s:`Od 1. dnia przyszłego miesiąca umowa wygaśnie.`,b:{type:'spexp',c,soon:1},lab:'Koniec umowy'});
-  const n=Object.values(s.off).reduce((a,x)=>a+x.length,0);
-  sendMail({cat:'spon',from:'Dział marketingu',t:`Nowe oferty sponsorskie: ${MON_NOM[+d.slice(5,7)-1]}`,s:`${n} ${n===1?'oferta':n<5?'oferty':'ofert'}. Chętnych sponsorów: ${spNonTit()}/${spCap()}. ${s.off.tit[0]?'Oferta tytularna: '+fmt(s.off.tit[0].m)+'/mies.':''}`,b:{type:'spons',free:n},act:n?1:0,lab:'Oferty'});
   return {inc};}
 function initSponsors(){const s=SPN();if(s.init)return;s.init=1;genSpOffers();
   for(const k of ['tit','main','tech']){let o=s.off[k][0];if(!o)o=spOffer(k,1);s.act.push({id:o.id,cat:k,n:o.n,col:o.col,m:o.m,left:3,months:4,start:today(),t:o.t});s.off[k]=s.off[k].filter(x=>x!==o);}
