@@ -87,19 +87,19 @@ function prepStart(s){s=s||S();return `${seasonYear(s.n)}-08-01`;}
    `<p class="mut">${_t('Przerwa między sezonami — okno transferowe jest otwarte.')} ${left>0?_t('Przygotowania ruszają 1 sierpnia')+` (${left} ${_t('dni')}).`:''} ${_t('Umów sparingi i obóz, wzmocnij skład, a potem rozpocznij przygotowania.')}</p><div class="row wrap" style="gap:8px"><button class="btn" onclick="goPrep()">${_t('Sparingi i przygotowania')}</button><button class="ghost" onclick="go('transfery')">${_t('Transfery')}</button></div>`);}}catch(e){console.error(e);}return h;};}
 
 // ---- kreator twarzy trenera: każdą cechę wybierasz sam (zamiast losowania) ----
-function lookFull(face,look,age){const out={};faceSvg(face,{size:10,age,kind:'coach',out});return Object.assign(out,look||{});}
+function lookFull(face,look,age){const out={};faceSvg(face,{size:10,age,kind:'coach',out});return Object.assign(out,look?lookMigr(look):{},{v2:1});}
 function faceEditor(face,look,age,col,outfit,fn){const L=lookFull(face,look,age);
   const sw=(k,arr)=>`<div class="row wrap" style="gap:6px">${arr.map((c,i)=>`<button class="fsw ${L[k]===i?'on':''}" style="background:${c}" onclick="${fn}('${k}',${i})" aria-label="${i+1}"></button>`).join('')}</div>`;
   const th=(k,n,names,vb)=>`<div class="row wrap" style="gap:6px">${Array.from({length:n},(_,i)=>`<button class="outfit fth ${L[k]===i?'on':''}" onclick="${fn}('${k}',${i})" title="${names?_t(names[i]):i+1}">${(f=>vb?f.replace('viewBox="0 0 100 100"',`viewBox="${vb}"`):f)(faceSvg(face,{size:52,age,color:col,kind:'coach',outfit,look:Object.assign({},L,{[k]:i})}))}${names?`<small>${_t(names[i])}</small>`:''}</button>`).join('')}</div>`;
   const row=(t,c)=>`<div class="fer"><b class="small">${_t(t)}</b>${c}</div>`;
   return `<div class="feditor"><div class="feprev">${faceSvg(face,{size:150,age,color:col,kind:'coach',outfit,look:L})}<button class="ghost sm" onclick="${fn}('rnd',0)">🎲 ${_t('Losuj')}</button></div><div class="fecol">
    ${row('Karnacja',sw('skin',SKINS))}${row('Kształt twarzy',th('shape',3,['Wąska','Średnia','Szeroka']))}
-   ${row('Fryzura',th('hair',8,null,'12 0 76 76'))}${row('Kolor włosów',sw('hc',HAIR_PICK))}
-   ${row('Zarost',th('beard',6,['Brak','Kilkudniowy','Broda','Kozia bródka','Wąsy','Pełna broda'],'18 30 64 64'))}${row('Kolor oczu',sw('ec',EYEC))}
-   ${row('Nos',th('nose',3,null,'37 40 26 26'))}${row('Usta',th('mouth',4,null,'38 50 24 24'))}</div></div>`;}
+   ${row('Fryzura',th('hair',HAIR_N,HAIR_NAMES,'10 -4 80 80'))}${row('Kolor włosów',sw('hc',HAIR_PICK))}
+   ${row('Zarost',th('beard',BEARD_N,BEARD_NAMES,'16 36 68 68'))}${row('Oczy',th('eye',EYE_N,['Migdałowe','Okrągłe','Wąskie'],'20 30 60 30'))}${row('Kolor oczu',sw('ec',EYEC))}
+   ${row('Nos',th('nose',NOSE_N,null,'32 44 36 36'))}${row('Usta',th('mouth',MOUTH_N,null,'32 56 36 36'))}</div></div>`;}
 function lookSet(o,k,v,age){if(k==='rnd'){o.face='c'+Math.floor(Math.random()*1e9);o.look=null;return;}
-  const n={skin:SKINS.length,hc:HAIR_PICK.length,ec:EYEC.length,shape:3,hair:8,beard:6,nose:3,mouth:4}[k];v=Number(v);if(!n||!Number.isInteger(v)||v<0||v>=n)return;
-  o.look=lookFull(o.face,o.look,age);o.look[k]=v;}
+  const n={skin:SKINS.length,hc:HAIR_PICK.length,ec:EYEC.length,shape:3,hair:HAIR_N,beard:BEARD_N,nose:NOSE_N,mouth:MOUTH_N,eye:EYE_N}[k];v=Number(v);if(!n||!Number.isInteger(v)||v<0||v>=n)return;
+  o.look=lookFull(o.face,o.look,age);o.look[k]=v;o.look.v2=1;}
 function ccLook(k,v){const d=ccDraft();lookSet(d,k,v,d.age);render();}
 function coachLook(k,v){const c=coach();if(!c)return;lookSet(c,k,v,coachAge(c));save();render();}
 
