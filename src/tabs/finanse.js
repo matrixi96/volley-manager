@@ -101,7 +101,8 @@ function ECO(){const e=SAVE.eco||(SAVE.eco={});if(e.tix==null)e.tix=Math.round(r
   // jednorazowe przeliczenie pensji sztabu po zmianie ekonomii
   if(!e.v){e.v=2;for(const s of Object.values(SAVE.staff||{}).concat(SAVE.scouts||[],SAVE.staffPool||[]))if(s)s.wage=staffWage(s.skill);}
   return e;}
-function refPrice(ti){const rep=SAVE.ai&&SAVE.ai[ti]?SAVE.ai[ti].rep:50;return 25+rep*0.3;}
+// cena odniesienia rośnie z poziomem ligi (wyższa liga = kibice zapłacą więcej)
+function refPrice(ti){const rep=SAVE.ai&&SAVE.ai[ti]?SAVE.ai[ti].rep:50;const lv=typeof LG_LV!=='undefined'?(LG_LV[lgOf(ti)]||0):0;return (25+rep*0.3)*([1.25,1,0.8][lv]||1);}
 function vipRef(ti){const rep=SAVE.ai&&SAVE.ai[ti]?SAVE.ai[ti].rep:50;return 120+rep*1.5;}
 function tixPrice(ti){if(ti==null||ti===SAVE.team)return SAVE.team==null?35:ECO().tix;return Math.round(refPrice(ti));}
 function parkSpots(L){return L>0?500+1000*(L-1):0;}
@@ -112,7 +113,7 @@ function karHolders(){const e=ECO(),k=e.karS;if(!S()||k.season!==S().n)return {n
 function karOpen(d){const s=S();if(!s||!s.rdates)return false;d=d||today();return (s.phase==='off'||s.phase==='spar')&&d<s.rdates[0];}
 // popyt na bilety dla meczu u siebie drużyny ti; k: sparing 0,35 / liga 1 / play-off 1,5
 function crowdFor(ti,k,price,est){const rep=SAVE.ai[ti].rep;const inf=infraOf(ti);const L=inf.hala;const cap=HALA_CAP[L-1];const mine=ti===SAVE.team;price=price==null?tixPrice(ti):price;
-  let pm=Math.pow(refPrice(ti)/Math.max(5,price),1.4);pm=clamp(pm,0.2,1.7);
+  let pm=Math.pow(refPrice(ti)/Math.max(5,price),1.4);pm=clamp(pm,0.03,1.7);// v248: dolna granica 0.2 pozwalała na absurdalne ceny przy małej hali
   let pos=1;try{const s=S();if(s&&(s.phase==='liga'||s.phase==='po')){const p=leagueTable().findIndex(x=>x.i===ti)+1;pos=p<=3?1.1:p>=10?0.92:1;}}catch(e){}
   let D=(1400+rep*25)*(1+0.05*(L-1))*([1.25,1.08,1][LG_LV[lgOf(ti)]]||1)*pm*pos*(est?1:0.85+R()*0.3)*k*(mine&&SAVE.soc&&typeof socCrowdB==='function'?1+socCrowdB():1)*(mine&&typeof fansK==='function'?fansK():1);
   const spots=parkSpots(inf.park),need=D*0.3;let pk=need>spots?1-0.3*(1-spots/need):1;

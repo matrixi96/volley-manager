@@ -119,7 +119,7 @@ function news(t){SAVE.news=SAVE.news||[];SAVE.news.unshift({d:SAVE._now||today()
 function money(amt,cat){const f=SAVE.fin;f.bal+=amt;f.sea[cat]=(f.sea[cat]||0)+amt;if(typeof budBook==='function')budBook(amt,cat);}
 function finLog(t,a){const f=SAVE.fin;f.log.unshift({d:today(),t,a});f.log=f.log.slice(0,80);}
 function payroll(){const me=SAVE.team;return myTeam().players.reduce((s,p)=>s+(p.wage||0)*(p.loan?p.loan.share:1),0)+(typeof myLoansOut==='function'?myLoansOut().reduce((s,p)=>s+(p.wage||0)*(1-p.loan.share),0):0);}
-const TV_ROUND=52000;// v247: +15% (symulacja 8 sezonów: klub ze środka tabeli bez sponsorów tracił co roku)
+const TV_ROUND=60000;// v248: +33% względem pierwotnych 45 tys. (symulacja 8 sezonów: klub ze środka tabeli bez sponsorów tracił co roku)
 function tvRound(){return Math.round(TV_ROUND*LG_ECO[myLg()]/1000)*1000;}
 
 // ---- trening / rozwój / kontuzje ----
