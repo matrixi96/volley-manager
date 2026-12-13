@@ -20,7 +20,7 @@ function scnDefs(k){return `<defs><radialGradient id="scSp${k}" cx="50%" cy="0%"
   <linearGradient id="scVg${k}" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".22" stop-color="#000" stop-opacity="0"/><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>
   <linearGradient id="scWd${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4a32"/><stop offset=".12" stop-color="#4a3222"/><stop offset="1" stop-color="#24170f"/></linearGradient>
   <linearGradient id="scSky${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e3a5f"/><stop offset=".7" stop-color="#c2703d"/><stop offset="1" stop-color="#f4a261"/></linearGradient>
-  <radialGradient id="scFl${k}"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".25" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`;}
+  <filter id="scBl${k}"><feGaussianBlur stdDeviation=".8"/></filter><radialGradient id="scFl${k}"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".25" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`;}
 function scnWrap(k,body,cap){return `<div class="scn" role="img" aria-label="${esc(cap||'')}"><svg viewBox="0 0 1200 200" preserveAspectRatio="xMidYMid slice">${scnDefs(k)}${body}<rect width="1200" height="200" fill="url(#scVg${k})"/></svg>${cap?`<div class="scncap">${esc(cap)}</div>`:''}</div>`;}
 let SCN_N=0;
 // okno z panoramą miasta
@@ -52,19 +52,19 @@ function scnFlag(c,x,y,w,h){const F=SC_FLAG[c]||['h','#ffffff',(typeof NT_COL!==
 function scnWall(nt){const col=nt?((typeof NT_COL!=='undefined'&&NT_COL[nt])||'#dc2626'):scnCol();let w='';
   const ORD={tit:0,main:1,tech:2,mid:3};let sp=[];try{sp=(SAVE.spons&&SAVE.spons.act||[]).slice().sort((a,b)=>(ORD[a.cat]??9)-(ORD[b.cat]??9));}catch(e){}
   const short=nt?nt:myTeam().short;
-  for(let r=0;r<6;r++)for(let c=0;c<19;c++){const x=c*66+(r%2)*33-14,y=r*25+4;const n=r*19+c;
-    if(nt){w+=(c+r)%2?`<rect x="${x}" y="${y}" width="58" height="19" rx="2" fill="${col}" opacity=".35"/>${scnTxt(x+29,y+13.5,short,{s:11,op:.85})}`:scnFlag(nt,x+8,y+1.5,42,16);continue;}
-    if(!sp.length||(c+r)%2){w+=`<rect x="${x}" y="${y}" width="58" height="19" rx="3" fill="${col}" opacity=".16"/>${scnTxt(x+29,y+13.5,short,{s:10,op:.45})}`;continue;}
-    const S=sp[Math.floor(n/2)%sp.length];const mk=typeof spMark==='function'?spMark(S,15).replace('<svg class="spmark"',`<svg x="${x+3}" y="${y+2}"`):'';
+  for(let r=0;r<5;r++)for(let c=0;c<14;c++){const x=c*96+(r%2)*48-30,y=r*34+4;const n=r*14+c;
+    if(nt){w+=(c+r)%2?`<rect x="${x}" y="${y}" width="84" height="26" rx="3" fill="${col}" opacity=".35"/>${scnTxt(x+42,y+18,short,{s:14,op:.85})}`:scnFlag(nt,x+12,y+2,60,22);continue;}
+    if(!sp.length||(c+r)%2){w+=`<rect x="${x}" y="${y}" width="84" height="26" rx="3" fill="${col}" opacity=".22"/>${scnTxt(x+42,y+18,short,{s:14,op:.55})}`;continue;}
+    const S=sp[Math.floor(n/2)%sp.length];const mk=typeof spMark==='function'?spMark(S,20).replace('<svg class="spmark"',`<svg x="${x+4}" y="${y+3}"`):'';
     const nm=String(S.n||'').split(' ')[0].toUpperCase();
-    w+=`<rect x="${x}" y="${y}" width="58" height="19" rx="3" fill="#f8fafc" opacity=".9"/>${mk}${scnTxt(x+38,y+13,nm.length>8?nm.slice(0,8):nm,{s:nm.length>6?7.5:9,f:S.col||'#0f172a'})}`;}
+    w+=`<rect x="${x}" y="${y}" width="84" height="26" rx="3" fill="#f1f5f9" opacity=".85"/>${mk}${scnTxt(x+54,y+17.5,nm.length>8?nm.slice(0,8):nm,{s:nm.length>6?10:12,f:S.col||'#0f172a'})}`;}
   return w;}
 // ---- konferencja prasowa ----
 function scnPress(o){o=o||{};const k=++SCN_N;const nt=o.nt||null;const col=nt?((typeof NT_COL!=='undefined'&&NT_COL[nt])||'#dc2626'):scnCol();const t=myTeam();const wall=scnWall(nt);
   const mics=[['#dc2626','TV'],['#2563eb','R'],['#facc15','24'],['#16a34a','FM'],['#f97316','S']].map((m,i)=>{const x=562+i*19,tx=600+(x-600)*0.45;
     return `<path d="M${x} 146 L${tx} 128" stroke="#111" stroke-width="2.4"/><rect x="${tx-5}" y="114" width="10" height="16" rx="5" fill="#1f2937"/><rect x="${tx-8}" y="127" width="16" height="11" rx="1.5" fill="${m[0]}"/>${scnTxt(tx,135.5,m[1],{s:7,f:'#fff'})}`;}).join('');
   const fl=[[250,70],[930,55],[330,120],[860,115],[1040,90],[160,95]].map(([x,y],i)=>`<circle class="scnfl" style="animation-delay:${(i*0.73).toFixed(2)}s" cx="${x}" cy="${y}" r="34" fill="url(#scFl${k})"/>`).join('');
-  const body=`<rect width="1200" height="200" fill="#111827"/>${wall}<rect width="1200" height="200" fill="url(#scSp${k})"/>
+  const body=`<rect width="1200" height="200" fill="#111827"/><g filter="url(#scBl${k})">${wall}</g><rect width="1200" height="200" fill="#05080f" opacity=".38"/><rect width="1200" height="200" fill="url(#scSp${k})"/>
    ${scnCoach(124,538,20)}
    <rect x="330" y="150" width="540" height="50" fill="#0b1018"/><rect x="320" y="144" width="560" height="8" rx="2" fill="#2b3445"/><rect x="330" y="176" width="540" height="5" fill="${col}"/>
    ${mics}<rect x="676" y="119" width="11" height="27" rx="3" fill="#7dd3fc" opacity=".55"/><rect x="678" y="114" width="7" height="6" fill="#0ea5e9"/>
