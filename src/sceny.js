@@ -33,10 +33,34 @@ function scnShelf(x,y,w,h){let s=`<rect x="${x}" y="${y}" width="${w}" height="$
    s+=`<rect x="${x}" y="${(yy+(h-10)/3-10).toFixed(0)}" width="${w}" height="4" fill="#4a3826"/>`;}return s;}
 function scnDesk(x,w,k){return `<rect x="${x}" y="150" width="${w}" height="50" fill="url(#scWd${k})"/><rect x="${x-8}" y="146" width="${w+16}" height="7" rx="2" fill="#7a573c"/>`;}
 
+// ---- flagi reprezentacji (paski/proste wzory) ----
+const SC_FLAG={PL:['h','#ffffff','#dc143c'],DE:['h','#111111','#dd0000','#ffce00'],IT:['v','#009246','#ffffff','#ce2b37'],TR:['tr'],BR:['br'],FR:['v','#0055a4','#ffffff','#ef4135'],RS:['h','#c6363c','#0c4076','#ffffff'],
+  US:['us'],AR:['h','#74acdf','#ffffff','#74acdf'],CU:['cu'],SI:['h','#ffffff','#0000ff','#ff0000'],BG:['h','#ffffff','#00966e','#d62612'],NL:['h','#ae1c28','#ffffff','#21468b'],BE:['v','#111111','#fdda24','#ef3340'],
+  CA:['ca'],JP:['jp'],IR:['h','#239f40','#ffffff','#da0000'],UA:['h','#0057b7','#ffd700'],CZ:['cz'],FI:['fi']};
+function scnFlag(c,x,y,w,h){const F=SC_FLAG[c]||['h','#ffffff',(typeof NT_COL!=='undefined'&&NT_COL[c])||'#64748b'];const t=F[0];let b='';
+  if(t==='h'||t==='v'){const n=F.length-1;for(let i=0;i<n;i++)b+=t==='h'?`<rect x="${x}" y="${(y+h*i/n).toFixed(2)}" width="${w}" height="${(h/n+.3).toFixed(2)}" fill="${F[i+1]}"/>`:`<rect x="${(x+w*i/n).toFixed(2)}" y="${y}" width="${(w/n+.3).toFixed(2)}" height="${h}" fill="${F[i+1]}"/>`;}
+  else if(t==='tr')b=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e30a17"/><circle cx="${x+w*.4}" cy="${y+h/2}" r="${h*.27}" fill="#fff"/><circle cx="${x+w*.45}" cy="${y+h/2}" r="${h*.22}" fill="#e30a17"/>`;
+  else if(t==='br')b=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#009c3b"/><path d="M${x+w*.08} ${y+h/2} L${x+w/2} ${y+h*.1} L${x+w*.92} ${y+h/2} L${x+w/2} ${y+h*.9}Z" fill="#ffdf00"/><circle cx="${x+w/2}" cy="${y+h/2}" r="${h*.22}" fill="#002776"/>`;
+  else if(t==='us'){for(let i=0;i<7;i++)b+=`<rect x="${x}" y="${(y+h*i*2/13).toFixed(2)}" width="${w}" height="${(h/13).toFixed(2)}" fill="#b22234"/>`;b=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/>`+b+`<rect x="${x}" y="${y}" width="${w*.4}" height="${h*7/13}" fill="#3c3b6e"/>`;}
+  else if(t==='cu'){b=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#002a8f"/>`;for(let i=1;i<5;i+=2)b+=`<rect x="${x}" y="${(y+h*i/5).toFixed(2)}" width="${w}" height="${(h/5).toFixed(2)}" fill="#fff"/>`;b+=`<path d="M${x} ${y} L${x+w*.42} ${y+h/2} L${x} ${y+h}Z" fill="#cf142b"/>`;}
+  else if(t==='ca')b=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/><rect x="${x}" y="${y}" width="${w/4}" height="${h}" fill="#d52b1e"/><rect x="${x+w*.75}" y="${y}" width="${w/4}" height="${h}" fill="#d52b1e"/><path d="M${x+w/2} ${y+h*.18} L${x+w*.6} ${y+h*.6} L${x+w/2} ${y+h*.52} L${x+w*.4} ${y+h*.6}Z" fill="#d52b1e"/>`;
+  else if(t==='jp')b=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/><circle cx="${x+w/2}" cy="${y+h/2}" r="${h*.3}" fill="#bc002d"/>`;
+  else if(t==='cz')b=`<rect x="${x}" y="${y}" width="${w}" height="${h/2}" fill="#fff"/><rect x="${x}" y="${y+h/2}" width="${w}" height="${h/2}" fill="#d7141a"/><path d="M${x} ${y} L${x+w*.5} ${y+h/2} L${x} ${y+h}Z" fill="#11457e"/>`;
+  else if(t==='fi')b=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/><rect x="${x}" y="${y+h*.38}" width="${w}" height="${h*.24}" fill="#003580"/><rect x="${x+w*.28}" y="${y}" width="${w*.18}" height="${h}" fill="#003580"/>`;
+  return `<g>${b}<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#0006" stroke-width=".6"/></g>`;}
+// ---- ścianka: logotypy obecnych sponsorów klubu (od tytularnego), a w reprezentacji — flaga i barwy ----
+function scnWall(nt){const col=nt?((typeof NT_COL!=='undefined'&&NT_COL[nt])||'#dc2626'):scnCol();let w='';
+  const ORD={tit:0,main:1,tech:2,mid:3};let sp=[];try{sp=(SAVE.spons&&SAVE.spons.act||[]).slice().sort((a,b)=>(ORD[a.cat]??9)-(ORD[b.cat]??9));}catch(e){}
+  const short=nt?nt:myTeam().short;
+  for(let r=0;r<6;r++)for(let c=0;c<19;c++){const x=c*66+(r%2)*33-14,y=r*25+4;const n=r*19+c;
+    if(nt){w+=(c+r)%2?`<rect x="${x}" y="${y}" width="58" height="19" rx="2" fill="${col}" opacity=".35"/>${scnTxt(x+29,y+13.5,short,{s:11,op:.85})}`:scnFlag(nt,x+8,y+1.5,42,16);continue;}
+    if(!sp.length||(c+r)%2){w+=`<rect x="${x}" y="${y}" width="58" height="19" rx="3" fill="${col}" opacity=".16"/>${scnTxt(x+29,y+13.5,short,{s:10,op:.45})}`;continue;}
+    const S=sp[Math.floor(n/2)%sp.length];const mk=typeof spMark==='function'?spMark(S,15).replace('<svg class="spmark"',`<svg x="${x+3}" y="${y+2}"`):'';
+    const nm=String(S.n||'').split(' ')[0].toUpperCase();
+    w+=`<rect x="${x}" y="${y}" width="58" height="19" rx="3" fill="#f8fafc" opacity=".9"/>${mk}${scnTxt(x+38,y+13,nm.length>8?nm.slice(0,8):nm,{s:nm.length>6?7.5:9,f:S.col||'#0f172a'})}`;}
+  return w;}
 // ---- konferencja prasowa ----
-function scnPress(o){o=o||{};const k=++SCN_N;const col=scnCol();const t=myTeam();let wall='';
-  for(let r=0;r<6;r++)for(let c=0;c<19;c++){const x=c*66+(r%2)*33-14,y=r*25+4;wall+=(c+r)%2?`<rect x="${x}" y="${y}" width="58" height="19" rx="3" fill="${col}" opacity=".14"/>${scnTxt(x+29,y+13.5,t.short,{s:10,op:.4})}`
-    :`<rect x="${x}" y="${y}" width="58" height="19" rx="3" fill="#ffffff" opacity=".06"/><circle cx="${x+14}" cy="${y+9.5}" r="6" fill="none" stroke="#fbbf24" stroke-width="1.6" opacity=".6"/>${scnTxt(x+36,y+13.5,'GOLDEN SET',{s:7.5,op:.45})}`;}
+function scnPress(o){o=o||{};const k=++SCN_N;const nt=o.nt||null;const col=nt?((typeof NT_COL!=='undefined'&&NT_COL[nt])||'#dc2626'):scnCol();const t=myTeam();const wall=scnWall(nt);
   const mics=[['#dc2626','TV'],['#2563eb','R'],['#facc15','24'],['#16a34a','FM'],['#f97316','S']].map((m,i)=>{const x=562+i*19,tx=600+(x-600)*0.45;
     return `<path d="M${x} 146 L${tx} 128" stroke="#111" stroke-width="2.4"/><rect x="${tx-5}" y="114" width="10" height="16" rx="5" fill="#1f2937"/><rect x="${tx-8}" y="127" width="16" height="11" rx="1.5" fill="${m[0]}"/>${scnTxt(tx,135.5,m[1],{s:7,f:'#fff'})}`;}).join('');
   const fl=[[250,70],[930,55],[330,120],[860,115],[1040,90],[160,95]].map(([x,y],i)=>`<circle class="scnfl" style="animation-delay:${(i*0.73).toFixed(2)}s" cx="${x}" cy="${y}" r="34" fill="url(#scFl${k})"/>`).join('');
@@ -44,7 +68,7 @@ function scnPress(o){o=o||{};const k=++SCN_N;const col=scnCol();const t=myTeam()
    ${scnCoach(124,538,20)}
    <rect x="330" y="150" width="540" height="50" fill="#0b1018"/><rect x="320" y="144" width="560" height="8" rx="2" fill="#2b3445"/><rect x="330" y="176" width="540" height="5" fill="${col}"/>
    ${mics}<rect x="676" y="119" width="11" height="27" rx="3" fill="#7dd3fc" opacity=".55"/><rect x="678" y="114" width="7" height="6" fill="#0ea5e9"/>
-   ${scnPlate(600,154,SAVE.coach?`${SAVE.coach.first} ${SAVE.coach.last}`:scL('Trener','Manager'),scL('trener · ','manager · ')+t.short,col)}
+   ${scnPlate(600,154,SAVE.coach?`${SAVE.coach.first} ${SAVE.coach.last}`:scL('Trener','Manager'),nt?scL('selekcjoner · ','head coach · ')+natN(nt):scL('trener · ','manager · ')+t.short,col)}
    ${scnBack(250,170,24)}${scnBack(345,186,22)}<rect x="360" y="146" width="52" height="30" rx="4" fill="#020305"/><circle cx="386" cy="161" r="10" fill="#111827" stroke="#334155" stroke-width="2"/>
    ${scnBack(860,182,23)}<rect x="880" y="126" width="11" height="20" rx="2" fill="#020305"/><rect x="882" y="128" width="7" height="14" fill="#93c5fd" opacity=".85"/>
    ${scnBack(960,168,26)}<rect x="900" y="132" width="78" height="40" rx="5" fill="#020305"/><rect x="968" y="140" width="26" height="22" rx="10" fill="#0b0f17" stroke="#1f2937" stroke-width="2"/><circle cx="913" cy="140" r="3" fill="#ef4444" class="scnrec"/>
@@ -95,7 +119,7 @@ function scnFed(c,o){o=o||{};const k=++SCN_N;const col=(typeof NT_COL!=='undefin
 function scnSafe(f){try{return f();}catch(e){console.error(e);return '';}}
 
 // ---- podpięcie ----
-{const _m=mdMailHtml;mdMailHtml=function(m){const h=_m.apply(this,arguments);const b=m&&m.b||{};return scnSafe(()=>scnPress({cap:b.w==='pre'?scL('Konferencja przed meczem','Pre-match press conference'):scL('Konferencja po meczu','Post-match press conference')}))+h;};}
+{const _m=mdMailHtml;mdMailHtml=function(m){const h=_m.apply(this,arguments);const b=m&&m.b||{};const M=typeof MD==='function'?MD():null;const P=M&&(b.w==='pre'?M.pre:M.post);const op=P&&P.op;const ntc=op!=null&&typeof isNT==='function'&&isNT(op)&&typeof myNT==='function'?myNT():null;return scnSafe(()=>scnPress({nt:ntc,cap:b.w==='pre'?scL('Konferencja przed meczem','Pre-match press conference'):scL('Konferencja po meczu','Post-match press conference')}))+h;};}
 {const _c=mdPreCard;mdPreCard=function(){const h=_c.apply(this,arguments);if(!h)return h;const i=h.indexOf('</h2>');return i<0?h:h.slice(0,i+5)+scnSafe(()=>scnPress({cap:scL('Konferencja przed meczem','Pre-match press conference')}))+h.slice(i+5);};}
 {const _mb=mailBodyHtml;mailBodyHtml=function(m){const h=_mb.apply(this,arguments);const b=m&&m.b||{};
   if(b.type==='ag'){const q=SAVE.ag&&SAVE.ag.q.find(x=>x.id===b.id);const P=q&&PLAYERS[q.pid];if(P)return scnSafe(()=>scnAgent(P.p))+h;}
