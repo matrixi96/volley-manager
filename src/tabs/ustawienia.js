@@ -12,7 +12,19 @@ function setSeg(k,opts,cur){return `<div class="seg">${opts.map(([v,l])=>`<butto
 function setRow(label,ctrl,hint){return `<div class="setrow"><div><b>${label}</b>${hint?`<small class="mut">${hint}</small>`:''}</div><div>${ctrl}</div></div>`;}
 function setGeneral(){return `<div class="card"><h2>${_t('Ogólne')}</h2>
   ${setRow(_t('Język / Language'),langBtns(),LANG==='en'?_t('Tłumaczenie na angielski jest w trakcie — część ekranów jest jeszcze po polsku.'):'')}
-  ${setRow(_t('Menu główne'),`<button class="ghost" onclick="ui.start=true;render()">${_t('⏏ Wyjdź do menu głównego')}</button>`,_t('Gra zapisuje się automatycznie.'))}</div>${typeof guideCard==='function'?guideCard():''}`;}
+  ${setRow(_t('Menu główne'),`<button class="ghost" onclick="ui.start=true;render()">${_t('⏏ Wyjdź do menu głównego')}</button>`,_t('Gra zapisuje się automatycznie.'))}
+  ${qtCan()?setRow(_t('Wyjście z gry'),`<button class="ghost" onclick="ui.quitQ=1;render()">${_t('✕ Wyjdź z gry')}</button>`,_t('Zamyka program. Przed wyjściem możesz zapisać grę.')):''}</div>${typeof guideCard==='function'?guideCard():''}${qtModal()}`;}
+// ---- wyjście z gry (wersja PC): pytanie „czy na pewno” + zapis przed wyjściem ----
+function qtCan(){return location.protocol==='app:'||!!window.QT_TEST;}
+function qtModal(){if(!ui.quitQ)return '';const sl=typeof stashSlot==='function'?stashSlot():0;
+  if(ui.quitQ==='busy')return `<div class="modal"><div class="mcard" style="max-width:420px"><h2>${_t('Zapisywanie…')}</h2><p class="mut">${_t('Gra zamknie się, gdy zapis się skończy.')}</p></div></div>`;
+  return `<div class="modal" onclick="if(event.target===this){ui.quitQ=0;render()}"><div class="mcard" style="max-width:460px"><h2>${_t('Czy na pewno chcesz wyjść z gry?')}</h2>
+   <p>${_t('Gra zapisuje się sama na bieżąco. „Zapisz i wyjdź” zapisze jeszcze raz obecny stan i poczeka, aż zapis się skończy.')}</p>
+   ${sl?`<p class="small mut">${_t('Kariera trafi też do slotu {0} — znajdziesz ją w „Wczytaj grę”.',sl)}</p>`:''}
+   <div class="row wrap" style="gap:8px;margin-top:12px"><button class="btn" onclick="qtQuit(true)">${_t('💾 Zapisz i wyjdź')}</button><button class="ghost" onclick="qtQuit(false)">${_t('Wyjdź')}</button><span class="sp"></span><button class="ghost" onclick="ui.quitQ=0;render()">${_t('Anuluj')}</button></div></div></div>`;}
+function qtQuit(sv){if(sv){try{save();if(typeof stashCurrent==='function')stashCurrent();}catch(e){console.error(e);}ui.quitQ='busy';render();}
+  const t0=Date.now();const go=()=>{const pend=typeof ST!=='undefined'&&(ST.busy||Object.keys(ST.pend||{}).length);if(sv&&pend&&Date.now()-t0<4000){setTimeout(go,100);return;}if(window.QT_TEST){window.QT_DONE=1;return;}window.close();};setTimeout(go,sv?150:0);}
+document.addEventListener('keydown',e=>{if(ui&&ui.quitQ&&ui.quitQ!=='busy'&&e.key==='Escape'){ui.quitQ=0;render();}});
 function setGraphics(){const th=themeCur();const G=navGroups();const z=uiPref('zoom','100');const mv=uiPref('mview','hala');const v3=(()=>{try{return localStorage.getItem('vm_v3d2')!=='0';}catch(e){return true;}})();
   return `<div class="card"><h2>${_t('Grafika')}</h2>
   ${setRow(_t('Motyw'),setSeg("themeSet(#)",[['n',_t('Granat (kolor klubu)')],['fm',_t('Grafit')],['classic',_t('Klasyczny (złoty)')]],th==='n'||th==='fm'?th:'classic'))}

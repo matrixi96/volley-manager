@@ -38,15 +38,18 @@ function faceSvg(seed,o){
   let mouth=wIdx(r,dk?[3,6,1,2]:[5,3,4,3]);
   let eye=wIdx(r,grp==='a'?[2,1,5]:[5,3,3]);
   const band=o.kind==='player'&&r()<0.12;
-  const eyeDx=10.4+r()*1.4,eyeY0=-2.2+r()*2.2,ew=7.8+r()*1.2,ehF=0.37+r()*0.08,tilt=(r()-0.5)*1.4;
-  const browT=1.1+r()*1.3,browArch=r()*2.2,noseL=r(),mouthW=6.6+r()*1.6,lipF=r();
+  let eyeDx=10.4+r()*1.4,eyeY0=-2.2+r()*2.2,ew=7.8+r()*1.2,ehF=0.37+r()*0.08,tilt=(r()-0.5)*1.4;
+  let browT=1.1+r()*1.3,browArch=r()*2.2,noseL=r(),mouthW=6.6+r()*1.6,lipF=r();
   // ---- wygląd z kreatora nadpisuje losowanie ----
   if(OUT)Object.assign(OUT,{skin:skinI,hc:hcI,ec:ecI,shape:shp,hair,beard,nose,mouth,eye});
   {let v;if((v=lkI(L.skin,SKINS.length))!=null)skinI=v;if((v=lkI(L.hc,HAIR_PICK.length))!=null)hcI=v;if((v=lkI(L.ec,EYEC.length))!=null)ecI=v;if((v=lkI(L.shape,3))!=null)shp=v;
    if((v=lkI(L.hair,HAIR_N))!=null)hair=v;if((v=lkI(L.beard,BEARD_N))!=null)beard=v;if((v=lkI(L.nose,NOSE_N))!=null)nose=v;if((v=lkI(L.mouth,MOUTH_N))!=null)mouth=v;if((v=lkI(L.eye,EYE_N))!=null)eye=v;}
+  // ---- twarz kobieca: delikatniejsze rysy, bez zarostu, kobiece fryzury (0 długie, 1 bob, 2 kucyk, 3 kok), rzęsy, cieńsze brwi, pełniejsze usta, kolczyki ----
+  const FEM=!!o.fem;let fst=0;
+  if(FEM){beard=0;shp=Math.min(shp,1);nose=r()<0.6?0:3;mouth=r()<0.5?1:0;fst=L.fem!=null?L.fem:wIdx(r,[5,3,3,2]);browT*=0.5;browArch+=0.9;ew*=1.06;ehF+=0.03;mouthW*=0.93;lipF=Math.max(lipF,0.6);if(hcI===12&&r()<0.5)hcI=1;}
   const skin=SKINS[skinI],hairC=HAIR_PICK[hcI],eyeC=EYEC[ecI];
   const grey=hcI>=10&&hcI<=11;
-  const [fw0,fh0,jw]=FACE_SHAPES[shp];const fw=fw0+fwJ,fh=fh0+fhJ;const cx=50,cy=47,top=cy-fh;const jawW=fw*jw,chin=3+jw*3;
+  const [fw0,fh0,jw]=FACE_SHAPES[shp];const fw=(fw0+fwJ)*(FEM?0.95:1),fh=(fh0+fhJ)*(FEM?0.97:1);const cx=50,cy=47,top=cy-fh;const jawW=fw*jw*(FEM?0.86:1),chin=(3+jw*3)*(FEM?0.7:1);
   const U='f'+strSeed(seed)%99999+'_'+(++FACE_UID);
   const skL=shd(skin,1.1),skD=shd(skin,0.8),skDD=shd(skin,0.62),skR=mix(skin,'#c0574a',0.22);
   const hD=grey?shd(hairC,0.78):shd(hairC,0.55),hL=grey?shd(hairC,1.08):shd(hairC,1.5);
@@ -67,14 +70,18 @@ function faceSvg(seed,o){
   s+=`${o.bare?'':`<rect width="100" height="100" fill="url(#b${U})"/>`}<g transform="translate(50 50) scale(1.24) translate(-50 -47)">`;
   // ---- włosy z tyłu (długie, kok, afro, twisty) ----
   const HF=`url(#h${U})`;
-  if(hair===9)s+=`<path d="M${cx-fw-4} ${cy-6} Q${cx-fw-7} ${top-6} ${cx} ${top-6} Q${cx+fw+7} ${top-6} ${cx+fw+4} ${cy-6} L${cx+fw+5} ${cy+fh*0.95} Q${cx+fw} ${cy+fh+5} ${cx+fw-6} ${cy+fh*0.8} L${cx-fw+6} ${cy+fh*0.8} Q${cx-fw} ${cy+fh+5} ${cx-fw-5} ${cy+fh*0.95}Z" fill="${HF}"/><path d="M${cx-fw-4} ${cy-6} L${cx-fw-5} ${cy+fh*0.95} L${cx+fw+5} ${cy+fh*0.95} L${cx+fw+4} ${cy-6}Z" fill="url(#sn${U})" opacity=".6"/>`;
-  if(hair===6)s+=`<ellipse cx="${cx}" cy="${top+9}" rx="${fw+10}" ry="${fh*0.72}" fill="${HF}"/><ellipse cx="${cx}" cy="${top+9}" rx="${fw+10}" ry="${fh*0.72}" fill="url(#cu${U})"/>`;
-  if(hair===12)s+=`<ellipse cx="${cx+2}" cy="${top-4}" rx="7" ry="5.5" fill="${HF}"/><ellipse cx="${cx+2}" cy="${top-4}" rx="7" ry="5.5" fill="url(#sn${U})"/>`;
-  if(hair===7){let tw='';for(let i=0;i<17;i++){const a=-1+i/8,x=cx+a*(fw+2.5);tw+=`<path d="M${x.toFixed(1)} ${top+5} Q${(x+a*3).toFixed(1)} ${cy-2} ${(x+a*4.5).toFixed(1)} ${(cy+3+Math.abs(a)*3).toFixed(1)}"/>`;}s+=`<g stroke="${hD}" stroke-width="4.2" stroke-linecap="round" fill="none">${tw}</g><g stroke="${hairC}" stroke-width="3" stroke-linecap="round" fill="none">${tw}</g><g stroke="url(#cu${U})" stroke-width="3" stroke-linecap="round" fill="none">${tw}</g>`;}
+  if(FEM){const Lb=fst===0?cy+fh+17:cy+fh*0.72;
+    if(fst<=1)s+=`<path d="M${cx-fw-4.5} ${cy-6} Q${cx-fw-8} ${top-7} ${cx} ${top-7} Q${cx+fw+8} ${top-7} ${cx+fw+4.5} ${cy-6} L${cx+fw+6} ${Lb} Q${cx+fw} ${Lb+3} ${cx+fw-7} ${Lb-3} L${cx-fw+7} ${Lb-3} Q${cx-fw} ${Lb+3} ${cx-fw-6} ${Lb}Z" fill="${HF}"/><path d="M${cx-fw-4.5} ${cy-6} L${cx-fw-6} ${Lb} L${cx+fw+6} ${Lb} L${cx+fw+4.5} ${cy-6}Z" fill="url(#sn${U})" opacity=".55"/>`;
+    if(fst===2)s+=`<path d="M${cx+fw-2} ${top+6} Q${cx+fw+12} ${top+10} ${cx+fw+8} ${cy+fh*0.9} Q${cx+fw+4} ${cy+fh*0.6} ${cx+fw+1} ${top+12}Z" fill="${HF}"/><path d="M${cx+fw-2} ${top+6} Q${cx+fw+12} ${top+10} ${cx+fw+8} ${cy+fh*0.9} Q${cx+fw+4} ${cy+fh*0.6} ${cx+fw+1} ${top+12}Z" fill="url(#sn${U})" opacity=".6"/>`;
+    if(fst===3)s+=`<ellipse cx="${cx}" cy="${top-3}" rx="8" ry="6.5" fill="${HF}"/><ellipse cx="${cx}" cy="${top-3}" rx="8" ry="6.5" fill="url(#sn${U})" opacity=".7"/>`;}
+  if(!FEM&&hair===9)s+=`<path d="M${cx-fw-4} ${cy-6} Q${cx-fw-7} ${top-6} ${cx} ${top-6} Q${cx+fw+7} ${top-6} ${cx+fw+4} ${cy-6} L${cx+fw+5} ${cy+fh*0.95} Q${cx+fw} ${cy+fh+5} ${cx+fw-6} ${cy+fh*0.8} L${cx-fw+6} ${cy+fh*0.8} Q${cx-fw} ${cy+fh+5} ${cx-fw-5} ${cy+fh*0.95}Z" fill="${HF}"/><path d="M${cx-fw-4} ${cy-6} L${cx-fw-5} ${cy+fh*0.95} L${cx+fw+5} ${cy+fh*0.95} L${cx+fw+4} ${cy-6}Z" fill="url(#sn${U})" opacity=".6"/>`;
+  if(!FEM&&hair===6)s+=`<ellipse cx="${cx}" cy="${top+9}" rx="${fw+10}" ry="${fh*0.72}" fill="${HF}"/><ellipse cx="${cx}" cy="${top+9}" rx="${fw+10}" ry="${fh*0.72}" fill="url(#cu${U})"/>`;
+  if(!FEM&&hair===12)s+=`<ellipse cx="${cx+2}" cy="${top-4}" rx="7" ry="5.5" fill="${HF}"/><ellipse cx="${cx+2}" cy="${top-4}" rx="7" ry="5.5" fill="url(#sn${U})"/>`;
+  if(!FEM&&hair===7){let tw='';for(let i=0;i<17;i++){const a=-1+i/8,x=cx+a*(fw+2.5);tw+=`<path d="M${x.toFixed(1)} ${top+5} Q${(x+a*3).toFixed(1)} ${cy-2} ${(x+a*4.5).toFixed(1)} ${(cy+3+Math.abs(a)*3).toFixed(1)}"/>`;}s+=`<g stroke="${hD}" stroke-width="4.2" stroke-linecap="round" fill="none">${tw}</g><g stroke="${hairC}" stroke-width="3" stroke-linecap="round" fill="none">${tw}</g><g stroke="url(#cu${U})" stroke-width="3" stroke-linecap="round" fill="none">${tw}</g>`;}
   // ---- ubranie ----
   const shirt='M4 100 Q8 78 31 74 Q50 82 69 74 Q92 78 96 100Z';let postNeck='';
   if(o.kind==='coach'&&o.outfit&&o.outfit!=='suit'&&typeof coachOutfitSvg==='function'){const r2=coachOutfitSvg(o.outfit,jersey,U,shirt,dark);s+=r2.body;postNeck=r2.neck;}
-  else if(o.kind==='coach'||o.kind==='staff'){s+=`<path d="M6 100 Q10 79 31 75 L50 85 L69 75 Q90 79 94 100Z" fill="${o.kind==='coach'?'#1f2937':'#334155'}"/><path d="M6 100 Q10 79 31 75 L50 85 L69 75 Q90 79 94 100Z" fill="url(#j${U})"/><path d="M42 77 L50 93 L58 77 L50 83Z" fill="#f8fafc"/><path d="M48 83 L52 83 L53 97 L50 100 L47 97Z" fill="${jersey}"/><path d="M31 75 L44 97 M69 75 L56 97" stroke="#0005" stroke-width="1.2"/>`;}
+  else if(o.kind==='coach'||o.kind==='staff'){s+=`<path d="M6 100 Q10 79 31 75 L50 85 L69 75 Q90 79 94 100Z" fill="${o.kind==='coach'?'#1f2937':'#334155'}"/><path d="M6 100 Q10 79 31 75 L50 85 L69 75 Q90 79 94 100Z" fill="url(#j${U})"/>${FEM?`<path d="M40 76 L50 93 L60 76Z" fill="#f3e9e6"/><path d="M44 79 Q50 86 56 79" stroke="#e5c07b" stroke-width=".7" fill="none"/><circle cx="50" cy="85.5" r="1.2" fill="#e5c07b"/>`:`<path d="M42 77 L50 93 L58 77 L50 83Z" fill="#f8fafc"/><path d="M48 83 L52 83 L53 97 L50 100 L47 97Z" fill="${jersey}"/>`}<path d="M31 75 L44 97 M69 75 L56 97" stroke="#0005" stroke-width="1.2"/>`;}
   else{const k=kit||{p:'plain',a:jersey,b:dark(jersey),c:'r'};s+=`<defs><clipPath id="k${U}"><path d="${shirt}"/></clipPath></defs><path d="${shirt}" fill="${k.a}"/><g clip-path="url(#k${U})">`;
     const b=k.b;s+=({v:[26,40,54,68].map(x=>`<rect x="${x}" y="70" width="6" height="30" fill="${b}"/>`).join(''),h:`<rect x="0" y="88" width="100" height="7" fill="${b}"/>`,hoops:`<rect x="0" y="82" width="100" height="4" fill="${b}"/><rect x="0" y="91" width="100" height="4" fill="${b}"/>`,sash:`<path d="M20 74 L30 74 L64 100 L50 100Z" fill="${b}"/>`,half:`<rect x="50" y="70" width="50" height="30" fill="${b}"/>`,side:`<rect x="6" y="70" width="16" height="30" fill="${b}"/><rect x="78" y="70" width="16" height="30" fill="${b}"/>`})[k.p]||'';
     s+=`<rect x="0" y="70" width="100" height="30" fill="url(#j${U})"/></g>`+(k.c==='v'?`<path d="M38 75 L50 87 L62 75" fill="none" stroke="${k.b}" stroke-width="3"/>`:`<path d="M38 75 Q50 85 62 75" fill="none" stroke="${k.b}" stroke-width="3"/>`);}
@@ -82,12 +89,15 @@ function faceSvg(seed,o){
   const nw=jawW*0.62;
   s+=`<path d="M${cx-nw} ${cy+fh*0.55} L${cx-nw-1} ${cy+fh+8} Q${cx} ${cy+fh+13} ${cx+nw+1} ${cy+fh+8} L${cx+nw} ${cy+fh*0.55}Z" fill="${skD}"/><path d="M${cx-nw} ${cy+fh*0.7} Q${cx} ${cy+fh+6} ${cx+nw} ${cy+fh*0.7} L${cx+nw} ${cy+fh+2} Q${cx} ${cy+fh+5} ${cx-nw} ${cy+fh+2}Z" fill="${skDD}" opacity=".55" filter="url(#bs${U})"/>`;
   if(postNeck)s+=postNeck;
+  if(FEM&&fst===0)for(const g of [-1,1])s+=`<path d="M${cx+g*(fw+4.5)} ${cy-4} Q${cx+g*(fw+7)} ${cy+fh*0.6} ${cx+g*(fw+5)} ${cy+fh+15} L${cx+g*(fw-1.5)} ${cy+fh+12} Q${cx+g*(fw+0.5)} ${cy+fh*0.5} ${cx+g*(fw-1)} ${cy-4}Z" fill="${HF}"/><path d="M${cx+g*(fw+4.5)} ${cy-4} Q${cx+g*(fw+7)} ${cy+fh*0.6} ${cx+g*(fw+5)} ${cy+fh+15} L${cx+g*(fw-1.5)} ${cy+fh+12} Q${cx+g*(fw+0.5)} ${cy+fh*0.5} ${cx+g*(fw-1)} ${cy-4}Z" fill="url(#sn${U})" opacity=".6"/>`;
   // ---- uszy ----
   for(const g of [-1,1]){const ex=cx+g*(fw-0.6);s+=`<path d="M${ex} ${cy-6} Q${ex+g*5.2} ${cy-8} ${ex+g*4.6} ${cy} Q${ex+g*4} ${cy+7} ${ex+g*0.4} ${cy+7}Z" fill="${g>0?skD:skin}"/><path d="M${ex+g*1} ${cy-4.5} Q${ex+g*3.6} ${cy-5.6} ${ex+g*3.2} ${cy} Q${ex+g*2.6} ${cy+3.4} ${ex+g*1.4} ${cy+3.8}" stroke="${skDD}" stroke-width=".9" fill="none" opacity=".75"/>`;}
+  if(FEM&&fst!==0)for(const g of [-1,1])s+=`<circle cx="${cx+g*(fw+2.2)}" cy="${cy+8.2}" r="1.25" fill="#e5c07b"/><circle cx="${cx+g*(fw+1.9)}" cy="${cy+7.8}" r=".45" fill="#fff" opacity=".7"/>`;
   // ---- głowa i cieniowanie (miękkie, rozmyte) ----
   s+=`<path d="${head}" fill="url(#sk${U})"/><g clip-path="url(#hd${U})"><g filter="url(#bl${U})">`;
   s+=`<ellipse cx="${cx+fw*0.92}" cy="${cy+3}" rx="${fw*0.5}" ry="${fh*1.1}" fill="${skDD}" opacity=".7"/><ellipse cx="${cx+fw*0.55}" cy="${cy+13}" rx="${fw*0.35}" ry="6" fill="${skDD}" opacity=".35"/>`;
   s+=`<ellipse cx="${cx-fw*0.95}" cy="${cy+3}" rx="${fw*0.28}" ry="${fh}" fill="${skDD}" opacity=".25"/>`;
+  if(FEM)for(const g of [-1,1])s+=`<ellipse cx="${cx+g*(fw*0.55)}" cy="${cy+7}" rx="4.6" ry="2.6" fill="#e0707a" opacity=".28"/>`;
   s+=`<ellipse cx="${cx-3}" cy="${top+9}" rx="${fw*0.6}" ry="6" fill="${skL}" opacity=".55"/>`;
   for(const g of [-1,1]){s+=`<ellipse cx="${cx+g*eyeDx}" cy="${eyeY-0.6}" rx="${ew*0.75}" ry="3.6" fill="${skDD}" opacity="${g>0?.5:.38}"/>`;
     s+=`<ellipse cx="${cx+g*(fw*0.62)}" cy="${cy+10.5}" rx="4.5" ry="3" fill="${skDD}" opacity="${g>0?.42:.22}"/>`;
@@ -116,6 +126,7 @@ function faceSvg(seed,o){
     s+=`<defs><clipPath id="${id}"><path d="${sh2}"/></clipPath></defs><path d="${sh2}" fill="#efe9e2"/><g clip-path="url(#${id})"><circle cx="${ex}" cy="${ey-0.15}" r="${eh*1.05}" fill="url(#ir${U})"/><circle cx="${ex}" cy="${ey-0.15}" r="${eh*0.45}" fill="#0a0806"/><circle cx="${ex+0.9}" cy="${ey-1}" r="${eh*0.22}" fill="#fff" opacity=".85"/><rect x="${ex-a}" y="${ey-eh*1.3}" width="${ew}" height="${eh*0.75}" fill="${skDD}" opacity=".35"/></g>`;
     const up=sh2.split(' Q').slice(0,3).join(' Q');// górna krawędź
     s+=`<path d="${sh2.replace(/Z$/,'')}" fill="none" stroke="#1f140e" stroke-width=".45" opacity=".6"/><path d="M${ex-g*a} ${ey+0.4} Q${ex-g*a*0.3} ${ey-eh*1.25} ${ex+g*a*0.35} ${ey-eh*1.05} Q${ex+g*a*0.85} ${ey-eh*0.7} ${ex+g*a} ${ey+0.1}" fill="none" stroke="#1a110c" stroke-width="1.15" stroke-linecap="round"/>`;
+    if(FEM)s+=`<path d="M${ex-g*a} ${ey+0.4} Q${ex-g*a*0.3} ${ey-eh*1.25} ${ex+g*a*0.35} ${ey-eh*1.05} Q${ex+g*a*0.85} ${ey-eh*0.7} ${ex+g*a*1.08} ${ey-0.3}" fill="none" stroke="#120a06" stroke-width="1.15" stroke-linecap="round"/><path d="M${ex+g*a*1.02} ${ey-0.2} l${g*1.7} -1.3 M${ex+g*a*0.78} ${ey-eh*0.78} l${g*1.3} -1.7 M${ex+g*a*0.45} ${ey-eh*1.02} l${g*0.7} -1.8" stroke="#120a06" stroke-width=".55" stroke-linecap="round"/>`;
     if(eye!==2||age>35)s+=`<path d="M${ex-g*a*0.85} ${ey-eh*1.2} Q${ex} ${ey-eh*2.1} ${ex+g*a*0.95} ${ey-eh*0.95}" fill="none" stroke="${skDD}" stroke-width=".7" opacity=".7"/>`;
     s+=`<path d="M${ex-g*a*0.9} ${ey+eh*0.75} Q${ex} ${ey+eh*1.35} ${ex+g*a*0.9} ${ey+eh*0.45}" fill="none" stroke="${skDD}" stroke-width=".5" opacity=".55"/>`;
     // brwi: kształt i pojedyncze włoski
@@ -127,7 +138,7 @@ function faceSvg(seed,o){
   if(nose===3)s+=`<path d="M${cx+0.4} ${eyeY+3} Q${cx+2.2} ${ny-2} ${cx+1} ${ny+2}" stroke="${skDD}" stroke-width=".7" fill="none" opacity=".6"/>`;
   // ---- usta ----
   const mw=mouthW*[1,1.05,0.95,1.08][mouth],ut=[1.5,2.1,1,1.6][mouth]*(0.85+lipF*0.3),lt=[2.2,3,1.4,2.1][mouth]*(0.85+lipF*0.3),sm=mouth===3?1.2:0;
-  const lipU=mix(shd(skin,0.78),'#9a4a44',dk?0.15:0.32),lipL=mix(shd(skin,0.9),'#b35f55',dk?0.12:0.3);
+  const lipU=FEM?mix(shd(skin,0.75),'#a8384a',dk?0.3:0.55):mix(shd(skin,0.78),'#9a4a44',dk?0.15:0.32),lipL=FEM?mix(shd(skin,0.88),'#c4505e',dk?0.28:0.5):mix(shd(skin,0.9),'#b35f55',dk?0.12:0.3);
   if(beard!==4&&beard!==6||true){
     s+=`<path d="M${cx-mw} ${my-sm} Q${cx-mw*0.5} ${my-ut} ${cx-0.8} ${my-ut*0.7} Q${cx} ${my-ut*0.5} ${cx+0.8} ${my-ut*0.7} Q${cx+mw*0.5} ${my-ut} ${cx+mw} ${my-sm} Q${cx} ${my+0.5} ${cx-mw} ${my-sm}Z" fill="${lipU}"/>`;
     s+=`<path d="M${cx-mw+0.6} ${my-sm+0.2} Q${cx} ${my+lt+0.6-sm*0.3} ${cx+mw-0.6} ${my-sm+0.2} Q${cx} ${my+0.6} ${cx-mw+0.6} ${my-sm+0.2}Z" fill="${lipL}"/><ellipse cx="${cx-0.6}" cy="${my+lt*0.45}" rx="${mw*0.35}" ry=".55" fill="#fff" opacity=".18"/>`;
@@ -156,7 +167,10 @@ function faceSvg(seed,o){
   {const side=cap(0.2,hl+1,cy-5);const p=`M${cx-6} ${hl} C${cx-7} ${top-6} ${cx+7} ${top-6} ${cx+6} ${hl} Z`;H[11]=`<path d="${side}" fill="${hairC}" opacity=".35" filter="url(#bs${U})"/><path d="M${cx-7} ${hl+1} Q${cx-8} ${top-9} ${cx} ${top-10} Q${cx+8} ${top-9} ${cx+7} ${hl+1} Q${cx} ${hl-2} ${cx-7} ${hl+1}Z" fill="${HF}"/>`+tex(`M${cx-7} ${hl+1} Q${cx-8} ${top-9} ${cx} ${top-10} Q${cx+8} ${top-9} ${cx+7} ${hl+1}Z`,'sn',.7);}
   {const p=cap(1,hl-1,cy-5);H[12]=`<path d="${p}" fill="${HF}"/>`+tex(p,'sn',.75);}
   {const p=`M${cx-fw-2.5} ${cy+1} C${cx-fw-5} ${top-6} ${cx+fw+5} ${top-6} ${cx+fw+2.5} ${cy+1} L${cx+fw-0.6} ${cy-1} C${cx+fw-1} ${hl-4} ${cx+fw*0.5} ${hl+1} ${cx} ${hl-1} C${cx-fw*0.45} ${hl+2} ${cx-fw+1} ${hl-4} ${cx-fw+0.6} ${cy-1}Z`;H[13]=`<path d="${p}" fill="${HF}"/>`+tex(p,'cu',.55)+tex(p,'sn',.4);}
-  s+=H[hair]||'';
+  if(FEM){const p=fst<=1?`M${cx-fw-1.2} ${cy-1} C${cx-fw-2.5} ${top-6} ${cx+fw+2.5} ${top-6} ${cx+fw+1.2} ${cy-1} L${cx+fw-0.8} ${cy} C${cx+fw-1.2} ${hl-3} ${cx+fw*0.35} ${hl-3} ${cx-fw*0.15} ${hl+3.5} Q${cx-fw*0.6} ${hl+6} ${cx-fw+0.8} ${cy+1}Z`
+      :`M${cx-fw-0.8} ${cy-5} C${cx-fw-1.6} ${top-3} ${cx+fw+1.6} ${top-3} ${cx+fw+0.8} ${cy-5} L${cx+fw-1.2} ${cy-4} C${cx+fw-2} ${hl-7} ${cx+fw*0.4} ${hl-1.5} ${cx+0.5} ${hl-2.5} C${cx-fw*0.4} ${hl-1.5} ${cx-fw+2} ${hl-7} ${cx-fw+1.2} ${cy-4}Z`;
+    s+=`<path d="${p}" fill="${HF}"/>`+tex(p,'sn',.75)+(fst>=2?`<path d="M${cx+0.5} ${hl-2.3} Q${cx+1} ${top+2} ${cx} ${top-1}" stroke="${hD}" stroke-width=".7" fill="none" opacity=".6"/>`:'');}
+  else s+=H[hair]||'';
   if(false)s+=`<path d="M${cx-fw-1} ${top+13} Q${cx} ${top+7} ${cx+fw+1} ${top+13} L${cx+fw+1} ${top+17} Q${cx} ${top+11} ${cx-fw-1} ${top+17}Z" fill="${o.bandColor||'#f8fafc'}"/>`;
   s+=`</g></g></svg>`;
   return s;

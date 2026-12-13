@@ -8,7 +8,8 @@ function scnCoach(z,x,y){const c=SAVE.coach;if(!c)return '';return scnPut(faceSv
 function scnPl(p,z,x,y){if(!p)return '';if(typeof FP!=='undefined'&&FP.ok&&!p.jr&&typeof fpPick==='function'){const f=fpPick(p);if(f)return scnImg('twarze/'+encodeURI(f),x,y,z);}
   const t=p.tm>=0?TEAMS[p.tm]:null;const kit=t&&typeof teamKit==='function'?teamKit(p.tm).h:null;
   return scnPut(faceSvg(p.id,{size:z,age:p.age,color:t?t.color:'#64748b',kit,kind:p.jr?'junior':'player',nat:typeof pNat==='function'?pNat(p):p.nat,bare:1}),x,y);}
-function scnSuit(seed,age,col,z,x,y,look){return scnPut(faceSvg(seed,{size:z,age,color:col,kind:'coach',look,bare:1}),x,y);}
+function scnSuit(seed,age,col,z,x,y,fem){return scnPut(faceSvg(seed,{size:z,age,color:col,kind:'coach',fem:!!fem,bare:1}),x,y);}
+function scnFem(seed,p){return (hashN(String(seed))%100)<p;}
 function scnTxt(x,y,t,o){o=o||{};return `<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" font-size="${o.s||11}" font-weight="${o.w||700}" fill="${o.f||'#e5e7eb'}" font-family="Barlow Condensed,Arial,sans-serif"${o.op?` opacity="${o.op}"`:''}>${esc(t)}</text>`;}
 // tabliczka z nazwiskiem na blacie
 function scnPlate(x,y,name,sub,col){const w=Math.max(84,String(name).length*6.4+18,String(sub||'').length*4.6+16);
@@ -54,7 +55,7 @@ function scnPress(o){o=o||{};const k=++SCN_N;const col=scnCol();const t=myTeam()
 function scnAgent(p,o){o=o||{};const k=++SCN_N;const a=agentOf(p);const st=a.S?a.S[0]:'';
   const body=`<rect width="1200" height="200" fill="#1c222d"/><rect y="118" width="1200" height="82" fill="#2a2119"/>${scnWindow(250,18,250,112,k)}${scnShelf(720,14,230,126)}
    <rect x="560" y="30" width="80" height="56" fill="#f8fafc" opacity=".9"/><rect x="566" y="36" width="68" height="44" fill="${scnCol()}" opacity=".55"/>${scnTxt(600,64,myTeam().short,{s:14,f:'#fff'})}
-   ${scnCoach(122,388,24)}${scnSuit('ag'+a.first+a.last,40+hashN(a.last)%20,'#1f2937',122,690,24,/a$/.test(a.first)?{hair:9,beard:0,v2:1}:null)}
+   ${scnCoach(122,388,24)}${scnSuit('ag'+a.first+a.last,40+hashN(a.last)%20,'#1f2937',122,690,24,/a$/.test(a.first))}
    ${scnDesk(300,600,k)}
    <g transform="rotate(-6 570 158)"><rect x="540" y="150" width="62" height="40" fill="#f8fafc"/><path d="M546 160 H594 M546 166 H590 M546 172 H594 M546 178 H576" stroke="#94a3b8" stroke-width="1.4"/>${scnTxt(571,157,scL('KONTRAKT','CONTRACT'),{s:7,f:'#0f172a'})}</g>
    <rect x="612" y="160" width="42" height="7" rx="3" fill="#1e293b" transform="rotate(14 633 163)"/><rect x="504" y="152" width="14" height="17" rx="2" fill="#e2e8f0"/><path d="M518 156 q7 2 0 9" stroke="#e2e8f0" stroke-width="2" fill="none"/>
@@ -76,7 +77,7 @@ function scnPlayer(p,o){o=o||{};const k=++SCN_N;const col=scnCol();
 // ---- spotkanie z zarządem ----
 function scnBoard(o){o=o||{};const k=++SCN_N;const col=scnCol();const T=[scL('Prezes','Chairman'),scL('Dyrektor sportowy','Sporting director'),scL('Dyrektor finansowy','Finance director')];
   const body=`<rect width="1200" height="200" fill="#151b25"/>${scnWindow(250,16,700,104,k)}<rect y="124" width="1200" height="76" fill="#1f2530"/>
-   ${T.map((n,i)=>scnSuit('zarz'+SAVE.team+i,52+i*4,['#334155','#1e293b','#3f3f46'][i],104,[322,432,542][i],40)).join('')}${scnCoach(116,742,28)}
+   ${T.map((n,i)=>scnSuit('zarz'+SAVE.team+i,52+i*4,['#334155','#1e293b','#3f3f46'][i],104,[322,432,542][i],40,i>0&&scnFem('zf'+SAVE.team+i,30))).join('')}${scnCoach(116,742,28)}
    <path d="M230 150 L970 150 L1000 200 L200 200 Z" fill="#2b2017"/><rect x="226" y="144" width="748" height="8" rx="2" fill="#6b4a32"/>
    ${[374,484,594].map(x=>`<rect x="${x-14}" y="154" width="28" height="18" fill="#f8fafc" opacity=".85"/>`).join('')}<rect x="770" y="153" width="58" height="22" rx="2" fill="#f8fafc" opacity=".9"/><path d="M776 160 H820 M776 166 H812" stroke="#94a3b8" stroke-width="1.3"/>
    ${T.map((n,i)=>scnPlate([374,484,594][i],176,n,'',col)).join('')}${scnPlate(800,170,SAVE.coach?SAVE.coach.last:scL('Trener','Manager'),scL('trener','manager'))}`;
@@ -86,7 +87,7 @@ function scnBoard(o){o=o||{};const k=++SCN_N;const col=scnCol();const T=[scL('Pr
 function scnFed(c,o){o=o||{};const k=++SCN_N;const col=(typeof NT_COL!=='undefined'&&NT_COL[c])||'#dc2626';
   const body=`<rect width="1200" height="200" fill="#141a24"/><rect x="0" y="0" width="1200" height="20" fill="${col}" opacity=".85"/><rect x="0" y="20" width="1200" height="8" fill="#f8fafc" opacity=".8"/>
    <circle cx="662" cy="66" r="26" fill="none" stroke="${col}" stroke-width="5"/><circle cx="662" cy="66" r="19" fill="${col}" opacity=".25"/>${scnTxt(662,73,c,{s:17})}${scnTxt(662,108,scL('FEDERACJA','FEDERATION'),{s:10,op:.75})}${scnTxt(662,121,natN(c).toUpperCase(),{s:10,op:.75})}
-   ${[0,1,2].map(i=>scnSuit('fed'+c+i,50+i*5,col,100,[262,372,482][i],44)).join('')}${scnCoach(116,742,28)}
+   ${[0,1,2].map(i=>scnSuit('fed'+c+i,50+i*5,col,100,[262,372,482][i],44,i>0&&scnFem('ff'+c+i,30))).join('')}${scnCoach(116,742,28)}
    <rect x="230" y="150" width="400" height="50" fill="#0e131c"/><rect x="222" y="144" width="416" height="8" rx="2" fill="#2b3445"/><rect x="230" y="172" width="400" height="4" fill="${col}"/>
    <rect x="720" y="150" width="160" height="50" fill="#0e131c"/><rect x="714" y="144" width="172" height="8" rx="2" fill="#2b3445"/>
    ${scnPlate(312,156,scL('Prezes','President'),'',col)}${scnPlate(422,156,scL('Wiceprezes','Vice-president'),'',col)}${scnPlate(532,156,scL('Dyr. sportowy','Sporting dir.'),'',col)}${scnPlate(800,156,SAVE.coach?SAVE.coach.last:scL('Trener','Manager'),scL('kandydat','candidate'),col)}`;
