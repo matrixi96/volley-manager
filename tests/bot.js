@@ -61,11 +61,11 @@ const FILE='file://'+path.resolve(__dirname,'..','index.html');
       if(att===7){const still=await pg.evaluate(id=>blkPending().some(x=>x.id===id),m.id);if(still){rec('decyzja-utknela',`„${m.t}” (${m.cat}/${m.ty||'-'}): ${r}`,st.d);stuck++;await pg.evaluate(id=>{mailDone(id);},m.id);}}}
     // mecz dziś → rozegraj; inaczej następny dzień
     const r=await pg.evaluate(()=>{try{const e=nextEvent();if(e&&e.d<=today()&&myNext()){simNext();const m=ui.match;ui.match=null;ui.view=null;ui.pm=null;render();return 'mecz';}
-      const s=S();if(s.phase==='end'&&!myNext()&&(!e||e.d<=today())){nextSeason();render();return 'sezon';}
-      if(blkPending().length)return 'blokada';nextDay();return 'dzien';}catch(e){return 'wyjatek: '+e.message;}});
+      const s=S();const ph=s.phase,n0=s.n;
+      if(blkPending().length)return 'blokada';nextDay();if(S().n!==n0)return 'sezon';return 'dzien';}catch(e){return 'wyjatek: '+e.message;}});
     if(r==='mecz')matches++;if(r==='sezon'){seasons++;console.log(`  sezon ${seasons} zakończony (${((Date.now()-t0)/1000).toFixed(0)} s, dni ${days}, mecze ${matches})`);}
     if(r.startsWith('wyjatek'))rec('wyjatek-petli',r,st.d);
-    const d2=await pg.evaluate(()=>today());if(d2===st.d&&r!=='mecz'&&r!=='sezon'){same++;if(same>=5){rec('gra-stoi',`data ${d2} nie zmienia się (${r}, faza ${st.ph})`,st.d);await pg.evaluate(()=>{const s=S();if(s.phase==='spar')skipSpar();else advanceTo(addDays(today(),1));});same=0;}}else same=0;
+    const d2=await pg.evaluate(()=>today());if(r==='dzien'||r==='sezon'){const dd=await pg.evaluate(([a,b])=>daysBetween(a,b),[st.d,d2]);if(dd>1)rec('skok-daty',`${st.d} → ${d2} (${dd} dni, faza ${st.ph})`,st.d);}if(d2===st.d&&r!=='mecz'&&r!=='sezon'){same++;if(same>=5){rec('gra-stoi',`data ${d2} nie zmienia się (${r}, faza ${st.ph})`,st.d);await pg.evaluate(()=>{const s=S();if(s.phase==='spar')skipSpar();else advanceTo(addDays(today(),1));});same=0;}}else same=0;
     days++;}
   const out={scenariusz:SC,ziarno:SEED,sezony:seasons,dni:days,mecze:matches,decyzje:decisions,sek:Math.round((Date.now()-t0)/1000),naruszenia:V,js:[...new Set(jsErr)].slice(0,15)};
   fs.mkdirSync(path.join(__dirname,'out'),{recursive:true});fs.writeFileSync(path.join(__dirname,'out',`bot_${SC}_${SEED}.json`),JSON.stringify(out,null,1));

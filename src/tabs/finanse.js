@@ -13,6 +13,7 @@ const SP_TIER_N=[null,'lokalna firma','firma regionalna','firma ogólnopolska','
 // ilu sponsorów (poza tytularnym) chce współpracować z klubem: renoma, wyniki, siedziba, gwiazdy, social media
 function spCap(){const rep=SAVE.ai[SAVE.team].rep;let pb=0;try{const s=S();if(s&&(s.phase==='liga'||s.phase==='po')){const pos=leagueTable().findIndex(x=>x.i===SAVE.team)+1;pb=pos<=2?1:pos<=4?0.5:pos>=10?-0.5:0;}}catch(e){}
   return Math.max(2,Math.round(3+rep/9+(myInfra().sied-1)*0.5+pb+spStar()[0]*10));}
+function spOfferN(){return (spCap()-1)/2.2;}// ok. 1–4 oferty miesięcznie: rośnie z renomą klubu, siedzibą, pozycją w tabeli i gwiazdami
 function spNonTit(){return SPN().act.filter(c=>c.cat!=='tit').length;}
 // zgodność ze starym kodem: brak limitu miejsc poza tytularnym
 function spSlots(){return {tit:1,main:99,tech:99,mid:99,small:99};}
@@ -31,12 +32,13 @@ function spOffer(cat,crowd){const s=SPN();const sh=SP_CAT.find(x=>x[0]===cat)[2]
   return {id:'sp'+(s.nid++),cat,n:spName(cat),col:SP_COL[Math.floor(R()*SP_COL.length)],m,mo,t};}
 function genSpOffers(){const s=SPN();s.off={};for(const [k] of SP_CAT)s.off[k]=[];
   const tit=s.act.find(c=>c.cat==='tit');const nt=tit?(tit.left<=2?2:R()<0.4?1:0):2+(R()<0.5?1:0);for(let i=0;i<nt;i++)s.off.tit.push(spOffer('tit',1));
-  const free=Math.max(0,spCap()-spNonTit());const k=Math.min(6,free+(R()<0.3?1:0));const crowd=1;
+  // bez limitu liczby sponsorów (poza jednym tytularnym): ile ofert przychodzi w miesiącu, zależy od renomy, siedziby i wyników; każdy kolejny sponsor tej samej kategorii płaci trochę mniej
+  const k=Math.max(1,Math.min(7,Math.round(spOfferN()+(R()-0.5))));
   const W=[['main',0.2],['tech',0.12],['mid',0.33],['small',0.35]];
-  for(let i=0;i<k;i++){let r=R(),c='small';for(const [cat,w] of W){r-=w;if(r<=0){c=cat;break;}}s.off[c].push(spOffer(c,crowd));}
+  for(let i=0;i<k;i++){let r=R(),c='small';for(const [cat,w] of W){r-=w;if(r<=0){c=cat;break;}}const n0=spUsed(c)+s.off[c].length;s.off[c].push(spOffer(c,1/(1+0.18*n0)));}
   for(const kk in s.off)s.off[kk].sort((a,b)=>b.m-a.m);s.ref=(SAVE._now||today()).slice(0,7);}
 function spUsed(cat){return SPN().act.filter(c=>c.cat===cat).length;}
-function spFreeN(){const s=SPN();return (spUsed('tit')?0:1)+SP_CAT.filter(x=>x[0]!=='tit').reduce((a,[k])=>a+(s.off[k]||[]).length,0)*(spNonTit()<spCap()?1:0);}
+function spFreeN(){const s=SPN();return (spUsed('tit')?0:1)+SP_CAT.filter(x=>x[0]!=='tit').reduce((a,[k])=>a+(s.off[k]||[]).length,0);}
 function spMonthly(){return SPN().act.reduce((a,c)=>a+c.m,0);}
 function sponsorAmt(){return spMonthly()*12;}
 function techBonus(){const xs=SPN().act.filter(x=>x.cat==='tech');if(!xs.length)return 0;const c=xs.sort((a,b)=>b.m-a.m)[0];return clamp(0.02+c.m/(SP_BASE*0.09)*0.03,0,0.07);}
@@ -49,7 +51,6 @@ function breakSponsor(id,silent){const s=SPN();const c=s.act.find(x=>x.id===id);
   if(!silent){ui.spMsg={ok:true,t:`Umowa z ${c.n} zerwana. Kara: ${fmt(pen)}.`};save();render();}return true;}
 function signSponsor(cat,id){const s=SPN();const o=(s.off[cat]||[]).find(x=>x.id===id);if(!o)return;
   if(cat==='tit'){const cur=s.act.find(c=>c.cat==='tit');if(cur){if(ui.confirm!=='spt'+id){ui.confirm='spt'+id;render();return;}ui.confirm=null;breakSponsor(cur.id,true);}}
-  else if(spNonTit()>=spCap()+1){ui.spMsg={ok:false,t:'Klub ma już tylu sponsorów, ilu jest w stanie obsłużyć przy obecnej renomie.'};render();return;}
   const m=o.m,mo=o.mo;const c={id:o.id,cat,n:o.n,col:o.col,m,left:mo-1,months:mo,start:today(),t:o.t};if(typeof spBudAdd==='function')spBudAdd(m,mo,cat);s.act.push(c);achEv('sp');s.off[cat]=s.off[cat].filter(x=>x.id!==id);
   money(m,'Sponsor');finLog(`Sponsor ${o.n}: pierwsza rata`,m);news(`🤝 Nowy sponsor (${SP_CAT.find(x=>x[0]===cat)[1].toLowerCase()}, ${'★'.repeat(o.t)}): ${o.n} — ${fmt(m)} miesięcznie przez ${mo} mies.`);
   ui.spMsg={ok:true,t:`Podpisano umowę z ${o.n}: ${fmt(m)}/miesiąc, ${mo} mies.`};save();render();}
@@ -71,7 +72,7 @@ function sponsMailHtml(m){const b=m.b;if(b.type==='spexp')return `<p class="mtex
    <div class="mact"><button class="btn" onclick="mailDone('${m.id}');go('sponsorzy')">Sponsorzy</button></div>`;}
 function spBadge(c){return `<span class="spb" style="--sc:${c.col}">${esc(c.n.split(' ').map(w=>w[0]).join(''))}</span>`;}
 function sponsorView(){initSponsors();const s=SPN();const q=spQuality();const [sb,star]=spStar();const cap=spCap(),nt=spNonTit();const next=addMonths(today(),1);const tm=spTierMean();
-  return `<div class="kstrip"><div><span>Od sponsorów</span><b class="acc">${fmt(spMonthly())}</b><small>miesięcznie (płatne 1. dnia)</small></div><div><span>Sponsorzy</span><b>${nt}/${cap}</b><small>tylu chce współpracować przy obecnej renomie (bez tytularnego)</small></div>
+  return `<div class="kstrip"><div><span>Od sponsorów</span><b class="acc">${fmt(spMonthly())}</b><small>miesięcznie (płatne 1. dnia)</small></div><div><span>Sponsorzy</span><b>${nt+(spUsed('tit')?1:0)}</b><small>bez limitu (tytularny tylko jeden) · ok. ${Math.max(1,Math.round(spOfferN()))} nowych ofert miesięcznie przy obecnej renomie</small></div>
    <div><span>Atrakcyjność klubu</span><b>${spStars(Math.round(tm))}</b><small>renoma ${SAVE.ai[SAVE.team].rep}/100${star&&sb>0?` · gwiazda: ${esc(star.last)}`:''}${s.brk>=0.5?' · <span class="bad">zerwane umowy obniżają oferty</span>':''}</small></div><div><span>Nowe oferty</span><b>${fmtShort(next)}</b><small>sponsor sam proponuje kwotę i długość umowy</small></div></div>
   ${ui.spMsg?`<div class="card tmsg ${ui.spMsg.ok?'ok':'no'}">${esc(ui.spMsg.t)}</div>`:''}
   ${spUsed('tit')?'':'<div class="card tmsg no">Klub nie ma sponsora tytularnego — to największe pieniądze. Wybierz jedną z ofert poniżej.</div>'}
@@ -227,7 +228,7 @@ function finSk(){return SAVE.staff&&SAVE.staff.fin?SAVE.staff.fin.skill:0;}
 function finName(){const s=SAVE.staff&&SAVE.staff.fin;return s?`${s.first} ${s.last}`:null;}
 // prognoza rocznych przychodów (sponsorzy, TV, dzień meczowy, sklep, karnety)
 // sponsorzy: podpisane umowy albo (gdy są wolne miejsca) typowa wartość ofert, które klub może podpisać
-function spPotential(){try{const q=spQuality();const sig=spMonthly();const free=Math.max(0,spCap()-spNonTit());const avgSh=0.2*0.2+0.12*0.09+0.33*0.045+0.35*0.016;let t=sig+free*SP_BASE*avgSh*q*LG_ECO[myLg()]*0.85;if(!spUsed('tit'))t+=SP_BASE*0.38*q*LG_ECO[myLg()]*0.85;return t*12;}catch(e){return sponsorAmt();}}
+function spPotential(){try{const q=spQuality();const sig=spMonthly();const free=Math.max(1,Math.round(spOfferN()*3));const avgSh=0.2*0.2+0.12*0.09+0.33*0.045+0.35*0.016;let t=sig+free*SP_BASE*avgSh*q*LG_ECO[myLg()]*0.85;if(!spUsed('tit'))t+=SP_BASE*0.38*q*LG_ECO[myLg()]*0.85;return t*12;}catch(e){return sponsorAmt();}}
 function revForecast(){try{const md=matchday(1,null,null,true);const kh=ECO().karS&&ECO().karS.season===S().n?ECO().karS.inc:0;
   return Math.max(sponsorAmt(),spPotential())+tvRound()*nRounds()+md.tot*Math.ceil(nRounds()/2)+shopIncome(myInfra().sklep)*12+kh;}catch(e){return 3000000;}}
 // bez dyrektora zarząd planuje ostrożnie (85% prognozy); dobry dyrektor do 100%

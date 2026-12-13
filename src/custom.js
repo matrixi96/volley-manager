@@ -77,14 +77,14 @@ function prepStart(s){s=s||S();return `${seasonYear(s.n)}-08-01`;}
 {const _nd=nextDay;nextDay=function(){try{const s=S();if(s&&s.phase==='off'&&!SAVE.fired&&!liveMatch()){
     const t=addDays(today(),1);const ex=typeof extraNext==='function'?extraNext(offLimit(s)):null;
     if(ex&&ex.d<=today())return _nd.apply(this,arguments);// dziś mecz kadry/pucharu
-    if(t>=prepStart(s)){ui.confirm='start';startSeasonFromOff();ui.tab='home';render();return;}// 1 sierpnia: start przygotowań
+    if(t>=prepStart(s)){advanceTo(t);ui.confirm='start';startSeasonFromOff();ui.tab='home';render();return;}// 1 sierpnia: start przygotowań
     advanceTo(t);save();ui.tab='home';render();return;}}catch(e){console.error(e);}return _nd.apply(this,arguments);};}
 // start przygotowań nie wcześniej niż 1 sierpnia (okres między startem a 1 sierpnia mija dzień po dniu)
-{const _so=startSeasonFromOff;startSeasonFromOff=function(){const s=S();const r=_so.apply(this,arguments);try{if(s&&s.phase==='spar'&&today()<prepStart(s)){advanceTo(prepStart(s));syncDate();save();render();}}catch(e){console.error(e);}return r;};}
+{const _so=startSeasonFromOff;startSeasonFromOff=function(){const s=S();const r=_so.apply(this,arguments);try{}catch(e){console.error(e);}return r;};}
 // ekran główny w przerwie: co robić
 {const _hv=homeView;homeView=function(){let h=_hv.apply(this,arguments);try{const s=S();if(s&&s.phase==='off'&&!SAVE.fired){const left=daysBetween(today(),prepStart(s));
   h=h.replace('<p class="mut">Brak zaplanowanych meczów w tej fazie sezonu.</p><button class="btn" onclick="nextAction()">Dalej</button>',
-   `<p class="mut">${_t('Przerwa między sezonami — okno transferowe jest otwarte.')} ${left>0?_t('Przygotowania ruszają 1 sierpnia')+` (${left} ${_t('dni')}).`:''} ${_t('Umów sparingi i obóz, wzmocnij skład, a potem rozpocznij przygotowania.')}</p><div class="row wrap" style="gap:8px"><button class="btn" onclick="goPrep()">${_t('Sparingi i przygotowania')}</button><button class="ghost" onclick="go('transfery')">${_t('Transfery')}</button></div>`);}}catch(e){console.error(e);}return h;};}
+   `<p class="mut">${_t('Przerwa między sezonami — okno transferowe jest otwarte.')} ${left>0?_t('Przygotowania ruszają 1 sierpnia')+` (${left} ${_t('dni')}).`:''} ${_t('Umów sparingi i obóz, wzmocnij skład — przygotowania ruszą same.')}</p><div class="row wrap" style="gap:8px"><button class="btn" onclick="goPrep()">${_t('Sparingi i przygotowania')}</button><button class="ghost" onclick="go('transfery')">${_t('Transfery')}</button></div>`);}}catch(e){console.error(e);}return h;};}
 
 // ---- kreator twarzy trenera: każdą cechę wybierasz sam (zamiast losowania) ----
 function lookFull(face,look,age){const out={};faceSvg(face,{size:10,age,kind:'coach',out});return Object.assign(out,look?lookMigr(look):{},{v2:1});}
@@ -130,7 +130,7 @@ function prepHtml(){const s=S();if(!s||SAVE.fired)return '';let h='';
     if(c)out=nextCard(c,lab);
     else if(s.phase==='off')out=none('Brak meczu','Przerwa między sezonami. Sparingi umówisz w Terminarzu, przygotowania ruszają 1 sierpnia.',`<button class="btn" onclick="goPrep()">Sparingi i przygotowania</button>`);
     else if(s.phase==='spar')out=none('Sparingi zakończone','Wszystkie umówione sparingi zostały rozegrane.',`<div class="row wrap" style="gap:8px"><button class="btn" onclick="endSpar();render()">Rozpocznij ligę</button><button class="ghost" onclick="goPrep()">Umów kolejny sparing</button></div>`);
-    else if(s.phase==='po')out=none(s.po.series.some(x=>x.hi===SAVE.team||x.lo===SAVE.team)?'Twoja drużyna odpadła z play-off':'Twoja drużyna nie awansowała do play-off','Sezon trwa dla innych drużyn.',`<div class="row wrap"><button class="btn" onclick="simPoDay()">Rozegraj kolejny dzień</button><button class="ghost" onclick="simPoAll()">Symuluj do końca sezonu</button></div>`);
+    else if(s.phase==='po')out=none(s.po.series.some(x=>x.hi===SAVE.team||x.lo===SAVE.team)?'Twoja drużyna odpadła z play-off':'Twoja drużyna nie awansowała do play-off','Sezon trwa dla innych drużyn.',`<p class="small mut">Play-off trwa dla innych drużyn. Czas płynie normalnie — „Dalej” przechodzi do kolejnych dni.</p>`);
     else out=none('Brak meczu','Twoja drużyna nie ma teraz zaplanowanego meczu.');
     return head+out;}catch(e){console.error(e);return _sv.apply(this,arguments);}};}
 
