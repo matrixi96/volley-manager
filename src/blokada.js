@@ -56,3 +56,6 @@ function autoLiga(){const s=typeof S==='function'?S():null;if(!s||s.phase!=='spa
 {const _na=nextAction;nextAction=function(){try{const s=S();if(s&&s.phase==='po'&&!SAVE.fired&&!liveMatch()&&!myNext()){const e=nextEvent();if(e&&e.d<=today()){simPoDay();return;}}}catch(er){console.error(er);}return _na.apply(this,arguments);};}
 // ---- przerwa między sezonami bez meczu: „Dalej” przesuwa dni (do decyzji, maila albo startu przygotowań 1 sierpnia), zamiast pokazywać „Brak meczu” ----
 {const _na=nextAction;nextAction=function(){try{const s=S();if(s&&s.phase==='off'&&!SAVE.fired&&!liveMatch()&&!myNext())return nextDay();}catch(er){console.error(er);}return _na.apply(this,arguments);};}
+// ---- cel zarządu rośnie: po sezonie „budowy zespołu” zakończonym na dnie tabeli zarząd oczekuje postępu (miejsce ponad strefą dwóch ostatnich) ----
+{const _gf=goalFor;goalFor=function(ti){const g=_gf.apply(this,arguments);try{if(ti!==SAVE.team||!SAVE.coach)return g;const n=lgIds(lgOf(ti)).length;if(g<n)return g;
+  const h=(SAVE.coach.hist||[]).filter(x=>x.team===ti);const last=h[h.length-1];if(last&&last.place>=n-1)return n-2;}catch(e){console.error(e);}return g;};}
