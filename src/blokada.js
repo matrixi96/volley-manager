@@ -18,3 +18,25 @@ if(typeof _dpNd!=='undefined'){const _o=_dpNd;_dpNd=function(){if(blkPending().l
 // obóz: można świadomie zrezygnować (decyzja też jest odpowiedzią)
 function campSkip(){const M=mailBox().find(m=>m.b&&m.b.type==='camp'&&m.act);if(M){M.act=0;finLog('Rezygnacja z obozu przygotowawczego',0);}save();render();}
 {const _mb=mailBodyHtml;mailBodyHtml=function(m){const h=_mb.apply(this,arguments);if(m&&m.b&&m.b.type==='camp'&&m.act)return h+`<div style="margin-top:10px"><button class="ghost sm" onclick="campSkip()">${LANG==='en'?'No camp this season':'Bez obozu w tym sezonie'}</button></div>`;return h;};}
+
+// rekomendacje skautów: zawodnicy od razu w wiadomości, z działaniami
+function recMailHtml(m){const ids=(m.b.ids||[]).filter(id=>PLAYERS[id]);if(!ids.length)return '';
+  const rows=ids.map(id=>{const p=PLAYERS[id].p;return {p,g:gradeOf(p)};}).sort((a,b)=>a.g.g.localeCompare(b.g.g)||rMid(b.p)-rMid(a.p));
+  return `<div class="tw" style="margin-top:8px"><table class="mkt"><thead><tr><th>Ocena</th><th class="l">Zawodnik</th><th class="l">Poziom / potencjał</th><th>Wartość</th><th></th></tr></thead><tbody>
+   ${rows.map(({p,g})=>{const mine=p.tm===SAVE.team;return `<tr><td title="${esc(g.v+': '+g.why)}">${gradeChip(g)}</td><td class="l"><span class="fcell">${pFace(p,26)}<span><button class="link pn" onclick="openCard('${p.id}')">${esc(p.first)} <b>${esc(p.last)}</b></button><div class="small mut">${pTag(p.pos)} ${p.age} l. · ${p.tm>=0?tDot(p.tm)+esc(TEAMS[p.tm].short):'<span class="good">wolny</span>'}</div></span></span></td>
+    <td class="l stars" style="line-height:1.25">${typeof abStars==='function'?abStars(p):rTxt(p)}<br>${potStars(p)}</td><td>${p.tm>=0?fmtShort2(pValue(p)):'—'}</td>
+    <td class="nw">${mine?'<span class="small mut">już u nas</span>':`<button class="star ${isShort(p.id)?'on':''}" onclick="toggleShort('${p.id}')" title="Na celownik">${isShort(p.id)?'★':'☆'}</button> ${SC().tasks.some(t=>t.pid===p.id)?'<small class="mut">👁…</small>':`<button class="ghost sm" onclick="observe('${p.id}')" title="Obserwuj — skaut zbierze więcej wiedzy">👁</button>`} <button class="btn sm" onclick="negOpen('${p.id}','${p.tm<0?'fa':'buy'}')">Oferta</button>`}</td></tr>`;}).join('')}</tbody></table></div>`;}
+{const _mb=mailBodyHtml;mailBodyHtml=function(m){const h=_mb.apply(this,arguments);if(m&&m.b&&m.b.type==='recs'){try{const x=recMailHtml(m);if(x){const i=h.indexOf('<div class="mact">');return i>=0?h.slice(0,i)+x+h.slice(i):h+x;}}catch(e){console.error(e);}}return h;};}
+// zaproszenie na sparing: terminarz wokół proponowanej daty i ostrzeżenie przed meczami dzień po dniu
+function sparNear(d){const s=S();const L=[];const add=(dd,t,cls)=>{if(dd&&Math.abs(daysBetween(d,dd))<=4)L.push({d:dd,t,cls});};
+  try{s.sdates.slice(s.spar.res.length,nSpar()).forEach((x,k)=>{const o=s.spar.opps[s.spar.res.length+k];add(x,`Sparing${o!=null&&TEAMS[o]?': '+TEAMS[o].short:''}`,'sp');});}catch(e){}
+  try{(s.spar.inv||[]).filter(x=>x.st==='wait').forEach(x=>add(x.d,`Zaproszenie wysłane: ${TEAMS[x.op].short}`,'inv'));}catch(e){}
+  try{if(s.rdates)s.rdates.forEach((x,r)=>add(x,`Liga — kolejka ${r+1}`,'lg'));}catch(e){}
+  try{if(typeof extraNext==='function'){const e=extraNext(addDays(d,5));if(e)add(e.d,'Puchar','lg');}}catch(e){}
+  try{const c=campOf&&campOf();if(c&&c.start&&c.until)for(let x=c.start;x<=c.until;x=addDays(x,1))add(x,'Obóz','camp');}catch(e){}
+  return L.sort((a,b)=>a.d.localeCompare(b.d));}
+function sparNearHtml(d){const L=sparNear(d);const days=[];for(let k=-4;k<=4;k++){const dd=addDays(d,k);days.push({dd,ev:L.filter(x=>x.d===dd)});}
+  const adj=L.filter(x=>x.cls!=='camp'&&Math.abs(daysBetween(d,x.d))<=1&&x.d!==d);const same=L.filter(x=>x.d===d&&x.cls!=='camp');
+  return `<div class="spnear"><div class="am-h">Terminarz wokół ${fmtShort(d)}</div><div class="spnr">${days.map(({dd,ev})=>`<div class="spnd ${dd===d?'on':''}"><small>${fmtShort(dd)}</small>${dd===d?'<b class="spnx">ten sparing</b>':''}${ev.map(e=>`<span class="spne ${e.cls}">${esc(e.t)}</span>`).join('')}</div>`).join('')}</div>
+   ${same.length?`<div class="small bad">⛔ Tego dnia jest już mecz — nie da się przyjąć.</div>`:adj.length?`<div class="small tkw">⚠ Mecz dzień wcześniej lub dzień później (${adj.map(x=>fmtShort(x.d)).join(', ')}) — zawodnicy nie zdążą odpocząć.</div>`:''}</div>`;}
+{const _mb=mailBodyHtml;mailBodyHtml=function(m){const h=_mb.apply(this,arguments);if(m&&m.b&&m.b.type==='sparinv'&&!m.b.done){try{const x=sparNearHtml(m.b.d);const i=h.indexOf('<div class="mact">');return i>=0?h.slice(0,i)+x+h.slice(i):h+x;}catch(e){console.error(e);}}return h;};}

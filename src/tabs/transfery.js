@@ -518,7 +518,7 @@ scoutDay=function(d){if(SAVE.team==null||!SAVE.world)return;const s=SX();
   if(s.opp.on){const e=nextEvent();const c=myNext();if(e&&c&&e.d>=d&&daysBetween(d,e.d)<=2){const op=c.h===SAVE.team?c.a:c.h;const key=e.d+':'+op;if(!s.opp.done[key]){s.opp.done[key]=1;oppReport(op,e);}}}
   // cotygodniowe podsumowanie rekomendacji i alerty z celownika
   if(!s.wk||daysBetween(s.wk,d)>=7){s.wk=d;const nw=s.recs.filter(r=>daysBetween(r.d,d)<7);
-    if(nw.length){const top=nw.slice().sort((a,b)=>a.g.localeCompare(b.g))[0];const P=PLAYERS[top.pid];sendMail({cat:'skaut',from:'Dział skautingu',t:`Rekomendacje skautów: ${nw.length} ${nw.length===1?'nowa':nw.length<5?'nowe':'nowych'}`,s:P?`Najlepsza ocena: ${top.g} — ${P.p.first} ${P.p.last} (${POS_SHORT[P.p.pos]}).`:'',b:{type:'recs',n:nw.length},lab:'Rekomendacje'});}
+    if(nw.length){const top=nw.slice().sort((a,b)=>a.g.localeCompare(b.g))[0];const P=PLAYERS[top.pid];sendMail({cat:'skaut',from:'Dział skautingu',t:`Rekomendacje skautów: ${nw.length} ${nw.length===1?'nowa':nw.length<5?'nowe':'nowych'}`,s:P?`Najlepsza ocena: ${top.g} — ${P.p.first} ${P.p.last} (${POS_SHORT[P.p.pos]}).`:'',b:{type:'recs',n:nw.length,ids:nw.map(r=>r.pid)},lab:'Rekomendacje'});}
     shortAlerts(d);}
   if(d.endsWith('-01'))scoutMonth(d);};
 // raz w miesiącu: koszty skautingu i subskrypcji, wygasanie wiedzy o regionach bez skautów
