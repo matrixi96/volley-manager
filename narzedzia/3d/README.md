@@ -11,4 +11,4 @@ Ten folder nie jest ładowany przez grę. Trzyma pracę nad meczem 3D, żeby nie
 - `shots.py`, `vid.py` — klatki i filmiki z gry.
 
 Uruchomienie: w katalogu z `index.html` i dowiązaniem `3d` → `python3 -m http.server 8800`, potem `python3 capture.py`, potem skrypty.
-Skrypty Blendera (animacje `vbanim.glb`) przepadły; do ich odtworzenia potrzebny jest Blender (`pip install bpy`).
+Animacje Blendera: `blender/vbanim.py` wczytuje `3d/vbanim.glb` (szkielet i akcje VB_*), pozwala je poprawiać i zapisuje z powrotem (sprawdzone: zapis bez zmian daje w grze identyczny ruch). Blender w chmurze: `pip install --break-system-packages bpy`. Pierwotne skrypty, z których powstały animacje, przepadły — poprawki robi się teraz na wczytanych akcjach.
