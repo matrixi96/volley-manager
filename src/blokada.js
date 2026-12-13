@@ -2,7 +2,9 @@
 // Liczą się wiadomości „Wymaga działania” o kadrze, rozmowach, sparingach, obozie, juniorach i od zarządu (nie: sponsorzy, media, agenci).
 const BLK_CAT=['trans','klub','mecz','trening','zarz','druz'];
 function blkPending(){if(window.BLK_OFF||SAVE.team==null||SAVE.fired)return [];const t=today();// BLK_OFF ustawiają tylko testy automatyczne
-  return mailBox().filter(m=>m.act&&!m.ar&&BLK_CAT.includes(m.cat)&&m.lab!=='Agenci'&&(!m.d||daysBetween(m.d,t)<=14));}
+  return mailBox().filter(m=>m.act&&!m.ar&&BLK_CAT.includes(m.cat)&&m.lab!=='Agenci'&&(!m.d||daysBetween(m.d,t)<=14)&&blkLive(m));}
+// wiadomość blokuje tylko, gdy wciąż jest w niej decyzja do podjęcia (przycisk); nieaktualna oferta, zakończona sprawa itp. — przestaje blokować
+function blkLive(m){let h='';try{h=typeof mailBodyHtml==='function'?mailBodyHtml(m):'';}catch(e){return true;}if(!h)return true;const live=/<button(?![^>]*class="(?:link|ghost scnx)")/.test(h)||/<select|<input/.test(h);return live;}
 function blkStop(){const L=blkPending();if(!L.length)return false;ui.blk=L.map(m=>m.id);if(typeof DP!=='undefined'&&DP.run&&typeof dpStop==='function')dpStop();
   ui.tab='poczta';ui.mailF='act';mailOpen(L[0].id);return true;}
 function blkCard(){const L=blkPending();if(!L.length||!ui.blk)return '';
@@ -40,3 +42,12 @@ function sparNearHtml(d){const L=sparNear(d);const days=[];for(let k=-4;k<=4;k++
   return `<div class="spnear"><div class="am-h">Terminarz wokół ${fmtShort(d)}</div><div class="spnr">${days.map(({dd,ev})=>`<div class="spnd ${dd===d?'on':''}"><small>${fmtShort(dd)}</small>${dd===d?'<b class="spnx">ten sparing</b>':''}${ev.map(e=>`<span class="spne ${e.cls}">${esc(e.t)}</span>`).join('')}</div>`).join('')}</div>
    ${same.length?`<div class="small bad">⛔ Tego dnia jest już mecz — nie da się przyjąć.</div>`:adj.length?`<div class="small tkw">⚠ Mecz dzień wcześniej lub dzień później (${adj.map(x=>fmtShort(x.d)).join(', ')}) — zawodnicy nie zdążą odpocząć.</div>`:''}</div>`;}
 {const _mb=mailBodyHtml;mailBodyHtml=function(m){const h=_mb.apply(this,arguments);if(m&&m.b&&m.b.type==='sparinv'&&!m.b.done){try{const x=sparNearHtml(m.b.d);const i=h.indexOf('<div class="mact">');return i>=0?h.slice(0,i)+x+h.slice(i):h+x;}catch(e){console.error(e);}}return h;};}
+// ---- koniec sparingów → liga startuje sama (bez klikania „Rozpocznij ligę”); dni nie przeskoczą już 1. kolejki ----
+function autoLiga(){const s=typeof S==='function'?S():null;if(!s||s.phase!=='spar'||SAVE.team==null||!s.spar)return false;
+  const k=s.spar.res.length;const done=k>=nSpar();let d1=null;
+  try{const f=(s.rounds[0]||[]).find(f=>f[0]===SAVE.team||f[1]===SAVE.team);if(f)d1=fixtureWhen(s,0,f).d;}catch(e){}
+  if(!done&&!(d1&&today()>=d1))return false;
+  if(!done&&s.spar.opps)s.spar.opps.length=k;// zaległe sparingi po terminie ligi przepadają
+  s.phase='liga';news(`🏐 Koniec przygotowań — rusza liga${d1?`, 1. kolejka ${fmtShort(d1)}`:''}.`);save();return true;}
+{const _ne=nextEvent;nextEvent=function(){try{autoLiga();}catch(e){console.error(e);}return _ne.apply(this,arguments);};}
+{const _mn=myNext;myNext=function(){try{autoLiga();}catch(e){console.error(e);}return _mn.apply(this,arguments);};}

@@ -26,7 +26,7 @@ function spTierRoll(){return clamp(Math.round(spTierMean()+nz()*0.8),1,5);}
 function spName(cat){if(cat==='tech')return SP_T1[Math.floor(R()*SP_T1.length)]+' '+SP_T2[Math.floor(R()*SP_T2.length)];return SP_A[Math.floor(R()*SP_A.length)]+' '+SP_B[Math.floor(R()*SP_B.length)];}
 function spDurMul(mo){return 1.05-0.01*(mo-1);}
 function spMonthsRoll(t){const opts=t>=4?[6,12,12,18,24]:t>=3?[6,9,12,12,18]:[3,6,6,9,12];return opts[Math.floor(R()*opts.length)];}
-function spOffer(cat,crowd){const s=SPN();const sh=SP_CAT.find(x=>x[0]===cat)[2];const t=spTierRoll();const mo=spMonthsRoll(t);
+function spOffer(cat,crowd){const s=SPN();const sh=SP_CAT.find(x=>x[0]===cat)[2];const t=spTierRoll();const mo=cat==='tit'||cat==='main'?Math.max(12,spMonthsRoll(t)):spMonthsRoll(t);// tytularny i główny: umowa min. 12 miesięcy
   const m=Math.round(SP_BASE*sh*SP_TIER[t]*LG_ECO[myLg()]*(0.85+R()*0.3)*crowd*(1+(typeof finSk==='function'?finSk():0)/20*0.05)*spDurMul(mo)/1000)*1000;
   return {id:'sp'+(s.nid++),cat,n:spName(cat),col:SP_COL[Math.floor(R()*SP_COL.length)],m,mo,t};}
 function genSpOffers(){const s=SPN();s.off={};for(const [k] of SP_CAT)s.off[k]=[];
@@ -62,7 +62,7 @@ function sponsorsMonth(d){const s=SPN();let inc=0;const ended=[],ending=[];s.brk
   for(const c of ending)sendMail({cat:'spon',from:'Dział marketingu',t:`Ostatni miesiąc umowy: ${c.n}`,s:`Od 1. dnia przyszłego miesiąca umowa wygaśnie.`,b:{type:'spexp',c,soon:1},lab:'Koniec umowy'});
   return {inc};}
 function initSponsors(){const s=SPN();if(s.init)return;s.init=1;genSpOffers();
-  for(const k of ['tit','main','tech']){let o=s.off[k][0];if(!o)o=spOffer(k,1);s.act.push({id:o.id,cat:k,n:o.n,col:o.col,m:o.m,left:3,months:4,start:today(),t:o.t});s.off[k]=s.off[k].filter(x=>x!==o);}
+  for(const k of ['tit','main','tech']){let o=s.off[k][0];if(!o)o=spOffer(k,1);const mo=k==='tech'?4:12;s.act.push({id:o.id,cat:k,n:o.n,col:o.col,m:o.m,left:mo-1,months:mo,start:today(),t:o.t});s.off[k]=s.off[k].filter(x=>x!==o);}
   sendMail({cat:'spon',from:'Dział marketingu',t:'Sponsorzy klubu',s:'Mamy tytularnego i głównego sponsora na najbliższe miesiące. Kolejne oferty czekają.',b:{type:'spons'},act:1,lab:'Oferty'});}
 function spStars(t){return `<span style="color:#e8b73a" title="${SP_TIER_N[t||3]}">${'★'.repeat(t||3)}<span class="mut">${'★'.repeat(5-(t||3))}</span></span>`;}
 function sponsMailHtml(m){const b=m.b;if(b.type==='spexp')return `<p class="mtext">${b.soon?`To ostatni miesiąc umowy ze sponsorem <b>${esc(b.c.n)}</b> (${fmt(b.c.m)}/mies.).`:`Umowa ze sponsorem <b>${esc(b.c.n)}</b> wygasła.`}</p><div class="mact"><button class="btn" onclick="mailDone('${m.id}');go('sponsorzy')">Sponsorzy</button></div>`;

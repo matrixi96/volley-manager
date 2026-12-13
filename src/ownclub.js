@@ -118,11 +118,14 @@ function crestSvg(name,short,color,size,design){size=size||64;const obj=design&&
   return `<svg viewBox="0 0 100 110" width="${size}" height="${Math.round(size*1.1)}" class="crest"><defs><clipPath id="${id}"><path d="${path}"/></clipPath></defs>
   <g clip-path="url(#${id})">${bg}</g><path d="${path}" fill="none" stroke="#fff" stroke-width="${small?6:4}"/>${small?'':`<path d="${path}" fill="none" stroke="${dk}" stroke-width="1.2" transform="translate(50 55) scale(.9) translate(-50 -55)" opacity=".7"/>`}
   ${em}${small?'':`<text x="50" y="${shape==='pennant'?74:84}" text-anchor="middle" font-size="${txt.length>3?16:19}" font-weight="900" fill="#fff" stroke="#000a" stroke-width="3" paint-order="stroke" font-family="Arial Black,Arial,sans-serif">${txt}</text>`}${yr&&shape!=='pennant'?`<text x="50" y="97" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff" opacity=".9" font-family="Arial,sans-serif">${yr}</text>`:''}</svg>`;}
-function ocDraft(){const weakest=lgTeams(2).sort((a,b)=>teamStrength(a)-teamStrength(b))[0].idx;
-  if(!ui.oc)ui.oc={name:'',short:'',city:'',color:OWN_COLORS[0],star:'A',replace:weakest,crest:0};return ui.oc;}
+function ocC(){return ui.ccC||'PL';}
+function ocLg(){const L=COUNTRIES[ocC()].lgs;return L[L.length-1];}
+function ocUp(){const L=COUNTRIES[ocC()].lgs;return L[L.length-2];}
+function ocDraft(){const weakest=lgTeams(ocLg()).sort((a,b)=>teamStrength(a)-teamStrength(b))[0].idx;
+  if(ui.oc&&ui.oc.c!==ocC())ui.oc=null;if(!ui.oc)ui.oc={c:ocC(),name:'',short:'',city:'',color:OWN_COLORS[0],star:'A',replace:weakest,crest:0};return ui.oc;}
 function autoShort(n){const w=n.trim().split(/\s+/).filter(Boolean);if(!w.length)return '';if(w.length===1)return w[0].slice(0,3).toUpperCase();return w.map(x=>x[0]).join('').slice(0,4).toUpperCase();}
 function ownClubView(){const o=ocDraft();const c=ui.pendingCoach;
-  const avg=leagueAvg(2);
+  const avg=leagueAvg(ocLg());
   return `<div class="card"><div class="row wrap">${coachFace(c,56)}<div><h2 style="margin:0">Załóż nowy klub</h2><div class="mut small">Trener: ${esc(c.first)} ${esc(c.last)}</div></div><span class="sp"></span><button class="ghost" onclick="ui.cc.step=2;render()">← Wróć do listy klubów</button></div>
   ${ui.ocErr?`<div class="tmsg no">${esc(ui.ocErr)}</div>`:''}
   <div class="oc"><div class="ocprev">${crestSvg(o.name,o.short||autoShort(o.name)||'???',o.color,120,o.crest)}<b>${esc(o.name||'Nazwa klubu')}</b><span class="mut small">${esc(o.city||'Miasto')}</span></div>
@@ -133,11 +136,11 @@ function ownClubView(){const o=ocDraft();const c=ui.pendingCoach;
   <h3>Barwy klubu</h3><div class="swatches">${OWN_COLORS.map(col=>`<button class="sw ${o.color===col?'on':''}" style="background:${col}" onclick="ui.oc.color='${col}';render()" title="${col}"></button>`).join('')}</div>
   <h3>Charakter klubu</h3><div class="opts">${Object.entries(typeof VIS_PROF!=='undefined'?VIS_PROF:{}).map(([k,v])=>`<button class="opt ${(o.prof||'lokal')===k?'on':''}" onclick="ui.oc.prof='${k}';render()"><b>${v[0]}</b><small>${v[1]}</small></button>`).join('')}</div>
   <h3>Pozycja gwiazdy zespołu</h3><div class="opts">${['R','A','P','S','L'].map(p=>`<button class="opt ${o.star===p?'on':''}" onclick="ui.oc.star='${p}';render()"><b>${POS_NAMES[p]}</b></button>`).join('')}</div>
-  <h3>Który klub wycofa się z 2. Ligi?</h3><p class="small mut">Nowy klub zaczyna w najniższej lidze (2. Liga). Ma ona 12 miejsc, więc Twój klub zajmie miejsce jednego z obecnych. Awans do 1. Ligi dają dwa miejsca w finale play-off.</p>
-  <select onchange="ui.oc.replace=+this.value">${lgTeams(2).sort((a,b)=>teamStrength(a)-teamStrength(b)).map(t=>`<option value="${t.idx}" ${o.replace===t.idx?'selected':''}>${esc(t.name)} (siła ${teamStrength(t)})</option>`).join('')}</select></div></div>
+  <h3>Który klub wycofa się z ligi ${LG_N[ocLg()]} (${COUNTRIES[ocC()].fl} ${COUNTRIES[ocC()].n})?</h3><p class="small mut">Nowy klub zaczyna w najniższej lidze tego kraju (${LG_N[ocLg()]}). Ma ona ${lgIds(ocLg()).length} miejsc, więc Twój klub zajmie miejsce jednego z obecnych. Wyżej jest ${LG_N[ocUp()]}.</p>
+  <select onchange="ui.oc.replace=+this.value">${lgTeams(ocLg()).sort((a,b)=>teamStrength(a)-teamStrength(b)).map(t=>`<option value="${t.idx}" ${o.replace===t.idx?'selected':''}>${esc(t.name)} (siła ${teamStrength(t)})</option>`).join('')}</select></div></div>
   <div class="card ocinfo"><b>Start od zera — co dostaniesz:</b><ul class="small">
-   <li>start w <b>2. Lidze</b> (najniższej)</li>
-   <li>13 młodych zawodników (20–21 lat, świeżo po juniorach), ocena ok. ${avg-OC_YOUNG} przy średniej 2. Ligi ${avg}, ale z dużym potencjałem</li>
+   <li>start w lidze <b>${LG_N[ocLg()]}</b> (najniższej w kraju: ${COUNTRIES[ocC()].fl} ${COUNTRIES[ocC()].n}), zawodnicy z tego kraju</li>
+   <li>13 młodych zawodników (20–21 lat, świeżo po juniorach), ocena ok. ${avg-OC_YOUNG} przy średniej ligi ${avg}, ale z dużym potencjałem</li>
    <li>⭐ 1 gwiazdę (${POS_NAMES[o.star]}), ocena ok. ${avg+OC_STAR}</li>
    <li>nową drużynę juniorów U20</li>
    <li>wszystkie obiekty na poziomie 1, mały sztab (3 słabych specjalistów)</li>
@@ -146,7 +149,7 @@ function ownClubView(){const o=ocDraft();const c=ui.pendingCoach;
   <div class="row"><span class="sp"></span><button class="btn" onclick="foundClub()">🏗️ Załóż klub i zacznij grę</button></div></div>`;}
 const OC_YOUNG=-1,OC_STAR=12,OC_BUDGET=800000;
 function leagueAvg(l){const ps=(l==null?TEAMS:lgTeams(l)).flatMap(t=>t.players);return Math.round(ps.reduce((s,p)=>s+rating(p),0)/ps.length);}
-function genTarget(pos,target,age){let best=null;for(let i=0;i<10;i++){const p=genPlayer(pos,target/5-2.5,age);const d=Math.abs(rating(p)-target);if(!best||d<best.d)best={p,d};if(d<=1)break;}return best.p;}
+function genTarget(pos,target,age,nat){let best=null;for(let i=0;i<10;i++){const p=genPlayer(pos,target/5-2.5,age,nat);const d=Math.abs(rating(p)-target);if(!best||d<best.d)best={p,d};if(d<=1)break;}return best.p;}
 function foundClub(){const o=ocDraft();const c=ui.pendingCoach;
   o.name=(($('#ocn')||{}).value||o.name).trim();o.city=(($('#occ')||{}).value||o.city).trim();o.short=((($('#ocs')||{}).value||o.short||autoShort(o.name)).trim()).toUpperCase();
   if(o.name.length<3){ui.ocErr='Podaj nazwę klubu (min. 3 znaki).';render();return;}
@@ -155,14 +158,14 @@ function foundClub(){const o=ocDraft();const c=ui.pendingCoach;
   ui.ocErr=null;const ti=o.replace;const oldName=TEAMS[ti].name;
   SAVE={team:ti,tactics:{serve:1,dist:0},date:GAME_START};
   initWorld();
-  const avg=leagueAvg(2);
+  const lg0=ocLg(),nat0=ocC();const avg=leagueAvg(lg0);
   // nowa kadra
   W().players=W().players.filter(p=>p.tm!==ti);
   SAVE.custom={idx:ti,name:o.name,short:o.short,color:o.color,city:o.city||'',replaced:oldName,crest:o.crest||0};applyCustom();
   const plan=['R','R','A','A','P','P','P','P','S','S','S','S','L','L'];const si=plan.indexOf(o.star);plan.splice(si,1);
   const squad=[];
-  const star=genTarget(o.star,avg+OC_STAR,26+Math.floor(R()*4));squad.push(star);star.star=true;
-  for(const pos of plan){const p=genTarget(pos,avg-OC_YOUNG+Math.round(nz()*3),20+(R()<0.35?1:0));squad.push(p);}
+  const star=genTarget(o.star,avg+OC_STAR,26+Math.floor(R()*4),nat0);squad.push(star);star.star=true;
+  for(const pos of plan){const p=genTarget(pos,avg-OC_YOUNG+Math.round(nz()*3),20+(R()<0.35?1:0),nat0);squad.push(p);}
   for(const p of squad){p.tm=ti;p.jr=false;p.inj=0;p.xp={};p.base=snap(p);p.wage=wageDemand(p);
     if(p.star){p.pot=rating(p)+2;p.wage=round5k(p.wage*1.1);p.ce=2;}else{p.pot=Math.min(92,rating(p)+14+Math.round(R()*8));p.ce=3;}
     assignNum(p,ti);W().players.push(p);}
@@ -175,7 +178,7 @@ function foundClub(){const o=ocDraft();const c=ui.pendingCoach;
   SAVE.ownClub=true;syncTeams();
   SAVE.lineup=autoLineup(TEAMS[ti]);SAVE.coach=c;c.joined=GAME_START;c.founder=ti;
   newSeason(1,'off');initBoard(true);
-  news(`🏗️ Powstaje nowy klub: ${o.name}${o.city?' ('+o.city+')':''}! Zaczyna w 2. Lidze, zajmując miejsce ${oldName}. Pierwszym trenerem zostaje ${c.first} ${c.last}.`);
+  news(`🏗️ Powstaje nowy klub: ${o.name}${o.city?' ('+o.city+')':''}! Zaczyna w lidze ${LG_N[lg0]}, zajmując miejsce ${oldName}. Pierwszym trenerem zostaje ${c.first} ${c.last}.`);
   news(`⭐ Gwiazda zespołu: ${star.first} ${star.last} (${POS_NAMES[star.pos]}, ${star.age} l., ocena ${rating(star)}).`);
   ui.cc=null;ui.pendingCoach=null;ui.oc=null;ui.tab='home';syncDate();save();render();}
-function foundCard(){return `<button class="teamcard foundcard" onclick="ui.cc.step=3;render()"><b>🏗️ Załóż nowy klub</b><small>Własna nazwa, barwy i herb. Start w 2. Lidze, od zera: infrastruktura na poziomie 1, młodzi zawodnicy z dużym potencjałem i jedna gwiazda. Zawsze dostępny, bez wymagań co do reputacji.</small></button>`;}
+function foundCard(){return `<button class="teamcard foundcard" onclick="ui.cc.step=3;render()"><b>🏗️ Załóż nowy klub</b><small>Własna nazwa, barwy i herb. Start w najniższej lidze kraju, od zera: infrastruktura na poziomie 1, młodzi zawodnicy z dużym potencjałem i jedna gwiazda. Zawsze dostępny, bez wymagań co do reputacji.</small></button>`;}

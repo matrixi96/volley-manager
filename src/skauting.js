@@ -43,7 +43,7 @@ function scCards(){const sc=scAll();if(!sc.length)return `<div class="card"><p c
   return `<div class="scgrid">${sc.map(x=>{const L=T.filter(t=>t.sid===x.id);const load=scoutLoad(x),slots=scoutSlots(x);const st=load>=slots?['warn',skL('Zajęty','Busy')]:load?['good',skL('Pracuje','Working')+` · ${skL('wolne','free')} ${slots-load}`]:['bad',_t('Bez zadania')];
     return `<div class="card scc"><div class="row" style="gap:10px;align-items:center">${sFace(x,44)}<div style="flex:1"><b>${esc(x.first)} ${esc(x.last)}</b><div class="small mut">${x.reg==='W'?'🌍':natFl(x.reg)} ${REG_N[x.reg]}</div></div><span class="skst ${st[0]}">${st[1]}</span></div>
      <div class="row small" style="gap:12px;margin:8px 0"><span>${_t('Ogólnie')} <span class="sk ${aCls(x.skill)}">${x.skill}</span></span><span>${_t('Umiejętności')} <span class="sk ${aCls(x.ja)}">${x.ja}</span></span><span>${_t('Potencjał')} <span class="sk ${aCls(x.jp)}">${x.jp}</span></span></div>
-     ${L.length?L.map(t=>`<div class="small sctl">${scTaskTxt(t)}</div>`).join(''):`<div class="small mut">${_t('Nic nie robi — daj mu zadanie na pozycję poniżej albo przydział.')}</div>`}</div>`;}).join('')}</div>`;}
+     ${L.length?L.map(t=>`<div class="small sctl row" style="gap:6px"><span style="flex:1">${scTaskTxt(t)}</span>${sc.length>1?`<select class="scmv" title="${skL('Przekaż zadanie innemu skautowi','Hand the task to another scout')}" onchange="scMove('${t.id}',this.value)"><option value="">${skL('↪ przekaż…','↪ hand over…')}</option>${sc.filter(y=>y.id!==x.id).map(y=>`<option value="${y.id}">${esc(y.first[0])}. ${esc(y.last)}${scoutLoad(y)>=scoutSlots(y)?skL(' (zajęty — w kolejce)',' (busy — queued)'):''}</option>`).join('')}</select>`:''}</div>`).join(''):`<div class="small mut">${_t('Nic nie robi — daj mu zadanie na pozycję poniżej albo przydział.')}</div>`}</div>`;}).join('')}</div>`;}
 function skpView(){const P=['R','A','P','S','L'].map(skpPos);const weak=P.filter(x=>x.st[0]==='bad').map(x=>POS_NAMES[x.pos].toLowerCase());
   return `<h3 class="skh">${_t('Skauci')}</h3>${scCards()}
    <div class="card"><div class="row wrap" style="gap:8px;align-items:baseline"><h2 style="margin:0">${_t('Kadra według pozycji')}</h2><span class="sp"></span><span class="small ${weak.length?'bad':'good'}">${weak.length?_t('Słabe miejsca')+': '+weak.join(', '):_t('Brak słabych miejsc')}</span></div>
@@ -55,3 +55,13 @@ function skpView(){const P=['R','A','P','S','L'].map(skpPos);const weak=P.filter
   const nb=`<button class="tabb ${ui.scTab==='need'?'on':''}" onclick="ui.scTab='need';ui.scMsg=null;render()">${_t('Potrzeby kadry')}</button>`;
   return h.replace('<div class="ptabs">','<div class="ptabs">'+nb).replace(/(<button class="tabb) on(" onclick="ui.scTab='asg')/,ui.scTab==='need'?'$1$2':'$1 on$2');};}
 scoutView=scoutXView;
+
+// ---- przekazanie zadania innemu skautowi: wolny skaut przejmuje je od razu (z postępem), zajęty — ustawia w kolejce ----
+function scMove(tid,sid){if(!sid)return;const s=SC();const t=s.tasks.find(x=>x.id===tid);const to=scAll().find(x=>x.id===sid);if(!t||!to)return;const from=scAll().find(x=>x.id===t.sid);
+  const busy=scoutLoad(to)>=scoutSlots(to);const wasOn=!!t.start;t.sid=sid;
+  if(busy&&wasOn){t.start=null;t.until=null;}
+  if(t.type==='asg'&&t.start)t.next=addDays(today(),asgGap(to,t.reg));
+  ui.scMsg=`${skL('Zadanie przejmuje','Task taken over by')} ${to.first[0]}. ${to.last}${from?` (${skL('od','from')} ${from.first[0]}. ${from.last})`:''}${busy&&wasOn?skL(' — jest zajęty, więc zadanie czeka w kolejce.',' — busy, so the task is queued.'):'.'}`;save();render();}
+// ---- skaut główny: gdy etat jest pusty, a są dodatkowi skauci, najlepszy z nich go obejmuje (bez „wakatu”) ----
+function scFix(){if(!SAVE||SAVE.team==null||!SAVE.staff||SAVE.staff.sk||!(SAVE.scouts||[]).length)return;let bi=0;SAVE.scouts.forEach((x,i)=>{if(x.skill>SAVE.scouts[bi].skill)bi=i;});SAVE.staff.sk=SAVE.scouts.splice(bi,1)[0];}
+{const _r=render;render=function(){try{scFix();}catch(e){console.error(e);}return _r.apply(this,arguments);};}

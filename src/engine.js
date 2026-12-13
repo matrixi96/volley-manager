@@ -610,10 +610,11 @@ function aiTurn(m,i){
     const own=m.dirStats.filter(d=>d.i===i&&d.d!=='free').slice(-30);if(own.length>=12){const bl=own.filter(d=>d.r==='blk').length/own.length,dg=own.filter(d=>d.r==='dig'||d.r==='wyb').length/own.length;t.adir=bl>0.13?4:0;t.atk=bl>0.13?0:dg>0.45?1:0;}}
   // AI dba o psychikę swoich zawodników: przerwa z uspokojeniem i osłona roztrzęsionego przyjmującego
   if(MENT&&AIM&&!isUser){const oc=onCourt(s,m.serving===i);const worst=oc.slice().sort((x,y)=>(x.p.cf||0)-(y.p.cf||0))[0];
-    if(worst&&(worst.p.cf||0)<=-1.5&&s.to>0&&R()<0.5){callTimeout(m,i);for(const e of oc)if((e.p.cf||0)<0){e.p.cf=0;e.p.cfN=0;}cfNote(m,{k:'calm',i});msgs.push(`Czas dla ${s.team.name}: trener uspokaja zespół.`);return msgs;}
+    if(worst&&(worst.p.cf||0)<=-1.5&&s.to>0&&m.score[0]+m.score[1]>0&&R()<0.5){callTimeout(m,i);for(const e of oc)if((e.p.cf||0)<0){e.p.cf=0;e.p.cfN=0;}cfNote(m,{k:'calm',i});msgs.push(`Czas dla ${s.team.name}: trener uspokaja zespół.`);return msgs;}
     const pr=oc.filter(e=>e.role==='P').sort((x,y)=>(x.p.cf||0)-(y.p.cf||0))[0];
     if(pr&&(pr.p.cf||0)<=-1)s.tactics.shield=pr.p.id;else if(s.tactics.shield&&(!pr||(pr.p.cf||0)>-0.3))s.tactics.shield=null;}
-  if(m.run.t===1-i&&m.run.n>=3&&s.to>0&&(m.score[1-i]>=8||m.run.n>=4)){callTimeout(m,i);msgs.push(`Czas dla ${s.team.name}.`);}
+  // czas tylko w trakcie seta — nie przy 0:0 (seria z końca poprzedniego seta się nie liczy)
+  if(m.run.t===1-i&&m.run.n>=3&&s.to>0&&m.score[1-i]>=3&&(m.score[1-i]>=8||m.run.n>=4)){callTimeout(m,i);msgs.push(`Czas dla ${s.team.name}.`);}
   else if(!isUser&&R()<0.035){const behind=m.score[1-i]-m.score[i];const k=pressure(m)?'calm':behind>=3?(R()<0.5?'fight':'wake'):m.run.t===i&&m.run.n>=2?'bravo':R()<0.5?'go':'focus';
     if(applyShout(m,i,k,0.9)){const t=SHOUTS.find(x=>x[0]===k);msgs.push(`🗣️ Trener ${s.team.short}: „${t[1]}”`);}}
   if(!isUser){const mx=Math.max(...m.score),df=m.score[i]-m.score[1-i],lim=m.setNo===5?10:18;
