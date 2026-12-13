@@ -89,6 +89,7 @@ function sponsorView(){initSponsors();const s=SPN();const q=spQuality();const [s
 const SHOP_PR=[['czapka','Czapki',1,49,22,80],['koszulka','Koszulki',1,149,65,60],['szalik','Szaliki',2,59,25,70],['kubek','Kubki',3,35,14,50],['smycz','Smycze',3,19,7,80],['bluza','Bluzy',4,199,90,30],['kalendarz','Kalendarze',5,39,15,40]];
 // gastronomia: [klucz, nazwa, poziom stoiska, cena wzorcowa, koszt, odsetek kupujących widzów]
 const GAS_PR=[['woda','Woda',1,6,2,0.35],['hotdog','Hot dogi',1,12,5,0.3],['kielbaska','Kiełbaski',2,15,6,0.2],['sok','Soki',2,8,3,0.2],['burger','Burgery',3,25,11,0.18],['piwo','Piwo',4,14,5,0.4]];
+if(typeof LANG!=='undefined'&&LANG==='en'){const GN={woda:'Water',hotdog:'Hot dogs',kielbaska:'Sausages',sok:'Juices',burger:'Burgers',piwo:'Beer'};for(const g of GAS_PR)if(GN[g[0]])g[1]=GN[g[0]];}
 const PARK_REF=10;
 function ECO(){const e=SAVE.eco||(SAVE.eco={});if(e.tix==null)e.tix=Math.round(refPrice(SAVE.team));
   if(typeof e.shop!=='object'||e.shop===null){e.shop={};}for(const p of SHOP_PR)if(e.shop[p[0]]==null)e.shop[p[0]]=p[3];

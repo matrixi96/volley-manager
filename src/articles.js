@@ -79,6 +79,10 @@ const SOC_FAN={good:['Co za forma {T}! 🔥','{T} w tym sezonie to inna drużyna
   bad:['{T}, tak nie można grać…','Kolejny słaby mecz. Czas na zmiany? #{S}','Przyjęcie leży, atak nie istnieje. {T} 😤','Kibicuję od lat, ale dziś było ciężko patrzeć','Panie trenerze, plan B by się przydał…'],
   mid:['Kiedy kolejny mecz u siebie? #{S}','Ciekawe, kto zagra w szóstce w następnym meczu','Trzymam kciuki za {T}! 🤞','Nowe koszulki {T} 🔥 kto już kupił?','Wierzę w ten zespół 💛 #{S}']};
 const SOC_PL={win:['Dzięki za doping! Dalej razem 💪','Ważne zwycięstwo. Pracujemy dalej 🏐','Drużyna! 🔥 Dzięki, że byliście z nami'],loss:['Głowy do góry, wracamy silniejsi','Nie tak to miało wyglądać. Bierzemy się do roboty'],inj:['Mała przerwa, wrócę silniejszy 💪','Dziękuję za wiadomości wsparcia ❤️ Rehabilitacja ruszyła']};
+if(typeof LANG!=='undefined'&&LANG==='en'){Object.assign(SOC_FAN,{good:['What form from {T}! 🔥','{T} are a different team this season 💪','I was at the hall today — the atmosphere was unreal! {T} 💛','That is how you play! #{S}','This team will give us a lot of joy this year 🏐'],
+  bad:['{T}, you can\'t play like that…','Another poor match. Time for changes? #{S}','Reception is gone, attack doesn\'t exist. {T} 😤','Been a fan for years, but today was hard to watch','Coach, a plan B would help…'],
+  mid:['When is the next home match? #{S}','Wonder who starts in the six next match','Fingers crossed for {T}! 🤞','New {T} shirts 🔥 who has bought one already?','I believe in this team 💛 #{S}']});
+ Object.assign(SOC_PL,{win:['Thanks for the support! Onwards together 💪','Important win. Back to work 🏐','Team! 🔥 Thanks for being with us'],loss:['Heads up, we will come back stronger','Not how it was supposed to go. Back to work'],inj:['Short break, I will come back stronger 💪','Thank you for the messages of support ❤️ Rehab has started']});}
 let SOCX_LAST=[];
 function socItems(){const s=SOC();if(!s)return [];const T=myTeam();const tn=T.name,sh=String(T.short||tn).replace(/\s/g,'');const out=[];
   for(const p of s.feed.slice(0,20)){out.push({w:'klub',d:p.d,t:p.t,ic:p.ic,likes:p.likes||0,id:p.id,mood:p.mood});
