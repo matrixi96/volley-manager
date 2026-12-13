@@ -59,3 +59,6 @@ function autoLiga(){const s=typeof S==='function'?S():null;if(!s||s.phase!=='spa
 // ---- cel zarządu rośnie: po sezonie „budowy zespołu” zakończonym na dnie tabeli zarząd oczekuje postępu (miejsce ponad strefą dwóch ostatnich) ----
 {const _gf=goalFor;goalFor=function(ti){const g=_gf.apply(this,arguments);try{if(ti!==SAVE.team||!SAVE.coach)return g;const n=lgIds(lgOf(ti)).length;if(g<n)return g;
   const h=(SAVE.coach.hist||[]).filter(x=>x.team===ti);const last=h[h.length-1];if(last&&last.place>=n-1)return n-2;}catch(e){console.error(e);}return g;};}
+// ---- po podpisaniu/przedłużeniu kontraktu: data umowy (spokój na pół roku) i od razu sprawdzenie obietnic (np. „podwyżka min. 10%”) ----
+{const _ns=negSign;negSign=function(){const n=typeof NG==='function'?NG():null;const P=n&&PLAYERS[n.pid];const w0=P?P.p.wage:null,c0=P?P.p.ce:null,t0=P?P.p.tm:null;const r=_ns.apply(this,arguments);
+  try{if(P){const p=P.p;if(p.tm===SAVE.team&&(p.wage!==w0||p.ce!==c0||t0!==p.tm))p.extD=today();if(typeof ixCheckPromises==='function')ixCheckPromises(today());}}catch(e){console.error(e);}return r;};}

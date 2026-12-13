@@ -320,7 +320,7 @@ function ixDaily(d){if(SAVE.team==null||!SAVE.world||!S())return;const X=IX();co
   for(const p of t.players){if(p.jr||p.inj||p.loan)continue;if(p.ixD&&daysBetween(p.ixD,d)<42)continue;const n=S().n;if(X.q.some(q=>q.pid===p.id))continue;
     const sh=plShare(p);if(sh!=null&&(p.pl8||[]).length>=5&&sh<roleExp(p)-0.25&&(hasT(p,'amb')||hasT(p,'kap')||hasT(p,'suk')||pSat(p,t).v<50||ROLE_I[roleOf(p)]<=1)&&!X.pr.some(r=>r.st==='open'&&r.pid===p.id&&r.k==='czas'))cand.push([3,{k:'czas',pid:p.id,sh}]);
     if(p.ce!=null&&p.ce<=S().n&&p.noExt!==S().n&&p.ixK!==n&&!p.tl&&rating(p)>=avg-1&&!X.pr.some(r=>r.st==='open'&&r.pid===p.id))cand.push([hasT(p,'loj')?1:2,{k:'kontrakt',pid:p.id}]);
-    if(rating(p)>=avg+4&&!p.tl&&p.ixO!==n&&(hasT(p,'amb')||hasT(p,'suk')||R()<0.25)){const club=ixSuitor(p);if(club!=null)cand.push([1,{k:'oferta',pid:p.id,club}]);}
+    if(rating(p)>=avg+4&&!p.tl&&p.ixO!==n&&!ixFresh(p)&&(p.ce==null||p.ce-n<2||(hasT(p,'amb')&&R()<0.3))&&(hasT(p,'amb')||hasT(p,'suk')||R()<0.25)){const club=ixSuitor(p);if(club!=null)cand.push([1,{k:'oferta',pid:p.id,club}]);}
     if((hasT(p,'lid')||hasT(p,'sta'))&&hRank(p,t)<=3){const o=t.players.find(x=>x!==p&&(x.unh||0)>=3&&(hasT(x,'kap')||hasT(x,'ind')||pSat(x,t).v<35));if(o)cand.push([2,{k:'szatnia',pid:p.id,oth:o.id}]);}}
   if(!cand.length)return;const tot=cand.reduce((a,c)=>a+c[0],0);let r=R()*tot,pick=cand[0][1];for(const c of cand){r-=c[0];if(r<=0){pick=c[1];break;}}
   ixOpen(pick,d);}
@@ -332,6 +332,8 @@ function ixAnswer(id,opt,auto){const X=IX();const q=X.q.find(x=>x.id===id);if(!q
   else{const o=T.o.find(x=>x[0]===opt);if(!o)return;const ok=R()<o[2](p,q);txt=o[3](p,q,ok);}
   X.log.unshift({d:today(),pid:q.pid,k:q.k,opt,txt});X.log=X.log.slice(0,40);if(auto){news(`😠 ${p.first} ${p.last}: ${txt}`);return;}ui.ixRes={id,txt,pid:q.pid};save();render();}
 // ---- obietnice ----
+// zawodnik świeżo po nowym kontrakcie albo transferze (pół roku) nie prosi o kolejne pieniądze ani o odejście
+function ixFresh(p){const t=today();return !!((p.extD&&daysBetween(p.extD,t)<180)||(p.jd&&daysBetween(p.jd,t)<180));}
 function ixPromise(p,k,days,extra){IX().pr.push(Object.assign({id:'pr'+Date.now().toString(36),pid:p.id,k,d:today(),until:addDays(today(),days),st:'open',n:0,p:0},extra||{}));}
 const PR_L={czas:'więcej gry',kontrakt:'nowa oferta kontraktu',podwyzka:'podwyżka min. 10%',lista:'zgoda na odejście (lista transferowa)'};
 function prState(pr){const P=PLAYERS[pr.pid];const p=P&&P.p;if(!p||p.tm!==SAVE.team)return 'gone';

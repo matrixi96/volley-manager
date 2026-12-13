@@ -89,7 +89,7 @@ function starBidDay(d){if(SAVE.team==null||!SAVE.world||!windowOpen())return;con
 function starRejected(o){if(!o||!o.star||!PLAYERS[o.pid])return;const p=PLAYERS[o.pid].p;const s=S();const amb=hasT(p,'amb')||hasT(p,'suk');addMor(p,amb?-15:-9);
   if(p.wantOut!=null&&p.wantOut>=s.n-1&&p.wantOut<s.n){addMor(p,-12);p.unh=(p.unh||0)+3;p.tReq=s.n;news(`📝 ${p.first} ${p.last} składa oficjalną prośbę o transfer — to już drugi raz, gdy nie pozwoliłeś mu odejść.`);return;}
   news(`😠 ${p.first} ${p.last} jest rozczarowany, że nie pozwoliłeś mu odejść do ${TEAMS[o.tm].name}.`);
-  try{const X=IX();if(!X.q.some(q=>q.pid===p.id))ixOpen({k:'odrz',pid:p.id,club:o.tm},today());}catch(e){console.error(e);}}
+  try{const X=IX();const longC=p.ce!=null&&p.ce-s.n>=2&&!amb;if(!X.q.some(q=>q.pid===p.id)&&!(typeof ixFresh==='function'&&ixFresh(p))&&!longC)ixOpen({k:'odrz',pid:p.id,club:o.tm},today());}catch(e){console.error(e);}}
 {const _ri=rejectInbox;rejectInbox=function(i){try{starRejected(SAVE.inbox&&SAVE.inbox[i]);}catch(e){console.error(e);}return _ri.apply(this,arguments);};}
 // oferta gwiazdy wygasa z końcem okna: brak odpowiedzi = odmowa
 {const _td=tlDay;tlDay=function(d){try{if(SAVE.team!=null&&SAVE.world&&!windowOpen()&&SAVE.inbox&&SAVE.inbox.some(o=>o.star)){for(const o of SAVE.inbox.filter(o=>o.star))starRejected(o);SAVE.inbox=SAVE.inbox.filter(o=>!o.star);}}catch(e){console.error(e);}return _td.apply(this,arguments);};}
