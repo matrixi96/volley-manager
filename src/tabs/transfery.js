@@ -444,7 +444,7 @@ function agAnswer(id,opt,auto){const X=AG();const q=X.q.find(x=>x.id===id);if(!q
 function agN(){return SAVE.ag?SAVE.ag.q.length:0;}
 function agView(){const X=AG();const res=ui.agRes;
   const card=q=>{const P=PLAYERS[q.pid];if(!P)return '';const p=P.p;const T=AGQ[q.k];const st=agStyle(p);
-    return `<div class="card"><div class="row" style="gap:12px;align-items:flex-start"><div style="font-size:42px;line-height:1">📞</div><div style="flex:1"><h2 style="margin:0 0 4px">${esc(T.t(p))}</h2>
+    const sc=typeof scnAgent==='function'?scnSafe(()=>scnAgent(p)):'';return `<div class="card">${sc}<div class="row" style="gap:12px;align-items:flex-start">${sc?'':'<div style="font-size:42px;line-height:1">📞</div>'}<div style="flex:1"><h2 style="margin:0 0 4px">${esc(T.t(p))}</h2>
       <div class="small mut">Agent: ${esc(agName(p))} — ${st[0]} (${esc(st[1])})</div><p style="margin:10px 0">${esc(T.x(p,q))}</p>
       ${T.o.map(o=>{const ch=o[2](p,q);const [pl,c]=bmPred(ch);return `<button class="opt" style="display:block;width:100%;text-align:left;margin:6px 0" onclick="agAnswer('${q.id}','${o[0]}')"><b>${esc(o[1])}</b>${ch<1?` <span class="mxpill ${c}" style="margin-left:6px">${pl}</span>`:''}</button>`;}).join('')}
       <div class="row wrap" style="gap:8px"><button class="ghost sm" onclick="openPop('${p.id}')">Karta zawodnika</button><span class="small mut">Agent czeka na odpowiedź do 10 dni.</span></div></div></div></div>`;};

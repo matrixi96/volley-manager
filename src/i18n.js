@@ -22,7 +22,7 @@ const EN={
  // ekran startowy
  'OSTATNIA':'LATEST','Kontynuuj: {0}':'Continue: {0}','sezon {0}':'season {0}','ROZPOCZNIJ NOWĄ GRĘ':'START NEW GAME','NA PEWNO? OBECNA KARIERA ZOSTANIE ZASTĄPIONA':'ARE YOU SURE? YOUR CURRENT CAREER WILL BE REPLACED',
  'Jeśli chcesz ją zachować, najpierw zapisz ją w slocie (Ustawienia i zapis gry).':'To keep it, save it to a slot first (Settings & save).','Anuluj':'Cancel','WCZYTAJ GRĘ':'LOAD GAME','Ustawienia':'Settings','Instrukcja':'Guide',
- 'Co nowego w v{0} ↗':'What\'s new in v{0} ↗','Wyjście':'Exit','Slot {0}':'Slot {0}','Wczytaj':'Load','Albo wklej kod zapisu:':'Or paste a save code:','Wczytaj z kodu':'Load from code','← Wróć':'← Back',
+ 'Co nowego w v{0} ↗':'What\'s new in v{0} ↗','Wyjście':'Exit','↑ Na górę':'↑ Top','← Menu (Esc)':'← Menu (Esc)','Slot {0}':'Slot {0}','Wczytaj':'Load','Albo wklej kod zapisu:':'Or paste a save code:','Wczytaj z kodu':'Load from code','← Wróć':'← Back',
  'INSTRUKCJA':'GUIDE','CO NOWEGO':'WHAT\'S NEW','Pokaż samouczek w grze':'Show the in-game tutorial','pusty':'empty',
  'Menu główne':'Main menu','⏏ Menu główne':'⏏ Main menu','Ustawienia i zapis gry':'Settings & save game',
  // ustawienia wyglądu i języka

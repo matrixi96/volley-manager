@@ -4,8 +4,15 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-let R=null,SC=null,CAM=null,CTL=null,EL=null,LBL=null,RAF=0,PICK=null,DATA=null,GROUPS={},RO=null,ANIM=[],T0=0;
-const POS={hala:[0,0],tren:[-78,62],akad:[-96,-26],med:[-30,64],odn:[6,66],sied:[56,60],sklep:[-52,-40],park:[62,-62]};
+let PATHS=null,R=null,SC=null,CAM=null,CTL=null,EL=null,LBL=null,RAF=0,PICK=null,DATA=null,GROUPS={},RO=null,ANIM=[],T0=0;
+// ---- plan miasta: siatka ulic, każdy obiekt na własnej działce (kwartale) z dojściem do ulicy ----
+const XS=[-210,-135,-60,70,145,220],ZS=[-155,-88,-15,75,130,195];// linie siatki (wewnętrzne = ulice)
+const RW=10,SW=3,EDGE=RW/2+SW;// szerokość jezdni i chodnika
+const RX=XS.slice(1,-1),RZ=ZS.slice(1,-1);// ulice biegnące wzdłuż z (stałe x) i wzdłuż x (stałe z)
+// działka: [x0,x1,z0,z1] (granice kwartału bez ulic) + cofnięcie od ulicy (front od strony -z)
+function cell(i,j){return [XS[i]+(i>0?EDGE:0),XS[i+1]-(i<XS.length-2?EDGE:0),ZS[j]+(j>0?EDGE:0),ZS[j+1]-(j<ZS.length-2?EDGE:0)];}
+const PLOT={hala:[...cell(2,2),14],tren:[...cell(1,2),8],akad:[...cell(3,2),8],park:[...cell(1,1),6],med:[...cell(3,1),8],odn:[...cell(2,3),6],
+  sied:(c=>[c[0],(c[0]+c[1])/2-3,c[2],c[3],8])(cell(2,1)),sklep:(c=>[(c[0]+c[1])/2+3,c[1],c[2],c[3],8])(cell(2,1))};
 // ---- tekstury z płótna ----
 function ctex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);}t.anisotropy=4;return t;}
 let rs=7;const rnd=()=>{rs=(rs*16807)%2147483647;return rs/2147483647;};
@@ -105,23 +112,65 @@ function park(L){const G=new THREE.Group();const n=Math.max(1,L||1);const W=22+n
 function plot(w,d){const G=new THREE.Group();plane(G,w,d,mat('dirt',{color:'#8b7355',roughness:1}),0,.04,0);for(const [x,z] of [[-1,-1],[1,-1],[1,1],[-1,1]])box(G,.2,1.2,.2,mat('pole',{color:'#f59e0b'}),x*w/2,0,z*d/2,{cs:false});G.userData.plot=1;return G;}
 const B={hala,tren,med,odn,sied,akad,sklep,park};
 // ---- otoczenie: drogi, drzewa, latarnie ----
-function world(){const G=new THREE.Group();
-  const gr=new THREE.Mesh(new THREE.PlaneGeometry(420,340),M.grass||(M.grass=new THREE.MeshStandardMaterial({map:textures().grass,roughness:1})));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;G.add(gr);
-  const road=(x,z,w,d)=>{plane(G,w,d,M.asph,x,.03,z);const along=w>d;const L=along?w:d;for(let i=-L/2+3;i<L/2-3;i+=8){const m=new THREE.Mesh(new THREE.PlaneGeometry(along?3.2:.25,along?.25:3.2),M.line);m.rotation.x=-Math.PI/2;m.position.set(along?x+i:x,.05,along?z:z+i);G.add(m);}};
-  road(0,36,300,9);road(-60,0,9,250);road(28,-60,9,120);road(-20,-70,90,8);
-  // drzewa (instancje)
-  const trunkG=new THREE.CylinderGeometry(.25,.35,2.4,6),crownG=new THREE.IcosahedronGeometry(2.2,0);const N=260;const ti=new THREE.InstancedMesh(trunkG,M.trunk,N),ci=new THREE.InstancedMesh(crownG,M.leaf1,N),cj=new THREE.InstancedMesh(crownG,M.leaf2,N);
-  const busy=[[-40,-30,40,30],[-110,40,-48,96],[-122,-50,-68,10],[-50,46,-12,86],[-14,46,34,90],[38,42,76,82],[-66,-56,-36,-24],[36,-90,90,-34],[-200,31,200,41],[-65,-170,-55,170],[23,-120,33,0],[-66,-75,26,-65]];
-  let k=0;for(let i=0;i<2000&&k<N;i++){const x=(rnd()-.5)*400,z=(rnd()-.5)*320;if(busy.some(b=>x>b[0]-3&&x<b[2]+3&&z>b[1]-3&&z<b[3]+3))continue;const s=.7+rnd()*.8;const m=new THREE.Matrix4();
-    m.compose(new THREE.Vector3(x,1.2*s,z),new THREE.Quaternion(),new THREE.Vector3(s,s,s));ti.setMatrixAt(k,m);m.compose(new THREE.Vector3(x,3.6*s,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,rnd()*3,0)),new THREE.Vector3(s,s*1.15,s));(k%2?ci:cj).setMatrixAt(k,m);(k%2?cj:ci).setMatrixAt(k,new THREE.Matrix4().makeScale(0,0,0));k++;}
-  ti.count=ci.count=cj.count=k;for(const im of [ti,ci,cj]){im.castShadow=true;im.receiveShadow=true;G.add(im);}
-  for(let i=-140;i<=140;i+=24){cyl(G,.12,.15,6,M.dark,i,0,31);box(G,1.4,.2,.4,mat('lamp',{color:'#fff7d6',emissive:'#fff2b0',emissiveIntensity:.6}),i,6,31,{cs:false});}
+function world(){const G=new THREE.Group();const W0=XS[0],W1=XS[XS.length-1],Z0=ZS[0],Z1=ZS[ZS.length-1];
+  const gr=new THREE.Mesh(new THREE.PlaneGeometry(W1-W0+40,Z1-Z0+40),M.grass||(M.grass=new THREE.MeshStandardMaterial({map:textures().grass,roughness:1})));gr.rotation.x=-Math.PI/2;gr.position.set((W0+W1)/2,0,(Z0+Z1)/2);gr.receiveShadow=true;G.add(gr);
+  const pl=(w,d,m,x,y,z)=>{const me=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);me.rotation.x=-Math.PI/2;me.position.set(x,y,z);me.receiveShadow=true;G.add(me);return me;};
+  const curb=mat('curb',{color:'#9a968e',roughness:.9});
+  // jezdnie (pełna długość) — skrzyżowania to zwykły asfalt
+  for(const z of RZ)pl(W1-W0,RW,M.asph,(W0+W1)/2,.03,z);for(const x of RX)pl(RW,Z1-Z0,M.asph,x,.031,(Z0+Z1)/2);
+  // odcinki między skrzyżowaniami: chodniki z krawężnikiem, linia środkowa, przejścia dla pieszych
+  const segs=(lines,a0,a1)=>{const pts=[a0,...lines,a1];const out=[];for(let i=0;i<pts.length-1;i++)out.push([pts[i]+(i>0?RW/2:0),pts[i+1]-(i<pts.length-2?RW/2:0),i>0,i<pts.length-2]);return out;};
+  const dash=new THREE.PlaneGeometry(3.2,.25),dashZ=new THREE.PlaneGeometry(.25,3.2),zeb=new THREE.PlaneGeometry(.7,RW*.8),zebZ=new THREE.PlaneGeometry(RW*.8,.7);
+  const put=(geo,x,z)=>{const me=new THREE.Mesh(geo,M.line);me.rotation.x=-Math.PI/2;me.position.set(x,.05,z);G.add(me);};
+  for(const z of RZ)for(const [a,b,ca,cb] of segs(RX,W0,W1)){const L=b-a,c=(a+b)/2;
+    for(const s of [-1,1]){const me=new THREE.Mesh(new THREE.BoxGeometry(L,.18,SW),M.pave);me.position.set(c,.09,z+s*(RW/2+SW/2));me.receiveShadow=true;G.add(me);
+      const k=new THREE.Mesh(new THREE.BoxGeometry(L,.24,.3),curb);k.position.set(c,.12,z+s*(RW/2+.15));G.add(k);}
+    for(let x=a+(ca?6:2);x<b-(cb?6:2);x+=8)put(dash,x+1.6,z);
+    for(const [e,dir] of [[a,1],[b,-1]])if((dir>0&&ca)||(dir<0&&cb))for(let t=0;t<4;t++)put(zebZ,e+dir*(1.2+t*1.1),z);}
+  for(const x of RX)for(const [a,b,ca,cb] of segs(RZ,Z0,Z1)){const L=b-a,c=(a+b)/2;
+    for(const s of [-1,1]){const me=new THREE.Mesh(new THREE.BoxGeometry(SW,.18,L),M.pave);me.position.set(x+s*(RW/2+SW/2),.091,c);me.receiveShadow=true;G.add(me);
+      const k=new THREE.Mesh(new THREE.BoxGeometry(.3,.24,L),curb);k.position.set(x+s*(RW/2+.15),.12,c);G.add(k);}
+    for(let z=a+(ca?6:2);z<b-(cb?6:2);z+=8)put(dashZ,x,z+1.6);
+    for(const [e,dir] of [[a,1],[b,-1]])if((dir>0&&ca)||(dir<0&&cb))for(let t=0;t<4;t++)put(zeb,x,e+dir*(1.2+t*1.1));}
+  // latarnie na chodnikach
+  const lampM=mat('lamp',{color:'#fff7d6',emissive:'#fff2b0',emissiveIntensity:.6});
+  for(const z of RZ)for(let x=W0+12;x<W1-8;x+=26){if(RX.some(r=>Math.abs(r-x)<RW))continue;for(const s of [-1,1]){cyl(G,.12,.15,6,M.dark,x,0,z+s*(RW/2+SW-.6));box(G,.5,.2,1.6,lampM,x,6,z+s*(RW/2+SW-1.2),{cs:false});}}
+  for(const x of RX)for(let z=Z0+12;z<Z1-8;z+=26){if(RZ.some(r=>Math.abs(r-z)<RW))continue;for(const s of [-1,1]){cyl(G,.12,.15,6,M.dark,x+s*(RW/2+SW-.6),0,z);box(G,1.6,.2,.5,lampM,x+s*(RW/2+SW-1.2),6,z,{cs:false});}}
+  // zabudowa miejska w pozostałych kwartałach (bloki i kamienice) — kwartały klubu są puste
+  const club=new Set(['1,1','2,1','3,1','1,2','2,2','3,2','2,3']);const parkC=new Set(['1,3','3,3']);
+  const facade=['#c9b8a0','#d7cfc2','#a9b4bf','#c4a88a','#b8bfa6','#d9c6b0','#9ea8b3'].map((c,i)=>mat('fac'+i,{color:c,roughness:.85}));const roofM=mat('roofC',{color:'#4b4f57',roughness:.8});const winM=mat('winC',{color:'#2c3e50',roughness:.2,metalness:.5});
+  const trees=[];
+  for(let i=0;i<XS.length-1;i++)for(let j=0;j<ZS.length-1;j++){const key=i+','+j;if(club.has(key))continue;const [x0,x1,z0,z1]=cell(i,j);
+    if(parkC.has(key)){// skwer z alejką
+      pl(x1-x0-4,3,M.pave,(x0+x1)/2,.06,(z0+z1)/2);pl(3,z1-z0-4,M.pave,(x0+x1)/2,.061,(z0+z1)/2);
+      for(let t=0;t<14;t++)trees.push([x0+4+rnd()*(x1-x0-8),z0+4+rnd()*(z1-z0-8)]);continue;}
+    const nx=Math.max(1,Math.round((x1-x0)/36)),nz=Math.max(1,Math.round((z1-z0)/36));const cw=(x1-x0)/nx,cd=(z1-z0)/nz;
+    for(let a=0;a<nx;a++)for(let b=0;b<nz;b++){if(rnd()<.18){trees.push([x0+cw*(a+.5),z0+cd*(b+.5)]);continue;}const w=cw*(.55+rnd()*.3),dd=cd*(.5+rnd()*.3),h=6+rnd()*18;const x=x0+cw*(a+.5),z=z0+cd*(b+.5);
+      box(G,w,h,dd,facade[Math.floor(rnd()*facade.length)],x,0,z);box(G,w+.4,.6,dd+.4,roofM,x,h,z,{cs:false});
+      const fl=Math.floor(h/3.2);for(let f=0;f<fl;f++){box(G,w*.86,1.2,.1,winM,x,1.2+f*3.2,z-dd/2-.06,{cs:false});box(G,w*.86,1.2,.1,winM,x,1.2+f*3.2,z+dd/2+.06,{cs:false});}}}
+  // drzewa przy ulicach (na pasie zieleni za chodnikiem) + w skwerach; nigdy na jezdni ani na działkach klubu
+  const plots=Object.values(PLOT);const free=(x,z)=>!plots.some(p=>x>p[0]-1&&x<p[1]+1&&z>p[2]-1&&z<p[3]+1)&&!RX.some(r=>Math.abs(x-r)<EDGE+1.5)&&!RZ.some(r=>Math.abs(z-r)<EDGE+1.5);
+  for(const z of RZ)for(let x=W0+5;x<W1-5;x+=13)for(const s of [-1,1]){const tz=z+s*(EDGE+2.2);if(!RX.some(r=>Math.abs(x-r)<EDGE+3))trees.push([x,tz,1]);}
+  const trunkG=new THREE.CylinderGeometry(.25,.35,2.4,6),crownG=new THREE.IcosahedronGeometry(2.2,0);const N=trees.length;const ti=new THREE.InstancedMesh(trunkG,M.trunk,N),ci=new THREE.InstancedMesh(crownG,M.leaf1,N),cj=new THREE.InstancedMesh(crownG,M.leaf2,N);
+  let k=0,c1=0,c2=0;const m=new THREE.Matrix4();for(const [x,z,st] of trees){if(!st&&!free(x,z))continue;if(st&&plots.some(p=>x>p[0]+1&&x<p[1]-1&&z>p[2]+1&&z<p[3]-1))continue;const s=.7+rnd()*.6;
+    m.compose(new THREE.Vector3(x,1.2*s,z),new THREE.Quaternion(),new THREE.Vector3(s,s,s));ti.setMatrixAt(k++,m);m.compose(new THREE.Vector3(x,3.6*s,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,rnd()*3,0)),new THREE.Vector3(s,s*1.15,s));if(k%2)ci.setMatrixAt(c1++,m);else cj.setMatrixAt(c2++,m);}
+  ti.count=k;ci.count=c1;cj.count=c2;for(const im of [ti,ci,cj]){im.castShadow=true;im.receiveShadow=true;G.add(im);}
   return G;}
 // ---- scena ----
 function build(d){for(const k in GROUPS){SC.remove(GROUPS[k]);}GROUPS={};rs=7;
-  for(const k in B){const L=d.inf[k]||0;const lv=d.prev===k?L+1:L;const G=B[k](lv,d);const p=POS[k];G.position.set(p[0],0,p[1]);G.userData.key=k;G.traverse(o=>{o.userData.key=k;});
+  if(PATHS){SC.remove(PATHS);}PATHS=new THREE.Group();SC.add(PATHS);
+  for(const k in B){const L=d.inf[k]||0;const lv=d.prev===k?L+1:L;const G=B[k](lv,d);place(G,k);G.userData.key=k;G.traverse(o=>{o.userData.key=k;});
     if(d.prev===k)G.traverse(o=>{if(o.isMesh&&!G.userData.plot)o.material=o.material;});SC.add(G);GROUPS[k]=G;}
   roofs(d.roof);labels(d);}
+// ustawia budynek na działce: wyśrodkowany w poziomie, front cofnięty od ulicy; za duży — pomniejszony; dojście/wjazd do ulicy
+function place(G,k){const P=PLOT[k];const [x0,x1,z0,z1,sb]=P;const bb=new THREE.Box3().setFromObject(G);const bw=bb.max.x-bb.min.x,bd=bb.max.z-bb.min.z;
+  const sc=Math.min(1,(x1-x0-6)/bw,(z1-z0-sb-4)/bd);G.scale.setScalar(sc);
+  const cx=(bb.min.x+bb.max.x)/2*sc;const fx=(x0+x1)/2-cx;const fz=z0+sb-bb.min.z*sc;G.position.set(fx,0,fz);
+  // dojście od frontu budynku do chodnika (hala: szeroki plac, parking: wjazd asfaltowy)
+  const front=z0+sb,ww=k==='hala'?22:k==='park'?8:5;const len=sb+SW+.2;const m=k==='park'?M.asph:M.pave;
+  const pm=new THREE.Mesh(new THREE.PlaneGeometry(ww,len),m);pm.rotation.x=-Math.PI/2;pm.position.set((x0+x1)/2,.07,front-len/2+.2);pm.receiveShadow=true;PATHS.add(pm);
+  if(k==='hala'){for(const s of [-1,1]){const f=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,7,8),M.dark);f.position.set((x0+x1)/2+s*13,3.5,front-sb*.45);f.castShadow=true;PATHS.add(f);
+    const fl=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.6),M.club);fl.position.set((x0+x1)/2+s*13+1.3,6.1,front-sb*.45);fl.material.side=THREE.DoubleSide;PATHS.add(fl);}}}
 function roofs(on){for(const k in GROUPS)GROUPS[k].traverse(o=>{if(o.userData&&o.userData.roof)o.visible=on!==false;});}
 function labels(d){if(!LBL)return;LBL.innerHTML='';for(const k in B){if(k==='park')continue;const L=d.inf[k]||0;const n=d.names[k]||k;const el=document.createElement('button');el.className='i3l'+(d.sel===k?' on':'');el.style.setProperty('--c',d.cols[k]||'#888');
   el.innerHTML=`<b>${n}</b><small>${'★'.repeat(L)}<i>${'★'.repeat(Math.max(0,(d.max[k]||5)-L))}</i></small>`;el.onclick=e=>{e.stopPropagation();PICK&&PICK(k);};el.dataset.k=k;LBL.appendChild(el);}}
@@ -137,11 +186,11 @@ function mount(el,d,onPick){PICK=onPick;
   EL=el;DATA=d;mats(d.color);
   R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;R.outputColorSpace=THREE.SRGBColorSpace;
   el.appendChild(R.domElement);R.domElement.className='i3c';LBL=document.createElement('div');LBL.className='i3ls';el.appendChild(LBL);
-  SC=new THREE.Scene();SC.background=new THREE.Color('#9cc7e6');SC.fog=new THREE.Fog('#b9d6ea',220,480);
-  CAM=new THREE.PerspectiveCamera(38,1,1,1500);CAM.position.set(-185,175,-215);
-  SC.add(new THREE.HemisphereLight('#dfefff','#5a6b3a',.85));const sun=new THREE.DirectionalLight('#fff3dd',2.2);sun.position.set(-120,180,-90);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-180;sc.right=180;sc.top=160;sc.bottom=-160;sc.far=600;sun.shadow.bias=-.0004;sun.shadow.normalBias=.4;SC.add(sun);
+  SC=new THREE.Scene();SC.background=new THREE.Color('#9cc7e6');SC.fog=new THREE.Fog('#b9d6ea',300,620);
+  CAM=new THREE.PerspectiveCamera(38,1,1,1500);CAM.position.set(-150,190,-250);
+  SC.add(new THREE.HemisphereLight('#dfefff','#5a6b3a',.85));const sun=new THREE.DirectionalLight('#fff3dd',2.2);sun.position.set(-120,180,-90);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-250;sc.right=250;sc.top=230;sc.bottom=-230;sc.far=600;sun.shadow.bias=-.0004;sun.shadow.normalBias=.4;SC.add(sun);
   SC.add(world());build(d);
-  CTL=new OrbitControls(CAM,R.domElement);CTL.enableDamping=true;CTL.dampingFactor=.08;CTL.maxPolarAngle=Math.PI*.46;CTL.minDistance=25;CTL.maxDistance=420;CTL.target.set(-15,0,10);CTL.screenSpacePanning=false;
+  CTL=new OrbitControls(CAM,R.domElement);CTL.enableDamping=true;CTL.dampingFactor=.08;CTL.maxPolarAngle=Math.PI*.46;CTL.minDistance=25;CTL.maxDistance=520;CTL.target.set(0,0,10);CTL.screenSpacePanning=false;
   let down=null;R.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
   R.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const r=R.domElement.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mv,CAM);
     const hit=ray.intersectObjects(Object.values(GROUPS),true).find(h=>h.object.visible);if(hit&&hit.object.userData.key&&PICK)PICK(hit.object.userData.key);});
@@ -149,6 +198,6 @@ function mount(el,d,onPick){PICK=onPick;
 function focus(k,jump){const G=GROUPS[k];if(!G)return;box3.setFromObject(G);const c=box3.getCenter(new THREE.Vector3());const s=box3.getSize(new THREE.Vector3()).length();
   const dir=CAM.position.clone().sub(CTL?CTL.target:c).normalize();CTL.target.copy(c);CAM.position.copy(c.clone().add(dir.multiplyScalar(Math.max(45,s*1.4))));}
 function update(d){if(!SC)return;const old=DATA;DATA=d;if(d.color!==old.color)mats(d.color);if(JSON.stringify(d.inf)!==JSON.stringify(old.inf)||d.prev!==old.prev||d.color!==old.color)build(d);else{roofs(d.roof);labels(d);}if(d.sel&&d.sel!==old.sel)focus(d.sel);}
-function view(m){if(!CTL)return;if(m==='all'){CTL.target.set(-15,0,10);CAM.position.set(-185,175,-215);}else if(m==='reset'){CTL.target.set(-15,0,10);CAM.position.set(-185,175,-215);}else if(m==='in'){const k=DATA&&DATA.sel||'hala';focus(k);const c=CTL.target;CAM.position.set(c.x-30,c.y+40,c.z-34);}}
+function view(m){if(!CTL)return;if(m==='all'||m==='reset'){CTL.target.set(0,0,10);CAM.position.set(-150,190,-250);}else if(m==='in'){const k=DATA&&DATA.sel||'hala';focus(k);const c=CTL.target;CAM.position.set(c.x-30,c.y+40,c.z-34);}}
 function dispose(){cancelAnimationFrame(RAF);RAF=0;if(RO){RO.disconnect();RO=null;}if(CTL){CTL.dispose();CTL=null;}if(R){R.dispose();R.domElement.remove();R=null;}if(LBL){LBL.remove();LBL=null;}SC=null;GROUPS={};}
 export default {init:async()=>({mount,update,view,dispose,mounted:()=>!!R&&!!EL&&document.body.contains(EL)})};

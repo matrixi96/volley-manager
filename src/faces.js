@@ -54,7 +54,7 @@ function faceSvg(seed,o){
   const dark=c=>shd(c,0.78);
   const head=`M${cx-fw+0.6} ${cy-9} C${cx-fw-0.6} ${top-3.5} ${cx+fw+0.6} ${top-3.5} ${cx+fw-0.6} ${cy-9} C${cx+fw+0.4} ${cy+2} ${cx+jawW+1.4} ${cy+fh*0.5} ${cx+jawW} ${cy+fh*0.62} C${cx+jawW-1.6} ${cy+fh*0.86} ${cx+chin+2.6} ${cy+fh} ${cx} ${cy+fh} C${cx-chin-2.6} ${cy+fh} ${cx-jawW+1.6} ${cy+fh*0.86} ${cx-jawW} ${cy+fh*0.62} C${cx-jawW-1.4} ${cy+fh*0.5} ${cx-fw-0.4} ${cy+2} ${cx-fw+0.6} ${cy-9}Z`;
   const eyeY=cy+eyeY0;
-  let s=`<svg class="face" viewBox="0 0 100 100" width="${size}" height="${size}"><defs><clipPath id="c${U}"><circle cx="50" cy="50" r="50"/></clipPath><clipPath id="hd${U}"><path d="${head}"/></clipPath>
+  let s=`<svg class="face" viewBox="0 0 100 100" width="${size}" height="${size}"><defs><clipPath id="c${U}">${o.bare?'<rect x="-20" y="-20" width="140" height="120"/>':'<circle cx="50" cy="50" r="50"/>'}</clipPath><clipPath id="hd${U}"><path d="${head}"/></clipPath>
    <filter id="bl${U}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.3"/></filter><filter id="bs${U}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".7"/></filter>
    <linearGradient id="sk${U}" x1="0" y1="0" x2="1" y2=".25"><stop offset="0" stop-color="${skL}"/><stop offset=".55" stop-color="${skin}"/><stop offset="1" stop-color="${skD}"/></linearGradient>
    <linearGradient id="h${U}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="${hL}"/><stop offset=".5" stop-color="${hairC}"/><stop offset="1" stop-color="${hD}"/></linearGradient>
@@ -64,7 +64,7 @@ function faceSvg(seed,o){
    <linearGradient id="j${U}" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".3"/><stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset=".65" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient>
    <radialGradient id="b${U}" cx="45%" cy="35%" r="75%"><stop offset="0" stop-color="${o.bg?o.bg:'#3a4558'}"/><stop offset="1" stop-color="${o.bg?o.bg:'#161d2b'}"/></radialGradient>
    <radialGradient id="ir${U}" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="${shd(eyeC,1.35)}"/><stop offset=".7" stop-color="${eyeC}"/><stop offset="1" stop-color="${shd(eyeC,0.55)}"/></radialGradient></defs><g clip-path="url(#c${U})">`;
-  s+=`<rect width="100" height="100" fill="url(#b${U})"/><g transform="translate(50 50) scale(1.24) translate(-50 -47)">`;
+  s+=`${o.bare?'':`<rect width="100" height="100" fill="url(#b${U})"/>`}<g transform="translate(50 50) scale(1.24) translate(-50 -47)">`;
   // ---- włosy z tyłu (długie, kok, afro, twisty) ----
   const HF=`url(#h${U})`;
   if(hair===9)s+=`<path d="M${cx-fw-4} ${cy-6} Q${cx-fw-7} ${top-6} ${cx} ${top-6} Q${cx+fw+7} ${top-6} ${cx+fw+4} ${cy-6} L${cx+fw+5} ${cy+fh*0.95} Q${cx+fw} ${cy+fh+5} ${cx+fw-6} ${cy+fh*0.8} L${cx-fw+6} ${cy+fh*0.8} Q${cx-fw} ${cy+fh+5} ${cx-fw-5} ${cy+fh*0.95}Z" fill="${HF}"/><path d="M${cx-fw-4} ${cy-6} L${cx-fw-5} ${cy+fh*0.95} L${cx+fw+5} ${cy+fh*0.95} L${cx+fw+4} ${cy-6}Z" fill="url(#sn${U})" opacity=".6"/>`;

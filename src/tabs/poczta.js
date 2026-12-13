@@ -362,7 +362,7 @@ function roleModal(){const P=PLAYERS[ui.roleP];if(!P){ui.roleP=null;return '';}c
 function ixN(){return SAVE.ix?SAVE.ix.q.length:0;}
 function ixView(){const X=IX();const res=ui.ixRes;
   const card=q=>{const P=PLAYERS[q.pid];if(!P)return '';const p=P.p;const T=IX_T[q.k];
-    return `<div class="card"><div class="row" style="gap:12px;align-items:flex-start">${pFace(p,64)}<div style="flex:1"><h2 style="margin:0 0 4px">${esc(T.t(p,q))}</h2>
+    const sc=typeof scnPlayer==='function'?scnSafe(()=>scnPlayer(p)):'';return `<div class="card">${sc}<div class="row" style="gap:12px;align-items:flex-start">${sc?'':pFace(p,64)}<div style="flex:1"><h2 style="margin:0 0 4px">${esc(T.t(p,q))}</h2>
       <div class="small mut">${POS_NAMES[p.pos]} · relacja ${relOf(p)}/100 · morale ${p.mor==null?60:p.mor} · rola: ${ROLES[ROLE_I[roleOf(p)]][1].toLowerCase()} · ${(p.tr||[]).map(k=>TRAITS[k]?TRAITS[k][0]:'').join(', ')}</div>
       <p style="margin:10px 0">${esc(T.x(p,q))}</p>
       ${T.o.map(o=>{const ch=o[2](p,q);const [pl,c]=ixPred(ch);return `<button class="opt" style="display:block;width:100%;text-align:left;margin:6px 0" onclick="ixAnswer('${q.id}','${o[0]}')"><b>${esc(o[1])}</b> <span class="mxpill ${c}" style="margin-left:6px">${pl}</span></button>`;}).join('')}
