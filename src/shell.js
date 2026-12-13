@@ -98,7 +98,7 @@ function hNext(){const s=S();
     <div class="mut">${comp} · ${home?'u siebie':'na wyjeździe'}</div>
     <div class="mut">${e?fmtLong(e.d)+(e.t?' · '+e.t:''):''}</div>
     ${isDay?`<div class="hday">Dzień meczowy!</div><div class="row" style="justify-content:center;gap:8px;margin-top:8px"><button class="btn" onclick="playNext()">▶ Przejdź do meczu</button><button class="ghost" onclick="simNext()">Symuluj</button></div>`
-     :`<div class="hday mut">za ${days} ${days===1?'dzień':'dni'}</div><button class="btn" style="margin-top:8px" onclick="nextAction()">⏩ Do dnia meczu</button>`}
+     :`<div class="hday mut">za ${days} ${days===1?'dzień':'dni'}</div><button class="btn" style="margin-top:8px" onclick="nextAction()">▶ Dalej</button>`}
     <div class="small mut" style="margin-top:6px">Rywal: ${tDot(op)}${esc(TEAMS[op].short)} · siła ${teamStrength(TEAMS[op])} (Twoja ${teamStrength(myTeam())})</div></div>
    <div class="hcr">${teamCrest(c.a,96)}${formDots(c.a)}</div></div></div>`;}
 function hTable(){const s=S();if(!(s.phase==='liga'||s.phase==='po'||s.phase==='end'))return `<div class="pan"><div class="ttl">Tabela · ${LG_N[myLg()]}</div><div class="mut small">Tabela ruszy po sparingach, w pierwszej kolejce ligi.</div>${s.phase==='spar'?`<table class="htb">${lgTeams(myLg()).sort((a,b)=>teamStrength(b)-teamStrength(a)).slice(0,12).map((t,k)=>`<tr class="${t.idx===SAVE.team?'me':''}"><td>${k+1}.</td><td class="tl">${tDot(t.idx)}${esc(t.name)}</td><td class="mut">siła ${teamStrength(t)}</td></tr>`).join('')}</table><div class="small mut">Kolejność według siły składu.</div>`:''}</div>`;
@@ -148,7 +148,7 @@ function hvHero(){const s=S();const c=myNext();const e=nextEvent();const asy=SAV
   return `<div class="card hvhero"><div><div class="hvlab"><span class="acc">Prowadzisz</span> ${SAVE.coach?esc(SAVE.coach.first+' '+SAVE.coach.last):''}</div>
     <div class="hvvs">${side(SAVE.team,false)}<b class="acc hvv">vs</b>${side(op,true)}</div>
     <div class="hvmi"><b>${comp}</b><span>${e?fmtLong(e.d)+(e.t?', '+e.t:''):''}</span><span>${home?'u siebie':'wyjazd'}</span>${days>0?`<span class="mut">za ${days} ${days===1?'dzień':'dni'}</span>`:'<span class="acc">dzień meczowy</span>'}<button class="link" onclick="go('kalendarz')">Terminarz →</button><span class="sp"></span>
-     ${days<=0?`<button class="ghost" onclick="simNext()">Szybki wynik</button><button class="btn" onclick="playNext()">▶ Graj mecz</button>`:`<button class="btn" onclick="nextAction()">⏩ Do dnia meczu</button>`}</div></div>
+     ${days<=0?`<button class="ghost" onclick="simNext()">Szybki wynik</button><button class="btn" onclick="playNext()">▶ Graj mecz</button>`:`<button class="btn" onclick="nextAction()">▶ Dalej</button>`}</div></div>
    <div class="hvnotes"><div class="hvlab acc">Notatki przed meczem</div><div class="small mut" style="margin-bottom:6px">${asy?`Asystent: ${esc(asy.first[0]+'. '+asy.last)}`:'Brak asystenta trenera'}</div>${hvNotes(c,op).map(x=>`<div class="hvn">${x}</div>`).join('')}<button class="link" onclick="go('sklad')">Sprawdź skład ›</button></div></div>`;}
 function hvTodo(){const it=[];const t=myTeam();
   const ex=typeof expiring==='function'?expiring():[];if(ex.length)it.push([`${ex.length} ${ex.length===1?'kontrakt kończy się':'kontraktów kończy się'} w tym sezonie`,"go('transfery')"]);
