@@ -54,3 +54,5 @@ function autoLiga(){const s=typeof S==='function'?S():null;if(!s||s.phase!=='spa
 // ---- play-off bez Twojej drużyny: „Następny dzień”/„Dalej” rozgrywa dzień play-off innych drużyn zamiast stać w miejscu ----
 {const _nd=nextDay;nextDay=function(){try{const s=S();if(s&&s.phase==='po'&&!SAVE.fired&&!liveMatch()&&!myNext()){const e=nextEvent();if(e&&e.d<=today()){simPoDay();return;}}}catch(er){console.error(er);}return _nd.apply(this,arguments);};}
 {const _na=nextAction;nextAction=function(){try{const s=S();if(s&&s.phase==='po'&&!SAVE.fired&&!liveMatch()&&!myNext()){const e=nextEvent();if(e&&e.d<=today()){simPoDay();return;}}}catch(er){console.error(er);}return _na.apply(this,arguments);};}
+// ---- przerwa między sezonami bez meczu: „Dalej” przesuwa dni (do decyzji, maila albo startu przygotowań 1 sierpnia), zamiast pokazywać „Brak meczu” ----
+{const _na=nextAction;nextAction=function(){try{const s=S();if(s&&s.phase==='off'&&!SAVE.fired&&!liveMatch()&&!myNext())return nextDay();}catch(er){console.error(er);}return _na.apply(this,arguments);};}

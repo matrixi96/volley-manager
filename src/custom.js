@@ -11,7 +11,7 @@ function outfitPicker(cur,face,age,col,fn,look){return `<div class="row wrap" st
 // kreator trenera: wybór stroju pod twarzą
 function ccOutfit(k){ccDraft().outfit=k;render();}
 {const _cv=coachCreateView;coachCreateView=function(){let h=_cv.apply(this,arguments);try{const d=ccDraft();if(d.step!==1)return h;
-  const mk='<h3>Doświadczenie</h3>';const i=h.indexOf(mk);if(i>=0)h=h.slice(0,i)+`<h3>${_t('Wygląd trenera')}</h3>`+faceEditor(d.face,d.look,d.age,'#ffb020',d.outfit,'ccLook')+`<h3>${_t('Strój trenera')}</h3>`+outfitPicker(d.outfit,d.face,d.age,'#ffb020','ccOutfit',d.look)+h.slice(i);}catch(e){console.error(e);}return h;};}
+  const mk='<h3>Doświadczenie</h3>';const i=h.indexOf(mk);if(i>=0)h=h.slice(0,i)+(ui.ccFaceOpen?`<h3>${_t('Wygląd trenera')} <button class="link small" onclick="ui.ccFaceOpen=0;render()">${_t('zwiń')}</button></h3>`+faceEditor(d.face,d.look,d.age,'#ffb020',d.outfit,'ccLook')+`<h3>${_t('Strój trenera')}</h3>`+outfitPicker(d.outfit,d.face,d.age,'#ffb020','ccOutfit',d.look):`<div class="row wrap" style="gap:8px;align-items:center;margin:12px 0"><button class="ghost" onclick="ui.ccFaceOpen=1;render()">🎨 ${_t('Dostosuj wygląd i strój trenera')}</button><span class="small mut">${_t('Opcjonalne — możesz też tylko wylosować twarz albo zmienić ją później w zakładce Trener.')}</span></div>`)+h.slice(i);}catch(e){console.error(e);}return h;};}
 // zakładka Trener: zmiana stroju w każdej chwili
 function coachOutfitSet(k){const c=coach();if(!c)return;c.outfit=k;save();render();}
 {const _co=coachView;coachView=function(){const h=_co.apply(this,arguments);try{const c=coach();if(!c)return h;

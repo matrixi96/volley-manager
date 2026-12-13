@@ -9,7 +9,8 @@ function ntVacGen(){const s=S();if(!s)return;const X=NTX();if(X.n===s.n)return;X
   const pool=NT_CODES.filter(c=>c!==me);const k=3+Math.floor(R()*3);for(let i=0;i<k&&pool.length;i++){const c=pool.splice(Math.floor(R()*pool.length),1)[0];X.vac[c]={until:s.rdates?s.rdates[0]:addDays(today(),90)};}
   if(SAVE.ntFired&&SAVE.ntFired!==me&&!X.vac[SAVE.ntFired])X.vac[SAVE.ntFired]={until:s.rdates?s.rdates[0]:addDays(today(),90)};SAVE.ntFired=null;
   // oferta: federacja sama zaprasza trenera z wysoką reputacją
-  const co=coach();if(co&&!me){const best=Object.keys(X.vac).filter(c=>co.rep>=ntReq(c)+5).sort((a,b)=>ntReq(b)-ntReq(a))[0];
+  const co=coach();const fresh=co&&!co.seasons&&daysBetween(co.joined||GAME_START,today())<180;// nowy trener: bez ofert z federacji w pierwszym półroczu
+  if(co&&!me&&!fresh){const best=Object.keys(X.vac).filter(c=>co.rep>=ntReq(c)+5).sort((a,b)=>ntReq(b)-ntReq(a))[0];
     if(best){X.apps[best]={st:'inv',offer:1,d:today()};if(typeof sendMail==='function')sendMail({cat:'liga',from:`Federacja — ${natN(best)}`,t:`Oferta pracy: selekcjoner reprezentacji ${natN(best)}`,s:'Zaproszenie na rozmowę',b:{type:'ntinv',c:best},act:1,lab:'Reprezentacja'});}}}
 function ntVacOpen(c){const v=NTX().vac[c];return !!v&&today()<v.until;}
 function ntApply(c){const X=NTX();if(!ntVacOpen(c)||X.apps[c])return;X.apps[c]={st:'wait',d:addDays(today(),2+Math.floor(R()*3))};ui.ntMsg=`Wysłano zgłoszenie do federacji ${natN(c)}. Odpowiedź przyjdzie pocztą w ciągu kilku dni.`;save();render();}
