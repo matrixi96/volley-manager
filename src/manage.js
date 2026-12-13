@@ -203,7 +203,7 @@ function acceptBuy(pid,tm,fee){const p=PLAYERS[pid].p;
   movePlayer(p,tm);p.wage=wageDemand(p);p.ce=contractEndFor(1+Math.floor(R()*3));
   SAVE.inbox=(SAVE.inbox||[]).filter(o=>o.pid!==pid);
   news(`💰 ${p.first} ${p.last} sprzedany do ${TEAMS[tm].name} za ${fmt(fee)}.`);ui.offers=null;ui.card=null;save();tradeMsg(true,`Sprzedano: ${p.first} ${p.last} za ${fmt(fee)}.`);}
-function rejectInbox(i){SAVE.inbox.splice(i,1);save();render();}
+function rejectInbox(i){if(!(i>=0))return;SAVE.inbox.splice(i,1);save();render();}// -1 (oferta już zniknęła) nie może usuwać ostatniej oferty z listy
 function releaseCost(p){return round5k(p.wage*Math.max(1,p.ce-S().n+(S().phase==='off'?1:0))*0.5);}
 function releasePlayer(pid){const p=PLAYERS[pid].p;
   if(ui.confirm!=='rel'+pid){ui.confirm='rel'+pid;render();return;}ui.confirm=null;

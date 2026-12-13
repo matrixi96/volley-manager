@@ -143,9 +143,9 @@ function fitMailHtml(b){const op=TEAMS[b.op];const tc=t=>t==='zaliczony'?'good':
    <div><b>Porada pionu medycznego</b><p>Wystawienie zawodnika, który nie jest w pełni sił, zwiększa ryzyko pogłębienia urazu. Możesz się z tym nie zgodzić — decyzja o składzie należy do Ciebie.</p></div></div></div>`;}
 function mailBodyHtml(m){const b=m.b||{};
   if(b.type==='medw')return medWeeklyHtml(b);
-  if(b.type==='ag'){const q=SAVE.ag&&SAVE.ag.q.find(x=>x.id===b.id);const P=q&&PLAYERS[q.pid];if(!q||!P)return '<p>Sprawa została już rozstrzygnięta. Historia: Rozmowy → Agenci.</p>';return `<p>${esc(AGQ[q.k].x(P.p,q))}</p><p><button class="btn" onclick="ui.ixTab='agenci';go('rozmowy')">Przejdź do rozmowy</button></p>`;}
-  if(b.type==='bm'){const q=SAVE.bm&&SAVE.bm.q.find(x=>x.id===b.id);if(!q)return '<p>Sprawa została już rozstrzygnięta. Historia: Rozmowy → Zarząd.</p>';return `<p>${esc(BMQ[q.k].x(q))}</p><p><button class="btn" onclick="ui.ixTab='zarzad';go('rozmowy')">Przejdź do rozmowy</button></p>`;}
-  if(b.type==='ix'){const q=SAVE.ix&&SAVE.ix.q.find(x=>x.id===b.id);if(!q)return '<p>Sprawa została już rozstrzygnięta. Historia rozmów i obietnice: zakładka Rozmowy.</p>';const P=PLAYERS[q.pid];return `<p>${P?esc(IX_T[q.k].x(P.p,q)):''}</p><p><button class="btn" onclick="ui.ixTab=null;go('rozmowy')">Przejdź do rozmowy</button></p>`;}
+  if(b.type==='ag'){const q=SAVE.ag&&SAVE.ag.q.find(x=>x.id===b.id);const P=q&&PLAYERS[q.pid];if(!q||!P){m.act=0;return '<p>Sprawa została już rozstrzygnięta. Historia: Rozmowy → Agenci.</p>';}return `<p>${esc(AGQ[q.k].x(P.p,q))}</p><p><button class="btn" onclick="ui.ixTab='agenci';go('rozmowy')">Przejdź do rozmowy</button></p>`;}
+  if(b.type==='bm'){const q=SAVE.bm&&SAVE.bm.q.find(x=>x.id===b.id);if(!q){m.act=0;return '<p>Sprawa została już rozstrzygnięta. Historia: Rozmowy → Zarząd.</p>';}return `<p>${esc(BMQ[q.k].x(q))}</p><p><button class="btn" onclick="ui.ixTab='zarzad';go('rozmowy')">Przejdź do rozmowy</button></p>`;}
+  if(b.type==='ix'){const q=SAVE.ix&&SAVE.ix.q.find(x=>x.id===b.id);if(!q){m.act=0;return '<p>Sprawa została już rozstrzygnięta. Historia rozmów i obietnice: zakładka Rozmowy.</p>';}const P=PLAYERS[q.pid];return `<p>${P?esc(IX_T[q.k].x(P.p,q)):''}</p><p><button class="btn" onclick="ui.ixTab=null;go('rozmowy')">Przejdź do rozmowy</button></p>`;}
   if(b.type==='match')return matchMailHtml(b);
   if(b.type==='train')return trainMailHtml(b);
   if(typeof scoutMailHtml==='function'&&/^(scout|opp|market|recs)$/.test(b.type))return scoutMailHtml(m);
@@ -232,7 +232,8 @@ function talkDo(pid,k,t){const P=PLAYERS[pid];if(!P)return;const p=P.p;if(talkLe
 function talkOpen(pid){ui.talk=pid;ui.talkK=ui.talkK||'praise';ui.talkT=ui.talkT==null?1:ui.talkT;ui.talkRes=null;ui.pop=null;render();}
 function talkFx(r){const md=Math.round(r.m1-r.m0),fd=Math.round((r.f1-r.f0)*10)/10;
   return `<div class="tkfx"><span class="tkp ${md>0?'g':md<0?'r':'y'}">Morale: ${morLabel(r.m0)} → ${morLabel(r.m1)} (${md>0?'+':''}${md})</span><span class="tkp ${fd>0?'g':fd<0?'r':'y'}">Forma ${fd>0?'+':''}${String(fd).replace('.',',')}</span>${r.fx.map(x=>`<span class="tkp ${/słabsze|psuje/.test(x)?'r':'g'}">${x}</span>`).join('')}</div>`;}
-function talkModal(){const P=PLAYERS[ui.talk];if(!P){ui.talk=null;return '';}const p=P.p;ensTraits(p);const r=wkRating(p);const left=talkLeft(p);const res=ui.talkRes;
+function talkModal(){if(typeof ui.talk!=='string')return '';// ui.talk=true to przemowa w meczu, nie rozmowa z zawodnikiem
+  const P=PLAYERS[ui.talk];if(!P){ui.talk=null;return '';}const p=P.p;ensTraits(p);const r=wkRating(p);const left=talkLeft(p);const res=ui.talkRes;
   const head=`<div class="row" style="gap:12px"><span>${pFace(p,60)}</span><div><h2 style="margin:0">${esc(p.first)} ${esc(p.last)}</h2><div class="small mut">${pTag(p.pos)} ${p.age} l. · charakter: ${p.tr.map(k=>TRAITS[k][0].toLowerCase()).join(', ')}</div></div><span class="sp"></span><button class="ghost" onclick="ui.talk=null;ui.talkRes=null;render()">✕</button></div>
    <div class="tkkv"><div><span>Trening (7 dni)</span><b class="${r==null?'mut':scCls(r)}">${r==null?'–':fx1(r)}</b></div><div><span>Morale</span><b>${morLabel(p.mor==null?60:p.mor)}</b></div><div><span>Forma</span><b>${Math.round(fmOf(p))}</b></div></div>`;
   let body;

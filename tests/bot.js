@@ -1,0 +1,76 @@
+// Wirtualny gracz + strażnik reguł. Gra jak człowiek: dzień po dniu („Następny dzień”), odpowiada na wiadomości
+// przyciskami z poczty, rozgrywa mecze, a codziennie sprawdza reguły, których gra nigdy nie może złamać.
+// Uruchom: node tests/bot.js <scenariusz> [sezony] [ziarno]   scenariusze: slaby, mocny, obcy, wlasny
+// Wynik: raport w konsoli + tests/out/bot_<scenariusz>_<ziarno>.json
+const path=require('path'),fs=require('fs');
+let chromium;try{({chromium}=require('playwright'));}catch(e){({chromium}=require('/opt/npm-tools/node_modules/playwright'));}
+const SC=process.argv[2]||'slaby',N=+process.argv[3]||1,SEED=+process.argv[4]||11;
+const FILE='file://'+path.resolve(__dirname,'..','index.html');
+(async()=>{
+  const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome'});const pg=await b.newPage({viewport:{width:1440,height:900}});
+  const jsErr=[];pg.on('pageerror',e=>jsErr.push(e.message+' @'+String(e.stack||'').split('\n')[1]));
+  await pg.goto(FILE);await pg.waitForFunction(()=>window.vmReady,null,{timeout:15000});
+  const setup=await pg.evaluate(([sc,seed])=>{let a=seed;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+    window.BLK_OFF=false;ui.start=false;
+    const coach={first:'Bot',last:'Testowy',exp:'zaw',rep:sc==='mocny'?95:40,attrs:{tak:12,tre:12,mlo:12,neg:12,mot:12,opa:12,det:12,aut:12},face:'c1',hist:[],trophies:[],seasons:0,dob:'1985-03-03'};
+    const weakest=l=>lgTeams(l).filter(t=>!isYT(t.idx)).sort((x,y)=>teamStrength(x)-teamStrength(y))[0].idx;
+    const strongest=l=>lgTeams(l).filter(t=>!isYT(t.idx)).sort((x,y)=>teamStrength(y)-teamStrength(x))[0].idx;
+    if(sc==='wlasny'){ui.cc={step:3};ui.pendingCoach=Object.assign({},coach);ui.ccC='PL';ui.oc=null;const o=ocDraft();o.name='Bot Volley';o.short='BOT';foundClub();}
+    else{ui.cc={};SAVE={};const ti=sc==='mocny'?strongest(0):sc==='obcy'?weakest(COUNTRIES.DE.lgs[COUNTRIES.DE.lgs.length-1]):weakest(2);pickTeam(ti);SAVE.coach=Object.assign(coach,{joined:today()});}
+    SAVE.tips='off';if(typeof uiPrefSet==='function')uiPrefSet('guideOff','1');if(typeof dpSetMode==='function')try{dpSetMode('off');}catch(e){}
+    const box=document.createElement('div');box.id='botbox';box.style.display='none';document.body.appendChild(box);
+    // ---------- strażnik reguł ----------
+    window.__inv=function(full){const v=[];const s=S();const t=today();const add=(k,x)=>v.push([k,x]);
+      try{if(s.phase==='spar'&&s.rounds&&s.rounds[0]){const f=s.rounds[0].find(f=>f[0]===SAVE.team||f[1]===SAVE.team);if(f&&fixtureWhen(s,0,f).d<t)add('liga-nie-ruszyla','faza sparingów po terminie 1. kolejki');}}catch(e){add('inv-wyjatek',e.message);}
+      try{const e=nextEvent();if(e&&e.d<t)add('mecz-w-przeszlosci',`najbliższe wydarzenie ${e.d} < dziś ${t} (faza ${s.phase})`);}catch(e){add('inv-wyjatek',e.message);}
+      const f=SAVE.fin||{};if(!isFinite(f.bal))add('kasa-nan','saldo klubu nie jest liczbą');
+      try{const B=BUD();for(const k in B)if(typeof B[k]==='number'&&!isFinite(B[k]))add('budzet-nan','budżet '+k);}catch(e){}
+      if(SAVE.staff&&!SAVE.staff.sk&&(SAVE.scouts||[]).length)add('skaut-wakat','etat skauta pusty mimo dodatkowych skautów');
+      try{for(const c of (SPN().act||[]))if((c.cat==='tit'||c.cat==='main')&&c.months<12&&c.start>=window.__t0)add('sponsor-krotki',`${c.n} (${c.cat}) ${c.months} mies.`);}catch(e){}
+      const me=myTeam();for(const p of me.players)if(!isFinite(rating(p)))add('ocena-nan',p.last);
+      const ids=new Set(me.players.map(p=>p.id));for(const k in (SAVE.lineup||{})){const id=SAVE.lineup[k];if(id&&typeof id==='string'&&!ids.has(id))add('sklad-obcy',`pozycja ${k}: zawodnik spoza kadry`);}
+      if(s.phase==='liga'&&me.players.filter(p=>!p.jr&&!p.inj).length<7)add('za-malo-zdrowych','mniej niż 7 zdrowych zawodników w lidze');
+      for(const m of mailBox())if(m.act&&!m.ar&&m.d&&daysBetween(m.d,t)>=1&&daysBetween(m.d,t)<=14){let h='';try{h=mailBodyHtml(m);}catch(e){add('poczta-wyjatek',`${m.t}: ${e.message}`);continue;}
+        if(m.act&&!/<button/.test(h))add('dzialanie-bez-przycisku',`„${m.t}” (${m.cat}/${(m.b||{}).type||'-'})`);}
+      if(full){const keep=ui.tab;for(const [k] of NAV){try{ui.tab=k;const h=document.getElementById('app');render();const tx=h?h.innerText:'';
+          const bad=tx.match(/\bundefined\b|\bNaN\b|\[object Object\]/);if(bad){const i=tx.indexOf(bad[0]);add('tekst-'+bad[0],`zakładka ${k}: „…${tx.slice(Math.max(0,i-50),i+20).replace(/\s+/g,' ')}…”`);}}catch(e){add('zakladka-wyjatek',`${k}: ${e.message}`);}}ui.tab=keep;}
+      return v;};
+    // ---------- decyzje w poczcie: jak człowiek — klika przycisk w wiadomości; gdy ten tylko przenosi do zakładki, szuka tam przycisku dla tej sprawy ----------
+    window.__decide=function(m,att){const box=document.getElementById('botbox');let h='';try{h=mailBodyHtml(m);}catch(e){return 'wyjatek: '+e.message;}box.innerHTML=h;
+      const bs=[...box.querySelectorAll('button[onclick]')].filter(x=>!x.disabled);if(!bs.length)return 'brak przycisków';
+      const act=bs.filter(x=>{const o=x.getAttribute('onclick');return !/^\s*(ui\.[a-zA-Z]+=[^;]+;)*\s*go\(/.test(o)&&!/openCard\(|openPop\(/.test(o);});
+      if(act.length){const pick=act[(att+((window.__R=window.__R||{})[m.id]??=Math.floor(Math.random()*act.length)))%act.length];try{pick.click();}catch(e){return 'wyjatek: '+e.message;}return 'klik: '+pick.textContent.trim().slice(0,40);}
+      // tylko nawigacja: przejdź i poszukaj przycisku z identyfikatorem sprawy
+      try{bs[0].click();}catch(e){}const id=(m.b||{}).id;const app=document.getElementById('app');
+      const cand=id?[...app.querySelectorAll('button[onclick]')].filter(x=>x.getAttribute('onclick').includes(id)):[];
+      if(cand.length){const pick=cand[(att+Math.floor(Math.random()*cand.length))%cand.length];try{pick.click();}catch(e){return 'wyjatek: '+e.message;}return 'zakładka: '+pick.textContent.trim().slice(0,40);}
+      return 'nawigacja bez decyzji';};
+    window.__t0=today();return {team:myTeam().name,lg:LG_N[myLg()],data:today()};},[SC,SEED]);
+  console.log(`Scenariusz ${SC}: ${setup.team} (${setup.lg}), start ${setup.data}`);
+  const V={},log=[];const t0=Date.now();
+  const rec=(k,x,d)=>{const o=V[k]||(V[k]={n:0,first:d,ex:[]});o.n++;if(o.ex.length<4&&!o.ex.includes(x))o.ex.push(x);};
+  let seasons=0,lastD='',same=0,days=0,matches=0,decisions=0,stuck=0;
+  while(seasons<N&&days<1400){
+    const st=await pg.evaluate(()=>{const s=S();return {d:today(),ph:s.phase,n:s.n,fired:!!SAVE.fired};});
+    const full=days%14===0;
+    const inv=await pg.evaluate(f=>window.__inv(f),full);for(const [k,x] of inv)rec(k,x,st.d);
+    if(st.fired){rec('zwolniony','trener zwolniony (nie błąd)',st.d);await pg.evaluate(()=>{SAVE.fired=null;SAVE.offers=null;if(SAVE.board)SAVE.board.conf=50;render();});}
+    // decyzje blokujące
+    for(let att=0;att<8;att++){const L=await pg.evaluate(()=>blkPending().map(m=>({id:m.id,t:m.t,cat:m.cat,ty:(m.b||{}).type})));if(!L.length)break;
+      const m=L[0];const r=await pg.evaluate(([id,att])=>{const m=mailBox().find(x=>x.id===id);const r=window.__decide(m,att);render();return r;},[m.id,att]);decisions++;
+      if(att===7){const still=await pg.evaluate(id=>blkPending().some(x=>x.id===id),m.id);if(still){rec('decyzja-utknela',`„${m.t}” (${m.cat}/${m.ty||'-'}): ${r}`,st.d);stuck++;await pg.evaluate(id=>{mailDone(id);},m.id);}}}
+    // mecz dziś → rozegraj; inaczej następny dzień
+    const r=await pg.evaluate(()=>{try{const e=nextEvent();if(e&&e.d<=today()&&myNext()){simNext();const m=ui.match;ui.match=null;ui.view=null;ui.pm=null;render();return 'mecz';}
+      const s=S();if(s.phase==='end'&&!myNext()&&(!e||e.d<=today())){nextSeason();render();return 'sezon';}
+      if(blkPending().length)return 'blokada';nextDay();return 'dzien';}catch(e){return 'wyjatek: '+e.message;}});
+    if(r==='mecz')matches++;if(r==='sezon'){seasons++;console.log(`  sezon ${seasons} zakończony (${((Date.now()-t0)/1000).toFixed(0)} s, dni ${days}, mecze ${matches})`);}
+    if(r.startsWith('wyjatek'))rec('wyjatek-petli',r,st.d);
+    const d2=await pg.evaluate(()=>today());if(d2===st.d&&r!=='mecz'&&r!=='sezon'){same++;if(same>=5){rec('gra-stoi',`data ${d2} nie zmienia się (${r}, faza ${st.ph})`,st.d);await pg.evaluate(()=>{const s=S();if(s.phase==='spar')skipSpar();else advanceTo(addDays(today(),1));});same=0;}}else same=0;
+    days++;}
+  const out={scenariusz:SC,ziarno:SEED,sezony:seasons,dni:days,mecze:matches,decyzje:decisions,sek:Math.round((Date.now()-t0)/1000),naruszenia:V,js:[...new Set(jsErr)].slice(0,15)};
+  fs.mkdirSync(path.join(__dirname,'out'),{recursive:true});fs.writeFileSync(path.join(__dirname,'out',`bot_${SC}_${SEED}.json`),JSON.stringify(out,null,1));
+  console.log(`Dni ${days}, mecze ${matches}, decyzje ${decisions}, czas ${out.sek} s`);
+  const ks=Object.keys(V).filter(k=>k!=='zwolniony');console.log(ks.length?'NARUSZENIA:':'Brak naruszeń reguł');for(const k of ks)console.log(` - ${k} ×${V[k].n} (od ${V[k].first}): ${V[k].ex.join(' | ')}`);
+  if(V.zwolniony)console.log(` (trener zwolniony ${V.zwolniony.n}×)`);
+  if(out.js.length){console.log('BŁĘDY JS:');for(const e of out.js)console.log(' - '+e);}
+  await b.close();process.exit(ks.length||out.js.length?1:0);})();

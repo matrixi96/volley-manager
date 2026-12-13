@@ -238,6 +238,7 @@ function fmLiveView(subPanel){const m=ui.match;
       ${ui.mview==='klasyczny'?courtHtml(m):`<div class="hallbar small mut">🏟️ ${tName(m.homeIdx!=null?m.homeIdx:m.sides[0].team.idx)} · <b style="color:var(--txt)">${(m.att||0).toLocaleString('pl-PL')}</b> / ${(m.cap||0).toLocaleString('pl-PL')} widzów · <span class="mcom ${m.comm&&m.comm.w!=null?(m.comm.w===0?'me':'op'):''}">${m.comm?esc(m.comm.t):''}</span><span id="mph" class="mph">${ui.to?'Czas':m.over?'Koniec meczu':'Przed zagrywką'}</span></div>${toBanner(m)}<canvas id="mcv" class="mcv"></canvas>${v3dOn()?'<div id="m3d" class="m3d"><span class="m3dload">Wczytywanie widoku 3D…</span></div>':''}`}
       ${m.over?'':`<div class="fmctl">${ui.to?`<button class="btn fmbig go" onclick="endTimeout()">↩ Wracamy na boisko</button>`:`<button class="btn ppbtn fmbig ${m.paused?'go':''}" onclick="togglePause()">${m.paused?'▶ Graj':'⏸ Pauza'}</button>`}<button class="ghost sm tobtn ${ui.toReq?'on':''}" ${m.sides[0].to<=0||ui.to?'disabled':''} onclick="myTimeout()">${ui.toReq?'⏱ Czas po akcji…':`⏱ Czas (${m.sides[0].to})`}</button><span class="small mut">Spacja = pauza</span></div>${shoutBar(m)}`}</div>${fmTeamStats(m,1)}</div>
     <div class="fmws one">${fmMomentum(m)}</div>
+    ${fmMaps(m)}
    </div>
    <div class="fmr">${fmFormation(m,1)}${fmPlayerStats(m,0)}${fmPlayerStats(m,1)}</div>
   </div>
@@ -355,11 +356,14 @@ function anaBars(m,i,D){const kc=kitColors(m)[i];if(!D.n)return '<div class="sma
     const tot=Math.max(1,v.cross+v.line+v.tip);
     return `<div class="anarow"><span class="mut">${l} <small>(${v.n})</small></span><span class="anab"><i style="width:${v.cross/tot*100}%;background:${kc}" title="skos"></i><i style="width:${v.line/tot*100}%;background:${kc};opacity:.45" title="prosta"></i><i style="width:${v.tip/tot*100}%;background:#8b99b6" title="kiwka"></i></span><span class="small"><b>${v.cross}%</b> skos · <b>${v.line}%</b> prosta${v.tip?` · ${v.tip}% kiwka`:''}</span></div>`;};
   return i===1?row('R2','Lewa strona siatki — ich ATA')+row('L4','Prawa strona siatki — ich PRZ')+row('M','Środek / pipe'):row('L4','Lewe skrzydło — nasz PRZ')+row('R2','Prawe skrzydło — nasz ATA')+row('M','Środek / pipe');}
+// mapy analityka na całą szerokość środkowej kolumny (pod dynamiką meczu): ataki rywala, nasze rozegranie, rozegranie rywala
+function fmMaps(m){const sk=anaSkill();
+  return `<div class="card fmw fmmaps"><div class="fmh"><b>Analityk — mapy</b><span class="small mut">kierunki ataków rywala i rozegranie</span></div><div class="fmmg">${oppDirMap(m)}${setDistMap(m,0)}${sk>=9?setDistMap(m,1):'<div class="dmap small mut" style="align-self:center">Rozegranie rywala pokaże dobry analityk (od 9/20). Zatrudnisz go w zakładce Sztab.</div>'}</div></div>`;}
 function fmAnalyst(m){const sk=anaSkill();const D1=anaData(m,1),D0=anaData(m,0);const adv=anaAdvice(m);
   const lvl=!sk?'brak analityka':sk<9?`słaby · ${sk}/20`:sk<15?`dobry · ${sk}/20`:`świetny · ${sk}/20`;
   return `<div class="card fmw"><div class="fmh"><b>Analityk</b><span class="small mut">${sk?esc(anaName())+' · ':''}${lvl}</span></div>
-   <div class="small"><b>${esc(m.sides[1].team.short)}</b> <span class="mut">rywal</span></div>${anaBars(m,1,D1)}${oppDirMap(m)}
-   <div class="small" style="margin-top:6px"><b>${esc(m.sides[0].team.short)}</b> <span class="mut">Twoja drużyna</span></div>${anaBars(m,0,D0)}${setDistMap(m,0)}${sk>=9?setDistMap(m,1):''}
+   <div class="small"><b>${esc(m.sides[1].team.short)}</b> <span class="mut">rywal</span></div>${anaBars(m,1,D1)}
+   <div class="small" style="margin-top:6px"><b>${esc(m.sides[0].team.short)}</b> <span class="mut">Twoja drużyna</span></div>${anaBars(m,0,D0)}<div class="small mut" style="margin-top:6px">Mapy ataków i rozegrania: pod dynamiką meczu.</div>
    ${adv?`<div class="small anaadv">💡 ${adv.t}</div>`:!sk?'<div class="small mut">Bez analityka widać tylko ogólne tendencje. Zatrudnij go w zakładce Sztab.</div>':sk<9?'<div class="small mut">Słaby analityk: dane całych drużyn, zaokrąglone, z opóźnieniem.</div>':''}
    ${sk>=9?`<button class="link small" onclick="ui.fmPanel=ui.fmPanel==='ana'?null:'ana';render()">${ui.fmPanel==='ana'?'Zwiń':'Szczegóły zawodników'}</button>`:''}</div>`;}
 function anaTable(m,i){const D=anaData(m,i);if(!D.pl.length)return '<div class="small mut">Brak danych.</div>';

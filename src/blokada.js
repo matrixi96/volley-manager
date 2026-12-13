@@ -51,3 +51,6 @@ function autoLiga(){const s=typeof S==='function'?S():null;if(!s||s.phase!=='spa
   s.phase='liga';news(`🏐 Koniec przygotowań — rusza liga${d1?`, 1. kolejka ${fmtShort(d1)}`:''}.`);save();return true;}
 {const _ne=nextEvent;nextEvent=function(){try{autoLiga();}catch(e){console.error(e);}return _ne.apply(this,arguments);};}
 {const _mn=myNext;myNext=function(){try{autoLiga();}catch(e){console.error(e);}return _mn.apply(this,arguments);};}
+// ---- play-off bez Twojej drużyny: „Następny dzień”/„Dalej” rozgrywa dzień play-off innych drużyn zamiast stać w miejscu ----
+{const _nd=nextDay;nextDay=function(){try{const s=S();if(s&&s.phase==='po'&&!SAVE.fired&&!liveMatch()&&!myNext()){const e=nextEvent();if(e&&e.d<=today()){simPoDay();return;}}}catch(er){console.error(er);}return _nd.apply(this,arguments);};}
+{const _na=nextAction;nextAction=function(){try{const s=S();if(s&&s.phase==='po'&&!SAVE.fired&&!liveMatch()&&!myNext()){const e=nextEvent();if(e&&e.d<=today()){simPoDay();return;}}}catch(er){console.error(er);}return _na.apply(this,arguments);};}
