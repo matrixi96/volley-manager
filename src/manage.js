@@ -42,7 +42,7 @@ function genPlayer(pos,q,age,nat){const id='n'+(W().nextId++);
   const p={id,first:fn,last:ln,nat,pos,num:0,age};
   const hh=HEIGHT[pos];p.h=Math.round(hh[0]+R()*(hh[1]-hh[0]));
   for(const [k] of ATTRS.concat(PHYS))p[k]=Math.round(clamp(q+TEMPL[pos][k]+nz()*2.2,1,20));
-  for(const [k] of MENTAL)p[k]=Math.round(clamp(q-1+nz()*4,1,20));
+  for(const [k] of MENTAL)if(k!=='prw')p[k]=Math.round(clamp(q-1+nz()*4,1,20));
   p.tc=0;setDob(p);ensTraits(p);return p;}
 function assignNum(p,tm){const used=new Set(W().players.filter(x=>x.tm===tm&&x!==p).map(x=>x.num));if(p.num&&!used.has(p.num))return;for(let n=1;n<=40;n++)if(!used.has(n)){p.num=n;return;}}
 // stare zapisy (jedna liga, 12 klubów): dogeneruj kluby 1. i 2. Ligi — kadry, renomę, budżety i juniorów

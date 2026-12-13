@@ -11,7 +11,7 @@ function isCap(p){const c=myCaptain();return c&&c.id===p.id;}
 function natTag(p){return `<span class="natf" title="${natN(pNat(p))}">${natFl(pNat(p))}</span>`+(p.loan&&typeof loanBadge==='function'?loanBadge(p):'');}
 function capBadge(p){return natTag(p)+(isCap(p)?'<span class="capb" title="Kapitan drużyny">C</span>':'');}
 function capInfo(c){if(!c)return '';const b=capBonus(c);const v=b>=0.05?['świetny','var(--good)']:b>=0.02?['dobry','#a3e635']:b>-0.01?['przeciętny','var(--acc)']:['słaby','var(--bad)'];
-  return `<span style="color:${v[1]}"><b>${v[0]}</b></span> kapitan`;}
+  return `<span style="color:${v[1]}"><b>${v[0]}</b></span> kapitan <span class="small mut">(przywództwo ${c.prw||'—'})</span>`;}
 function morEmo(m){m=m==null?60:m;return m>=62?'😀':m>=45?'😐':'😟';}
 
 // ---- szybki podgląd zawodnika (po kliknięciu) ----

@@ -13,7 +13,7 @@ const POS_SHORT={R:'ROZ',A:'ATA',P:'PRZ',S:'ŚRO',L:'LIB'};
 function pTag(p){return `<span class="pt pt-${p}">${POS_SHORT[p]||''}</span>`;}
 const ATTRS=[['zag','Zagrywka','Zag','Siła i precyzja zagrywki.'],['prz','Przyjęcie','Prz','Przyjęcie zagrywki.'],['ata','Atak','Ata','Skuteczność ataku.'],['blo','Blok','Blo','Czytanie gry i ustawienie w bloku.'],['obr','Obrona','Obr','Obrona w polu.'],['roz','Rozegranie','Roz','Wystawianie piłek atakującym.'],['tod','Technika odbicia dołem','OdD','Jakość przyjęcia i obrony (dokładność).'],['tpa','Technika odbicia palcami','OdP','Jakość wystawy, zwłaszcza gdy rozgrywa nie-rozgrywający.'],['czy','Czytanie gry','Czy','Ustawienie w bloku, trafianie w kierunek ataku, obrona i asekuracja za blokiem.'],['kiw','Kiwka','Kiw','Lekki atak i przebicie: przy złej wystawie i piłkach sytuacyjnych.']];
 const PHYS=[['sil','Siła','Sił','Moc ataku i zagrywki.'],['szy','Szybkość','Szy','Dobieg do piłki w obronie, szybkie ataki środkiem, przesunięcie w bloku.'],['sko','Skoczność','Sko','Wysokość ataku i bloku.'],['zwi','Zwinność','Zwi','Obrona trudnych piłek, reakcja.'],['kon','Kondycja','Kon','Wolniejsze męczenie się.']];
-const MENTAL=[['kcj','Koncentracja','Kcj','Mniej prostych błędów; część jakości zagrywki i rozegrania (równiejsza wystawa). Lepiej wykonuje polecenia kierunku ataku.'],['opa','Opanowanie','Opa','Gra w końcówkach i odporność na stres: słabiej się załamuje po błędzie w przyjęciu lub zagrywce. Z Czytaniem gry decyduje, czy po błędzie zagra bezpiecznie.'],['zaa','Zaangażowanie','Zaa','Wolniej się męczy, więcej walki w obronie.'],['wal','Waleczność','Wal','Gra lepiej, gdy drużyna przegrywa; ratuje piłki „nie do obrony”, szybciej odzyskuje pewność siebie.'],['kom','Komunikacja','Kom','Wołanie piłki i porozumienie na boisku: mniej nieporozumień przy niedokładnym przyjęciu.']];
+const MENTAL=[['kcj','Koncentracja','Kcj','Mniej prostych błędów; część jakości zagrywki i rozegrania (równiejsza wystawa). Lepiej wykonuje polecenia kierunku ataku.'],['opa','Opanowanie','Opa','Gra w końcówkach i odporność na stres: słabiej się załamuje po błędzie w przyjęciu lub zagrywce. Z Czytaniem gry decyduje, czy po błędzie zagra bezpiecznie.'],['zaa','Zaangażowanie','Zaa','Wolniej się męczy, więcej walki w obronie.'],['wal','Waleczność','Wal','Gra lepiej, gdy drużyna przegrywa; ratuje piłki „nie do obrony”, szybciej odzyskuje pewność siebie.'],['kom','Komunikacja','Kom','Wołanie piłki i porozumienie na boisku: mniej nieporozumień przy niedokładnym przyjęciu.'],['prw','Przywództwo','Prw','Jak dobrze nadaje się na kapitana: kapitan z wysokim przywództwem mocniej podnosi zespół w trudnych chwilach, łagodzi spory w szatni i lepiej przekazuje polecenia trenera. Rośnie z wiekiem i doświadczeniem.']];
 const ALL_ATTRS=ATTRS.concat(PHYS,MENTAL);
 // ---- charakter zawodnika ----
 const TRAITS={amb:['Ambitny','#f59e0b','Szybciej się rozwija i lepiej gra w końcówkach. Źle znosi długie siedzenie na ławce.','Ambit.'],
@@ -50,7 +50,7 @@ const WEIGHTS={
 for(const k in WEIGHTS)Object.assign(WEIGHTS[k],{kcj:1.1,opa:0.9,zaa:0.7,wal:0.7,kom:0.4});// mentalność waży w meczu podobnie jak fizyczność
 const POS_OFF={};
 function posOff(pos){if(POS_OFF[pos]==null){const w=WEIGHTS[pos];let s=0,t=0;for(const k in w){s+=(TEMPL[pos][k]||0)*w[k];t+=w[k];}POS_OFF[pos]=s/t;}return POS_OFF[pos];}
-function rating(p,pos){pos=pos||p.pos;if(p.czy==null||p.kiw==null||p.kom==null)ensAttrs(p);const w=WEIGHTS[pos];let s=0,t=0;for(const k in w){s+=p[k]*w[k];t+=w[k];}let r=s/t-posOff(pos)+2.5;if(pos!=='L')r+=(p.h-HEIGHT[pos][0]-6)*0.05;return Math.round(clamp(r*5,1,100));}
+function rating(p,pos){pos=pos||p.pos;if(p.czy==null||p.kiw==null||p.kom==null||p.prw==null)ensAttrs(p);const w=WEIGHTS[pos];let s=0,t=0;for(const k in w){s+=p[k]*w[k];t+=w[k];}let r=s/t-posOff(pos)+2.5;if(pos!=='L')r+=(p.h-HEIGHT[pos][0]-6)*0.05;return Math.round(clamp(r*5,1,100));}
 
 const TEAM_DEFS=[
   {name:'Błękitni Łódź',short:'BŁŁ',q:13.1,color:'#3b82f6'},
@@ -107,7 +107,7 @@ function genTeam(def,idx){
     const p={id:'t'+idx+'p'+i,first,last,nat,pos,num,age:19+Math.floor(rnd()*15)};
     const hh=HEIGHT[pos];p.h=Math.round(hh[0]+rnd()*(hh[1]-hh[0]));
     for(const [k] of ATTRS.concat(PHYS))p[k]=Math.round(clamp(def.q+TEMPL[pos][k]+tier+g()*1.8,1,20));
-    for(const [k] of MENTAL)p[k]=Math.round(clamp(def.q-1+tier*0.3+g()*4,1,20));
+    for(const [k] of MENTAL)if(k!=='prw')p[k]=Math.round(clamp(def.q-1+tier*0.3+g()*4,1,20));
     return p;
   });
   return Object.assign({},def,{idx,players});
@@ -129,8 +129,8 @@ function togetherOf(p,ti){return p.tcTm==null?(p.tc!=null?0:15):(p.tcTm===ti?(p.
 function chemOf(ps,ti,cap){ps=ps.filter(Boolean);
   if(typeof teamPairChem==='function'&&ps.length>=2){const v=teamPairChem(ps);return clamp(v+(cap?capBonus(cap)*0.6:0),0.3,1);}const v=ps.map(p=>Math.min(1,togetherOf(p,ti)/30));if(!v.length)return 0.6;let c=0.3+0.7*v.reduce((a,b)=>a+b,0)/v.length;
   for(const p of ps){if(hasT(p,'ind'))c-=0.03;if(hasT(p,'lid'))c+=0.015;}if(cap)c+=capBonus(cap)*0.6;return clamp(c,0.3,1);}
-function capBonus(c){if(!c)return 0;return clamp(((c.kom||10)-10)*0.004+((c.opa||10)-10)*0.002+(hasT(c,'lid')?0.04:0)-(hasT(c,'ner')||hasT(c,'ind')||hasT(c,'kap')?0.03:0),-0.05,0.08);}
-function autoCaptain(ps){let b=null,bs=-1e9;for(const p of ps.filter(Boolean)){const s=(hasT(p,'lid')?8:0)+(p.kom||10)+(p.opa||10)*0.6+Math.min(p.age,32)*0.25-(hasT(p,'ner')||hasT(p,'kap')||hasT(p,'ind')?5:0);if(s>bs){bs=s;b=p;}}return b;}
+function capBonus(c){if(!c)return 0;if(c.prw==null)ensAttrs(c);return clamp(((c.prw||10)-10)*0.006+((c.kom||10)-10)*0.0015+((c.opa||10)-10)*0.001+(hasT(c,'lid')?0.02:0)-(hasT(c,'ner')||hasT(c,'ind')||hasT(c,'kap')?0.03:0),-0.06,0.08);}
+function autoCaptain(ps){let b=null,bs=-1e9;for(const p of ps.filter(Boolean)){if(p.prw==null)ensAttrs(p);const s=(p.prw||10)*1.6+(hasT(p,'lid')?3:0)+(p.kom||10)*0.4+(p.opa||10)*0.3-(hasT(p,'ner')||hasT(p,'kap')||hasT(p,'ind')?5:0);if(s>bs){bs=s;b=p;}}return b;}
 function pdFrom(q){return q>=3?R()*0.8:q===2?0.9+R()*1.8:2.5+R()*3.3;}
 // znajomość taktyki: klucze ustawień i wartości domyślne
 const TFK=['serve','dist','atk','adir','blkL','blkR','blkM','blk3','dsys','tip','free'];const TFD={serve:1,dist:0,atk:0,adir:0,blkL:1,blkR:1,blkM:1,blk3:0,dsys:0,tip:0,free:0};
@@ -204,10 +204,12 @@ function prepInit(m){if(m._prep)return;m._prep=1;const st=i=>{const sd=m.sides[i
   const u=r[0]<r[1]?0:1,f=1-u,gap=Math.abs(r[0]-r[1]);const e=m.sides[u].prep-m.sides[f].prep;
   m.sides[u].prepX=e>0?e*PREP_AMP*Math.min(1.5,gap/6):0;m.sides[f].prepX=0;m.prepGap=gap;}
 function bn(s){if(s.day==null)s.day=nz()*DAYV;return s.mom*0.01*(s.momMul||1)+s.form+s.day+(PREPV?(s.prep||0)+(s.prepX||0):0);}
-function ensAttrs(p){if(!p||p.czy!=null&&p.kiw!=null&&p.kom!=null)return p;const t=TEMPL[p.pos]||TEMPL.P;
+function ensAttrs(p){if(!p||p.czy!=null&&p.kiw!=null&&p.kom!=null&&p.prw!=null)return p;const t=TEMPL[p.pos]||TEMPL.P;
   const h=(()=>{let x=0;for(const c of String(p.id))x=(x*31+c.charCodeAt(0))>>>0;return x;})();const j=k=>((h>>>k)%7-3)*0.5;
   if(p.czy==null)p.czy=Math.round(clamp(((p.blo||10)-(t.blo||0)+(p.obr||10)-(t.obr||0))/2+t.czy+((p.age||25)-25)*0.18+j(3),1,20));
   if(p.kom==null)p.kom=Math.round(clamp(((p.kcj||10)+(p.opa||10))/2+((p.age||25)-25)*0.12+(p.pos==='R'||p.pos==='L'?1:0)+j(5),1,20));
+  // przywództwo: z opanowania i komunikacji, rośnie z wiekiem; urodzeni liderzy wyżej, nerwowi i indywidualiści niżej
+  if(p.prw==null){const tr=p.tr||[];p.prw=Math.round(clamp(((p.opa||10)+(p.kom||10))/2-2.5+((p.age||25)-24)*0.38+(tr.includes('lid')?4:0)-(tr.includes('ner')||tr.includes('ind')?2.5:0)+j(7),1,20));}
   if(p.kiw==null)p.kiw=Math.round(clamp(((p.tpa||10)-(t.tpa||0)+(p.ata||10)-(t.ata||0))/2+t.kiw+j(7),1,20));return p;}
 var CMP_M=14,CMP_K=0.75;// ściśnięcie różnic umiejętności wokół średniej (więcej niespodzianek)
 function eff(p,k){let v=p[k];if(v==null){ensAttrs(p);v=p[k]||10;}if(CMP_K!==1)v=CMP_M+(v-CMP_M)*CMP_K;return v*(0.82+0.18*p.en/100);}
@@ -352,6 +354,8 @@ function attackPhase(m,A,q,by,log,act,pd){
     if(PZW[pz])w*=PZW[pz][laneOf(x)];
     if(pz===0)w*=Math.pow(eff(x.p,'ata')/12,1.5);// po złym dograniu: wysoka piłka do najlepszego atakującego
     if(hotF)w*=1+hot(x)*hotF;
+    // liderzy ataku wskazani przez trenera: osobno, gdy atakujący jest w pierwszej i w drugiej linii (opcja 1 mocniej niż opcja 2)
+    {const LD=side.tactics.lead;if(LD){const aF=cA.some(y=>y.role==='A'&&isFront(y.zone));const L=LD[aF?'f':'b']||[];if(L[0]&&L[0]===x.p.id)w*=1.5;else if(L[1]&&L[1]===x.p.id)w*=1.22;}}
     return w*(0.5+eff(x.p,'ata')/20);
   });
   const a=att.p,fr=isFront(att.zone),quick=att.role==='S'&&fr;m._noQuick=null;
@@ -547,14 +551,14 @@ function moraleAfter(m,r,w){const seq=r.seq||[];const last=k=>{for(let i=seq.len
   for(let i=0;i<2;i++){const oc=onCourt(m.sides[i],m.serving===i);for(const e of oc){const p=e.p;if(i===w)addMor(p,1);else{addMor(p,-1);if(m.run.t===w&&m.run.n>=3&&p.opa<11)addMor(p,-1);}}}}
 function callTimeout(m,i){const s=m.sides[i];if(s.to<=0)return false;s.to--;if(i===0&&m.ctx&&typeof achEv==='function')achEv('to');for(const e of onCourt(s,m.serving===i)){addMor(e.p,2);if(MENT&&(e.p.cf||0)<0)e.p.cf*=0.3;e.p.cfN=0;}m.sides[1-i].mom=0;s.mom=Math.max(0,s.mom);m.run.n=0;return true;}
 // ---- okrzyki trenera w trakcie meczu ----
-const SHOUTS=[['go','Dawać, gramy!','🔥','Nakręca zespół: impet i lepsza gra przez kilka akcji. Najlepiej działa przy wyrównanym wyniku.'],
- ['calm','Spokojnie!','🧘','Uspokaja: pomaga w końcówkach i nerwowym zawodnikom.'],
- ['focus','Koncentracja!','🎯','Mniej prostych błędów przez kilka akcji.'],
- ['fight','Walczymy do końca!','💪','Gdy przegrywacie: więcej walki, mocniej działa na walecznych.'],
- ['bravo','Brawo, tak dalej!','👏','Pochwała po dobrej akcji: podnosi morale.'],
- ['wake','Obudźcie się!','📢','Ostro: waleczni się nakręcą, nerwowi mogą się spiąć.']];
+// okrzyki z ławki (przerwa na czas ma osobne opcje — TALK_TONE)
+const SHOUTS=[['enc','Zachęć','👏','Wsparcie bez ryzyka: podnosi morale, najmocniej tym, którym nie idzie, i nerwowym. Daje lekko lepszą grę.','Dawajcie, wierzę w was!'],
+ ['dem','Zażądaj więcej','📢','Podnosisz wymagania: ambitni i waleczni grają wyraźnie lepiej, ale wrażliwi i nerwowi mogą się spiąć.','Stać was na więcej — chcę więcej!'],
+ ['calm','Uspokój','🧘','Uspokaja: pewniej w końcówkach, mniej błędów, pomaga zdenerwowanym.','Spokojnie, gramy swoje!'],
+ ['focus','Zaapeluj o koncentrację','🎯','Mniej prostych błędów przez kilka akcji.','Koncentracja! Skupcie się na każdej piłce!'],
+ ['crit','Skrytykuj','⚠️','Ostro i ryzykownie: gdy drużyna gra słabo, może nią wstrząsnąć (mocny impuls), ale większość traci morale, a nerwowi się sypią. Częste użycie szkodzi.','Tak się nie gra! To jest za słabo!']];
 // efekt okrzyku na całą drużynę: p = lepsza gra we wszystkich elementach, pr = w końcówkach, b = gdy przegrywa, e = mniej prostych błędów (ułamek)
-const SH_FX={go:{p:0.014},calm:{pr:0.025,e:0.07},focus:{e:0.15},fight:{b:0.026,p:0.006},bravo:{p:0.009},wake:{p:0.012},
+const SH_FX={enc:{p:0.008,pr:0.008},dem:{p:0.016},crit:{p:0.022,b:0.012},go:{p:0.014},calm:{pr:0.025,e:0.07},focus:{e:0.15},fight:{b:0.026,p:0.006},bravo:{p:0.009},wake:{p:0.012},
   tfight:{b:0.03,p:0.01},tfocus:{pr:0.02,e:0.16},tgo:{p:0.016},twake:{p:0.02},tkeep:{p:0.012,e:0.06}};
 const SH_TXT={p:'lepsza gra całej drużyny',pr:'pewniej w końcówce seta',b:'więcej walki przy stracie punktów',e:'mniej prostych błędów'};
 function fxText(fx){return Object.keys(SH_TXT).filter(k=>fx[k]).map(k=>SH_TXT[k]).join(', ');}
@@ -564,7 +568,10 @@ function applyShout(m,i,k,pw,o){o=o||{};const s=m.sides[i];s.shN=s.shN||{};if(!o
   const f=clamp(pw*(o.mult||1)*(1/(1+0.6*used))*(tot>=6?0.6:1),0.15,1.8);s.shN[key]=used+1;if(!o.noCd)s.shCd=m.rallies+3;
   const behind=m.score[1-i]-m.score[i];let up=0,dn=0;const del={};const base=k.replace(/^t/,'');
   for(const e of onCourt(s,m.serving===i)){const p=e.p;const mor=p.mor==null?60:p.mor;let d=0;
-    if(base==='go'){d=1.5+(Math.abs(behind)<=2?1.5:0);}
+    if(base==='enc'){d=1+(60-mor)*0.05+(p.opa<10?1:0)+(hasT(p,'ner')?1:0);}
+    else if(base==='dem'){d=((p.wal+p.zaa)/2-10)*0.4+(hasT(p,'amb')||hasT(p,'suk')?1.5:0)-(p.opa<9?2:0)-(hasT(p,'ner')?1.5:0)+(mor>=60?0.5:-0.5);}
+    else if(base==='crit'){d=((p.wal+p.zaa)/2-11)*0.5+(behind>=3?1:-1.5)-(p.opa<10?2.5:0)-(hasT(p,'ner')?2:0)+(hasT(p,'pro')?1:0)-(used?1.5:0);}
+    else if(base==='go'){d=1.5+(Math.abs(behind)<=2?1.5:0);}
     else if(base==='calm'){d=0.5+(60-mor)*0.06+(12-p.opa)*0.3;}
     else if(base==='focus'){d=0.5+(k==='tfocus'?(12-p.opa)*0.25:0);}
     else if(base==='fight'){d=(behind>=2?2:0)+((p.wal+p.zaa)/2-10)*0.35;}
@@ -615,8 +622,8 @@ function aiTurn(m,i){
     if(pr&&(pr.p.cf||0)<=-1)s.tactics.shield=pr.p.id;else if(s.tactics.shield&&(!pr||(pr.p.cf||0)>-0.3))s.tactics.shield=null;}
   // czas tylko w trakcie seta — nie przy 0:0 (seria z końca poprzedniego seta się nie liczy)
   if(m.run.t===1-i&&m.run.n>=3&&s.to>0&&m.score[1-i]>=3&&(m.score[1-i]>=8||m.run.n>=4)){callTimeout(m,i);msgs.push(`Czas dla ${s.team.name}.`);}
-  else if(!isUser&&R()<0.035){const behind=m.score[1-i]-m.score[i];const k=pressure(m)?'calm':behind>=3?(R()<0.5?'fight':'wake'):m.run.t===i&&m.run.n>=2?'bravo':R()<0.5?'go':'focus';
-    if(applyShout(m,i,k,0.9)){const t=SHOUTS.find(x=>x[0]===k);msgs.push(`🗣️ Trener ${s.team.short}: „${t[1]}”`);}}
+  else if(!isUser&&R()<0.035){const behind=m.score[1-i]-m.score[i];const k=pressure(m)?'calm':behind>=4?(R()<0.25?'crit':'dem'):behind>=2?'dem':m.run.t===i&&m.run.n>=2?'enc':R()<0.5?'enc':'focus';
+    if(applyShout(m,i,k,0.9)){const t=SHOUTS.find(x=>x[0]===k);msgs.push(`🗣️ Trener ${s.team.short}: „${t[4]||t[1]}”`);}}
   if(!isUser){const mx=Math.max(...m.score),df=m.score[i]-m.score[1-i],lim=m.setNo===5?10:18;
     if(mx>=lim&&!canServeSub(m,i)&&s.subs>=3){const sv=s.slots[nextServerSlot(m,i)].p;const sp=benchOf(s).filter(p=>p.pos!=='L'&&p.pos!=='R'&&!(p.inj>0)&&p.zag>=sv.zag+2&&p.zag>=11).sort((a,b)=>b.zag-a.zag)[0];
       if(sp&&R()<0.5&&serveSub(m,i,sp.id))msgs.push(`Zmiana na zagrywkę w ${s.team.name}: ${nm(sp)} za ${nm(sv)}.`);}

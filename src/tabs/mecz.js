@@ -504,8 +504,8 @@ function teamFx(m,i){const s=m.sides[i];const sh=s.sh;if(!sh||sh.u<=m.rallies)re
 function myShout(k){const m=ui.match;if(!m||m.over||ui.to)return;const t0=SHOUTS.find(x=>x[0]===k);const r=applyShout(m,0,k,shoutPow(),{n:t0[1],ic:t0[2]});if(!r){updateShoutBar();return;}
   const t=SHOUTS.find(x=>x[0]===k);const who=coach()?coach().last:'Trener';
   const rs=`${r.up?r.up+' ↑':''}${r.dn?' '+r.dn+' ↓':''}${r.f<0.5?' · słabszy efekt (powtarzasz się)':''}`.trim();
-  m.log.push({t:`🗣️ ${esc(who)}: „${esc(t[1])}” — efekt na drużynę: ${esc(fxText(m.sides[0].sh))}${r.up?` — ${r.up} zawodników podbudowanych`:''}${r.dn?`, ${r.dn} spiętych`:''}${r.f<0.5?' (zawodnicy już to dziś słyszeli, słabszy efekt)':''}.`,c:'sys'});
-  ui.shout={t:t[1],ic:t[2],t0:Date.now(),r:rs};m.comm={t:`🗣️ ${who}: „${t[1]}”`,w:0};persistLive();
+  m.log.push({t:`🗣️ ${esc(who)} (${esc(t[1].toLowerCase())}): „${esc(t[4]||t[1])}” — efekt na drużynę: ${esc(fxText(m.sides[0].sh))}${r.up?` — ${r.up} zawodników podbudowanych`:''}${r.dn?`, ${r.dn} spiętych`:''}${r.f<0.5?' (zawodnicy już to dziś słyszeli, słabszy efekt)':''}.`,c:'sys'});
+  ui.shout={t:t[1],ic:t[2],t0:Date.now(),r:rs};m.comm={t:`🗣️ ${who}: „${t[4]||t[1]}”`,w:0};persistLive();
   if(m.animating){updateShoutBar();document.querySelectorAll('.mcom').forEach(e=>{e.textContent=m.comm.t;e.className='mcom me';});return;}render();}
 
 // ================= MECZ NA ŻYWO: RADA ZMIANY, MAPA KIERUNKÓW RYWALA, TEMPO „TYLKO WAŻNE AKCJE” =================
