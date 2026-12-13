@@ -240,7 +240,7 @@ function fixedYear(){try{const x=SAVE.sc||{};const subs=Object.keys(x.sub||{}).f
 // oszczędności liczą się do budżetu dopiero powyżej 1 mln zł (bezpiecznik przed przejadaniem rezerw)
 function budResTh(){const e=SAVE.team!=null?(LG_ECO[myLg()]||1):1;return round5k(300000+700000*clamp((e-0.2)/0.8,0,1));}
 function budReserve(){return Math.max(0,(SAVE.fin?SAVE.fin.bal:0)-budResTh());}
-const BUD_RES_K=1,BUD_WG_SHARE=0.68;
+const BUD_RES_K=0.5,BUD_WG_SHARE=0.68;
 function budWgShare(){const e=SAVE.team!=null?(LG_ECO[myLg()]||1):1;return 0.78+0.07*clamp((1-e)/0.8,0,1);}
 function budPlan(){const s=S();const rev=Math.max(0,revForecast()*budAcc()-fixedYear());const reserve=budReserve();const pool=rev+reserve*BUD_RES_K;const sp=budSplit();
   const old=SAVE.bud&&SAVE.bud.n===s.n?SAVE.bud:null;
