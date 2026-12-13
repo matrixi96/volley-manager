@@ -314,3 +314,15 @@ function spMark(c,size){size=size||34;const n=String(c.n||'');const h=spHash(n);
 function spLogo(c,size){const n=String(c.n||'');const h=spHash(n);const w=n.split(' ');const font=['Bahnschrift,Arial Narrow,sans-serif','Georgia,serif','Arial Black,Arial,sans-serif','Trebuchet MS,sans-serif'][h%4];const ital=h%3===0?'italic':'normal';
   return `<span class="splogo">${spMark(c,size||34)}<span class="splw" style="font-family:${font};font-style:${ital};color:${c.col}">${esc(w[0].toUpperCase())}<small>${esc(w.slice(1).join(' '))}</small></span></span>`;}
 if(typeof spBadge==='function')spBadge=function(c){return spMark(c,34);};
+// ================= OBIEKTY W PRAWDZIWYM 3D (three.js, moduł obiekty/i3d.js) =================
+// Działa w wersji PC (i na serwerze); przy otwarciu z pliku albo bez WebGL zostaje dotychczasowy rysunek.
+const I3D={mod:null,p:null,err:null};
+function i3dCan(){try{return location.protocol!=='file:'&&!!window.WebGLRenderingContext;}catch(e){return false;}}
+function i3dLoad(){if(I3D.mod)return Promise.resolve(I3D.mod);if(!I3D.p)I3D.p=import('./obiekty/i3d.js?v=__APPV__').then(x=>x.default.init()).then(m=>{I3D.mod=m;return m;}).catch(e=>{I3D.err=e;console.error(e);return null;});return I3D.p;}
+function i3dData(){const inf=Object.assign({},myInfra());const t=myTeam();const names={},cols={},max={};for(const f of INFRA){if(f.sub)continue;names[f.k]=f.n;cols[f.k]=f.col;max[f.k]=fMax(f);}
+  return {inf,sel:ui.infraSel||'hala',prev:ui.v3prev||null,roof:V3.roof!==false,color:t.color||'#2563eb',short:t.short,names,cols,max};}
+function i3dPick(k){if(k==='park')k='hala';if(k===ui.infraSel)return;ui.infraSel=k;ui.v3prev=null;ui.confirm=null;ui.tmsg=null;ui.v3m='bld';render();}
+{const _vm=v3Mount;v3Mount=function(){const cv=document.getElementById('v3c');if(!cv||!i3dCan()||I3D.err)return _vm.apply(this,arguments);
+  const box=cv.parentElement;if(I3D.mod){cv.style.display='none';box.classList.add('i3on');I3D.mod.mount(box,i3dData(),i3dPick);return;}
+  _vm.apply(this,arguments);i3dLoad().then(m=>{const c2=document.getElementById('v3c');if(m&&c2){c2.style.display='none';c2.parentElement.classList.add('i3on');m.mount(c2.parentElement,i3dData(),i3dPick);}});};}
+{const _vv=v3View;v3View=function(m){const r=_vv.apply(this,arguments);try{if(I3D.mod)I3D.mod.view(m==='roof'?'keep':m);}catch(e){}return r;};}

@@ -6,6 +6,7 @@ on:
     paths:
       - 'index.html'
       - '3d/**'
+      - 'obiekty/**'
       - 'desktop/**'
       - '.github/workflows/desktop.yml'
   workflow_dispatch:
@@ -35,6 +36,7 @@ jobs:
           # gra bez service workera: w aplikacji pliki są lokalne (protokół app://)
           cp ../index.html ../manifest.webmanifest ../*.png www/
           cp -r ../3d www/
+          cp -r ../obiekty www/
 
       - name: Wersja
         shell: bash
