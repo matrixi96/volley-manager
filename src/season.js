@@ -311,7 +311,8 @@ function stFlush(){if(ST.busy||!ST.db)return;const ks=Object.keys(ST.pend);if(!k
     tx.oncomplete=()=>{ST.busy=false;storageOk=true;stFlush();};
     tx.onerror=tx.onabort=()=>{ST.busy=false;ST.err=String(tx.error||'błąd');for(const k of ks)if(!(k in ST.pend))ST.pend[k]=batch[k];storageOk=false;ST.mode='ls';for(const k in ST.pend)stLsSet(k,ST.pend[k]);};}
   catch(e){ST.busy=false;ST.mode='ls';for(const k of ks)stLsSet(k,batch[k]);}}
-function stKeys(){return [KEY,KEY+'_slot1',KEY+'_slot2',KEY+'_slot3'];}
+const SAVE_SLOTS=[1,2,3,4,5,6];
+function stKeys(){return [KEY].concat(SAVE_SLOTS.map(i=>KEY+'_slot'+i));}
 function stInit(){return new Promise(res=>{const done=()=>{ST.ready=true;res();};
   let req;try{if(!window.indexedDB)return done();req=indexedDB.open('volley-manager',1);}catch(e){return done();}
   const to=setTimeout(()=>{ST.db=null;done();},4000);
@@ -344,7 +345,7 @@ function saveBaseView(){
   return `${ui.msg?`<div class="card msg">${ui.msg}</div>`:''}
   <div class="card"><h2>Zapis gry</h2><p>${storageOk?'✅ Gra zapisuje się automatycznie po każdym meczu i w trakcie meczu, więc po zamknięciu gry wrócisz w to samo miejsce.':'⚠️ Ta przeglądarka nie pozwala na zapis. Używaj kodu zapisu poniżej.'}</p><p class="small mut">${ST.mode==='idb'?'Zapisy trzymane są w bazie przeglądarki (IndexedDB) — bez limitu 5 MB, więc długie kariery mieszczą się bez problemu.':'Zapisy trzymane są w localStorage (limit ok. 5 MB). Przy bardzo długiej karierze zapisuj kopię kodem zapisu.'} Rozmiar zapisu: ${(((stGet(KEY)||'').length)/1048576).toFixed(1)} MB.</p>
   <p class="mut small">Zapis jest na tym komputerze. Żeby przenieść grę na inny komputer, użyj kodu zapisu.</p></div>
-  <div class="card"><h2>Sloty</h2>${[1,2,3].map(i=>{const o=slotInfo(i);return `<div class="slot"><b>Slot ${i}</b><span class="mut small">${descSave(o)}</span><span class="sp"></span><button class="ghost" onclick="saveSlot(${i})">Zapisz</button>${o?`<button class="ghost" onclick="loadSlot(${i})">Wczytaj</button><button class="ghost" onclick="delSlot(${i})">${ui.confirm==='del'+i?'Na pewno usunąć?':'Usuń'}</button>`:''}</div>`;}).join('')}</div>
+  <div class="card"><h2>Sloty</h2>${SAVE_SLOTS.map(i=>{const o=slotInfo(i);return `<div class="slot"><b>Slot ${i}</b><span class="mut small">${descSave(o)}</span><span class="sp"></span><button class="ghost" onclick="saveSlot(${i})">Zapisz</button>${o?`<button class="ghost" onclick="loadSlot(${i})">Wczytaj</button><button class="ghost" onclick="delSlot(${i})">${ui.confirm==='del'+i?'Na pewno usunąć?':'Usuń'}</button>`:''}</div>`;}).join('')}</div>
   <div class="card"><h2>Kod zapisu</h2><p class="mut small">Kod to cała gra zapisana jako tekst. Skopiuj go (np. do notatek albo wiadomości do siebie) i wklej na innym urządzeniu.</p>
   <div class="row wrap"><button class="ghost" onclick="exportCode()">Pokaż kod zapisu</button>${ui.code?'<button class="btn" onclick="copyCode()">Kopiuj</button>':''}</div>
   ${ui.code?`<textarea readonly class="code" onclick="this.select()">${ui.code}</textarea>`:''}
