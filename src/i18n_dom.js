@@ -20,8 +20,10 @@ function i18nStr(s){if(LANG!=='en'||!s||s.length<2)return s;let r=I18N.memo.get(
         for(const k of cand){if(!s.startsWith(k,i))continue;const e=i+k.length;if(e<n&&I18N_W.test(s[e])&&I18N_W.test(k[k.length-1]))continue;hit=k;break;}}
       if(hit){o+=EN_DICT[hit];i+=hit.length;}else{o+=s[i];i++;}}
     out=o;}
-  out=i18nUnits(out);
+  out=i18nZl(i18nUnits(out));
   if(I18N.memo.size>30000)I18N.memo.clear();I18N.memo.set(s,out);I18N.memo.set(out,out);return out;}
+// waluta po angielsku: PLN zamiast zł
+function i18nZl(s){return s.indexOf('zł')<0?s:s.replace(/zł\s*\/\s*rok/g,'PLN/yr').replace(/zł\s*\/\s*mies\./g,'PLN/mo').replace(/zł(?![a-ząćęłńóśźż])/g,'PLN');}
 const I18N_TH={M:'Pld',Z:'W',P:'L'};// nagłówki tabel: mecze, zwycięstwa, porażki (bez pętli: wyniki nie są kluczami)
 const I18N_ATTR=['title','placeholder','aria-label','data-tip'];
 function i18nNode(root){if(!root)return;

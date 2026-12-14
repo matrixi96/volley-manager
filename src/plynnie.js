@@ -29,3 +29,6 @@ function plKey(){const s=S();if(!s)return null;const d=today();
 {const _ne=nextEvent;nextEvent=function(){const e=_ne.apply(this,arguments);try{const s=S();if(s&&s.phase==='end'&&e&&e.d<today()&&!(typeof extraNext==='function'&&extraNext(null)))return {d:plOffStart()};}catch(er){console.error(er);}return e;};}
 // mail o naborze: przycisk do zakładki
 {const _mb=mailBodyHtml;mailBodyHtml=function(m){let h=_mb.apply(this,arguments);try{if(m&&m.act&&/^Testy naborowe/.test(m.t||'')&&!/<button/.test(h))h+=`<div class="row" style="margin-top:10px"><button class="link" onclick="go('juniorzy')">${LANG==='en'?'Go to the intake':'Przejdź do naboru'}</button></div>`;}catch(e){console.error(e);}return h;};}
+// nazwy krajów po angielsku
+const NAT_EN={PL:'Poland',DE:'Germany',IT:'Italy',TR:'Türkiye',BR:'Brazil',FR:'France',RS:'Serbia',US:'USA',AR:'Argentina',CU:'Cuba',SI:'Slovenia',BG:'Bulgaria',NL:'Netherlands',BE:'Belgium',CA:'Canada',JP:'Japan',IR:'Iran',UA:'Ukraine',CZ:'Czechia',FI:'Finland'};
+{const _nn=natN;natN=function(c){return LANG==='en'&&NAT_EN[c]?NAT_EN[c]:_nn.apply(this,arguments);};}

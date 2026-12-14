@@ -427,7 +427,7 @@ function ntAwayMap(){const d=today();const s=S();const key=d+'|'+(s&&s.n)+'|'+(S
 {const _nk=ntTick;ntTick=function(){const r=_nk.apply(this,arguments);NTAW.k=null;return r;};}
 function ntAway(p){if(!p)return null;try{return ntAwayMap()[p.id]||null;}catch(e){return null;}}
 function pOut(p){return !!(p&&(p.inj||ntAway(p)));}
-function ntAwayTxt(p){const a=ntAway(p);if(!a)return '';return a==='?'?`w reprezentacji (${natN(pNat(p))}), turniej trwa`:`w reprezentacji (${natN(pNat(p))}), wraca ${fmtShort(a)}`;}
+function ntAwayTxt(p){const a=ntAway(p);if(!a)return '';if(LANG==='en')return a==='?'?`with the national team (${natN(pNat(p))}), tournament in progress`:`with the national team (${natN(pNat(p))}), back on ${fmtShort(a)}`;return a==='?'?`w reprezentacji (${natN(pNat(p))}), turniej trwa`:`w reprezentacji (${natN(pNat(p))}), wraca ${fmtShort(a)}`;}
 // --- wykluczenie nieobecnych ze składu (tak jak kontuzjowanych) ---
 autoLineup=function(team){const u=new Set(),lu={};
   for(const [k,,pos] of LINEUP_KEYS){const c=team.players.filter(p=>!pOut(p)&&!u.has(p.id)).sort((a,b)=>lineupScore(b,pos)-lineupScore(a,pos))[0]||team.players.filter(p=>!p.inj&&!u.has(p.id))[0]||team.players.filter(p=>!u.has(p.id))[0];if(!c)continue;u.add(c.id);lu[k]=c.id;}
@@ -458,7 +458,7 @@ function ntDaily(d){if(SAVE.team==null||!S())return;const t=myTeam();if(!t)retur
   for(const p of miss)p._ntInj=p.inj,p.inj=1;try{_cd.apply(this,arguments);}finally{for(const p of miss){p.inj=p._ntInj;delete p._ntInj;}}
   news(`🏕️ Na obozie zabrakło (kadra): ${miss.map(p=>p.last).join(', ')} — bez efektów obozu.`);};}
 // znacznik „KADRA” przy nazwisku (wszędzie, gdzie jest flaga)
-{const _nt=natTag;natTag=function(p){const h=_nt.apply(this,arguments);const a=ntAway(p);return a?h+`<span class="ntaw" title="${esc(ntAwayTxt(p))}">KADRA${a!=='?'?' do '+fmtShort(a):''}</span>`:h;};}
+{const _nt=natTag;natTag=function(p){const h=_nt.apply(this,arguments);const a=ntAway(p);return a?h+`<span class="ntaw" title="${esc(ntAwayTxt(p))}">${LANG==='en'?'NT':'KADRA'}${a!=='?'?(LANG==='en'?' until ':' do ')+fmtShort(a):''}</span>`:h;};}
 
 // ---------- OBÓZ: wybór w wiadomości ----------
 function campAwayInfo(){const t=myTeam();const m=ntAwayMap();const ps=t.players.filter(p=>m[p.id]);if(!ps.length)return null;
