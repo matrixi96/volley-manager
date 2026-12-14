@@ -4,14 +4,14 @@
 const path=require('path'),fs=require('fs');
 let chromium;try{({chromium}=require('playwright'));}catch(e){({chromium}=require('/opt/npm-tools/node_modules/playwright'));}
 const SEED=+process.argv[2]||5;const FILE='file://'+path.resolve(__dirname,'..','index.html');
-const OUT=path.join(__dirname,'out','screens');fs.mkdirSync(OUT,{recursive:true});
+const OUT=path.join(__dirname,'out','screens'+(process.env.VW?'_'+process.env.VW+'x'+process.env.VH:''));fs.mkdirSync(OUT,{recursive:true});
 const MOMENTS=[['prep','2026-08-12'],['liga','2026-12-10'],['po','2027-04-02']];
 const PL_WORDS=['oraz','jest','nie','dla','lub','przez','tylko','zawodnik','zawodnicy','mecz','meczu','sezon','sezonu','drużyna','drużyny','klub','klubu','kadra','trener','trenera','liga','ligi','wynik','zmiana','brak','dni','tys','mln','pensja','kontrakt','oferta','skład','rywal','rywala','akcja','obrona','przyjęcie','zagrywka','zespół','kliknij','wybierz','zobacz','więcej'];
 (async()=>{
   const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome'});
   const rep={problemy:[],zrzuty:0};const P=(k,x)=>rep.problemy.push([k,x]);
   for(const lang of (process.env.LANGS||'pl,en').split(',')){
-    const pg=await b.newPage({viewport:{width:1440,height:900}});const jsErr=[];pg.on('pageerror',e=>jsErr.push(e.message));
+    const pg=await b.newPage({viewport:{width:+(process.env.VW||1440),height:+(process.env.VH||900)},deviceScaleFactor:+(process.env.DPR||1)});const jsErr=[];pg.on('pageerror',e=>jsErr.push(e.message));
     await pg.addInitScript(l=>{try{localStorage.setItem('vm_lang',l);}catch(e){}},lang);
     await pg.goto(FILE);await pg.waitForFunction(()=>window.vmReady,null,{timeout:15000});
     await pg.evaluate(([seed,lang])=>{let a=seed;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};

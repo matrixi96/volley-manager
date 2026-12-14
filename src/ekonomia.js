@@ -15,7 +15,7 @@ function ecoRefresh(){if(SAVE.team==null||!SAVE.world||!S())return;const e=ECO()
 // sponsorzy po awansie: po urlopach (ok. miesiąc po końcu sezonu) przychodzą nowe oferty na stawkach nowej ligi
 function spPromoDaily(d){const x=SAVE.spPromo;if(!x||SAVE.team==null||myLg()!==x.lg)return;if(d<x.d)return;SAVE.spPromo=null;
   try{genSpOffers();}catch(e){console.error(e);return;}
-  if(typeof sendMail==='function')sendMail({cat:'spon',from:'Dział marketingu',t:`Nowi sponsorzy po awansie do ${LG_N[x.lg]}`,s:'Oferty na stawkach nowej ligi',b:{type:'text',x:`Po awansie do ${LG_N[x.lg]} zgłosili się nowi sponsorzy. Ich stawki są liczone według nowej ligi — wyraźnie wyższe niż dotąd. Oferty czekają w zakładce Sponsorzy. Obecne umowy zostają na starych warunkach do końca.`},act:1,lab:'Sponsorzy'});}
+  if(typeof sendMail==='function')sendMail({cat:'spon',from:'Dział marketingu',t:`Nowi sponsorzy po awansie do ${LG_GEN[x.lg]||LG_N[x.lg]}`,s:'Oferty na stawkach nowej ligi',b:{type:'text',x:`Po awansie do ${LG_GEN[x.lg]||LG_N[x.lg]} zgłosili się nowi sponsorzy. Ich stawki są liczone według nowej ligi — wyraźnie wyższe niż dotąd. Oferty czekają w zakładce Sponsorzy. Obecne umowy zostają na starych warunkach do końca.`,go:'sponsorzy'},act:0,lab:'Sponsorzy'});}
 {const _md=mailDaily;mailDaily=function(d){try{spPromoDaily(d);}catch(e){console.error(e);}return _md.apply(this,arguments);};}
 // oferty sponsorów w dowolnym dniu: miesięczna pula ofert trafia do kolejki z losowymi dniami przyjścia; oferta jest ważna 30 dni
 function spQueue(d){const s=SPN();const keep=s.off||{};for(const k in keep)for(const o of keep[k])if(!o.exp)o.exp=addDays(d,30);

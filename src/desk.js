@@ -39,3 +39,4 @@ const STEAM_BY_ID=Object.fromEntries(STEAM_ACH.map(([s,g])=>[g,s]));
 const STEAMS={sent:new Set()};
 function steamSync(){if(!DESK||!DESK.achieve||!SAVE||!SAVE.ach||!SAVE.ach.got)return;for(const id in SAVE.ach.got){const s=STEAM_BY_ID[id];if(s&&!STEAMS.sent.has(s)){STEAMS.sent.add(s);Promise.resolve(DESK.achieve(s)).catch(()=>{});}}}
 if(DESK){const _ac=achCheck;achCheck=function(){const r=_ac.apply(this,arguments);try{steamSync();}catch(e){}return r;};}
+

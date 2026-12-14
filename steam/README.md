@@ -45,3 +45,8 @@
 
 - `achievements.csv` — 50 osiągnięć: nazwa API, nazwa i opis PL, nazwa i opis EN, ścieżki ikon.
 - `icons/` — 100 ikon 64×64 (odblokowane i zablokowane).
+- `sklep.md` — teksty na stronę sklepu (krótki i długi opis PL/EN, wymagania, propozycja tagów).
+- `screens/` — zrzuty ekranu 1920×1080 z gry, po polsku (`pl_…`) i po angielsku (`en_…`).
+- `grafiki/` — grafiki sklepu i biblioteki w wymaganych rozmiarach (nagłówek 920×430, mała 462×174, główna 1232×706,
+  pionowa 748×896, biblioteka 600×900, tło biblioteki 3840×1240, logo 1280×720 z przezroczystym tłem).
+  To szkice w stylu gry; profesjonalna ilustracja zwykle lepiej sprzedaje.

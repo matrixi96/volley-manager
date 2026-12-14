@@ -45,12 +45,24 @@ const FILE='file://'+path.resolve(__dirname,'..','index.html');
       const cand=id?[...app.querySelectorAll('button[onclick]')].filter(x=>x.getAttribute('onclick').includes(id)):[];
       if(cand.length){const pick=cand[(att+Math.floor(Math.random()*cand.length))%cand.length];try{pick.click();}catch(e){return 'wyjatek: '+e.message;}return 'zakładka: '+pick.textContent.trim().slice(0,40);}
       return 'nawigacja bez decyzji';};
+    // ---------- zdrowie świata po sezonie (długie kariery) ----------
+    window.__world=function(){const o={};let t=performance.now();const js=JSON.stringify(SAVE);o.zapisMB=+(js.length/1e6).toFixed(2);o.zapisMs=Math.round(performance.now()-t);t=performance.now();JSON.parse(js);o.wczytMs=Math.round(performance.now()-t);
+      const P=W().players;o.zawodnicy=P.length;o.wolni=P.filter(p=>p.tm<0&&!p.retired).length;o.emeryci=P.filter(p=>p.retired).length;
+      const sq=TEAMS.filter(x=>x&&x.players).map(x=>x.players.filter(p=>!p.jr).length);o.kadraMin=Math.min(...sq);o.kadraMax=Math.max(...sq);
+      const top=lgTeams(0).flatMap(x=>x.players.filter(p=>!p.jr));o.ocenaEks=+(top.reduce((a,p)=>a+rating(p),0)/top.length).toFixed(1);o.wiekEks=+(top.reduce((a,p)=>a+p.age,0)/top.length).toFixed(1);
+      const l2=lgTeams(2).flatMap(x=>x.players.filter(p=>!p.jr));o.ocena2L=+(l2.reduce((a,p)=>a+rating(p),0)/l2.length).toFixed(1);
+      o.silaEks=Math.round(lgTeams(0).reduce((a,x)=>a+teamStrength(x),0)/lgTeams(0).length);
+      const bud=SAVE.ai.filter(Boolean).map(a=>a.bud||0);o.aiBudSr=Math.round(bud.reduce((a,b)=>a+b,0)/bud.length/1e3);o.aiBudMax=Math.round(Math.max(...bud)/1e3);
+      o.nanAI=SAVE.ai.filter(a=>a&&(!isFinite(a.bud)||!isFinite(a.rep))).length;o.saldo=Math.round((SAVE.fin||{}).bal/1e3);
+      o.poczta=(SAVE.mail||[]).length;o.news=(SAVE.news||[]).length;o.klucze=Object.keys(SAVE).length;
+      const big=Object.entries(SAVE).map(([k,v])=>[k,JSON.stringify(v||'').length]).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,n])=>k+':'+Math.round(n/1e3)+'k');o.najwieksze=big.join(' ');
+      return o;};
     window.__t0=today();return {team:myTeam().name,lg:LG_N[myLg()],data:today()};},[SC,SEED]);
   console.log(`Scenariusz ${SC}: ${setup.team} (${setup.lg}), start ${setup.data}`);
   const V={},log=[];const t0=Date.now();
   const rec=(k,x,d)=>{const o=V[k]||(V[k]={n:0,first:d,ex:[]});o.n++;if(o.ex.length<4&&!o.ex.includes(x))o.ex.push(x);};
   let seasons=0,lastD='',same=0,days=0,matches=0,decisions=0,stuck=0;
-  while(seasons<N&&days<1400){
+  while(seasons<N&&days<N*420+60){
     const st=await pg.evaluate(()=>{const s=S();return {d:today(),ph:s.phase,n:s.n,fired:!!SAVE.fired};});
     const full=days%14===0;
     const inv=await pg.evaluate(f=>window.__inv(f),full);for(const [k,x] of inv)rec(k,x,st.d);
@@ -63,11 +75,11 @@ const FILE='file://'+path.resolve(__dirname,'..','index.html');
     const r=await pg.evaluate(()=>{try{const e=nextEvent();if(e&&e.d<=today()&&myNext()){simNext();const m=ui.match;ui.match=null;ui.view=null;ui.pm=null;render();return 'mecz';}
       const s=S();const ph=s.phase,n0=s.n;
       if(blkPending().length)return 'blokada';nextDay();if(S().n!==n0)return 'sezon';return 'dzien';}catch(e){return 'wyjatek: '+e.message;}});
-    if(r==='mecz')matches++;if(r==='sezon'){seasons++;console.log(`  sezon ${seasons} zakończony (${((Date.now()-t0)/1000).toFixed(0)} s, dni ${days}, mecze ${matches})`);}
+    if(r==='mecz')matches++;if(r==='sezon'){seasons++;console.log(`  sezon ${seasons} zakończony (${((Date.now()-t0)/1000).toFixed(0)} s, dni ${days}, mecze ${matches})`);const w=await pg.evaluate(()=>window.__world());(global.__W=global.__W||[]).push(w);console.log('    świat: '+JSON.stringify(w));}
     if(r.startsWith('wyjatek'))rec('wyjatek-petli',r,st.d);
     const d2=await pg.evaluate(()=>today());if(r==='dzien'||r==='sezon'){const dd=await pg.evaluate(([a,b])=>daysBetween(a,b),[st.d,d2]);if(dd>1)rec('skok-daty',`${st.d} → ${d2} (${dd} dni, faza ${st.ph})`,st.d);}if(d2===st.d&&r!=='mecz'&&r!=='sezon'){same++;if(same>=5){rec('gra-stoi',`data ${d2} nie zmienia się (${r}, faza ${st.ph})`,st.d);await pg.evaluate(()=>{const s=S();if(s.phase==='spar')skipSpar();else advanceTo(addDays(today(),1));});same=0;}}else same=0;
     days++;}
-  const out={scenariusz:SC,ziarno:SEED,sezony:seasons,dni:days,mecze:matches,decyzje:decisions,sek:Math.round((Date.now()-t0)/1000),naruszenia:V,js:[...new Set(jsErr)].slice(0,15)};
+  const out={scenariusz:SC,ziarno:SEED,sezony:seasons,dni:days,mecze:matches,decyzje:decisions,sek:Math.round((Date.now()-t0)/1000),swiat:global.__W||[],naruszenia:V,js:[...new Set(jsErr)].slice(0,15)};
   fs.mkdirSync(path.join(__dirname,'out'),{recursive:true});fs.writeFileSync(path.join(__dirname,'out',`bot_${SC}_${SEED}.json`),JSON.stringify(out,null,1));
   console.log(`Dni ${days}, mecze ${matches}, decyzje ${decisions}, czas ${out.sek} s`);
   const ks=Object.keys(V).filter(k=>k!=='zwolniony');console.log(ks.length?'NARUSZENIA:':'Brak naruszeń reguł');for(const k of ks)console.log(` - ${k} ×${V[k].n} (od ${V[k].first}): ${V[k].ex.join(' | ')}`);

@@ -156,7 +156,7 @@ function mailBodyHtml(m){const b=m.b||{};
   if(b.type==='fit')return fitMailHtml(b);
   if(b.type==='camp'&&typeof campMailHtml==='function')return campMailHtml(b);
   if(b.type==='talk'&&typeof talkMailHtml==='function')return talkMailHtml(b);
-  return `<p class="mtext">${esc(b.x||m.s)}</p>`;}
+  return `<p class="mtext">${esc(b.x||m.s)}</p>${b.go?`<div class="mact"><button class="link" onclick="go('${b.go}')">Przejdź →</button></div>`:''}`;}
 function matchMailHtml(b){const T=i=>TEAMS[i];const h=b.home?b.me:b.op,a=b.home?b.op:b.me;const sw=b.home?b.sw:[b.sw[1],b.sw[0]];const sets=b.sets.map(s=>b.home?s:[s[1],s[0]]);
   const st=(l,x,y)=>`<tr><td class="l">${l}</td><td><b>${x}</b></td><td><b>${y}</b></td></tr>`;const pc2=(k,n)=>n?Math.round(k/n*100)+'%':'–';
   return `<div class="mcard"><div class="mch"><span>Twój mecz · ${esc(b.kind)}</span><b class="${b.won?'good':'bad'}">${b.won?'WYGRANA':'PORAŻKA'}</b></div>
