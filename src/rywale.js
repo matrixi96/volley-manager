@@ -1,0 +1,36 @@
+// v273: rywale z czołówki naprawdę walczą o tytuł
+// 1) czołowe kluby komputera w najwyższych ligach inwestują budżet w skład (zakupy, które realnie wzmacniają szóstkę)
+// 2) gdy Twój klub wygrywa ligę 2 razy z rzędu, 3 najbogatsze kluby Twojej ligi ogłaszają „sezon ataku”
+function rvDom(){if(SAVE.team==null||LG_LV[myLg()]!==0)return 0;const h=(SAVE.coach&&SAVE.coach.hist)||[];let k=0;
+  for(let i=h.length-1;i>=0;i--){const e=h[i];if(e.fired||e.team!==SAVE.team||e.place!==1)break;k++;}return k;}
+function rvPosNeeds(t){const lu=autoLineup(t);const out=[];for(const [k,,pos] of LINEUP_KEYS){const p=t.players.find(x=>x.id===lu[k]);out.push({pos,r:p?rating(p,pos):0,id:p&&p.id});}return out.sort((a,b)=>a.r-b.r);}
+function rvBuy(t,a,cash,mine){const n=S().n;const need=rvPosNeeds(t);
+  for(const nd of need.slice(0,3)){const min=nd.r+2;
+    const cands=W().players.filter(p=>p.pos===nd.pos&&p.tm!==t.idx&&p.tm!==SAVE.team&&!p.jr&&!p.loan&&!p.retired&&!p.inj&&p.age<=31&&(p.tm<0||!isYT(p.tm))&&rating(p)>=min);
+    let best=null;for(const p of cands){const fee=p.tm<0?0:askingPrice(p);if(fee>cash)continue;const wd=wageDemand(p);if(teamWages(t.idx)+wd>wageCap(t.idx)*1.05)continue;
+      const sc=rating(p)*1e7-fee-wd;if(!best||sc>best.sc)best={p,fee,wd,sc};}
+    if(!best)continue;const {p,fee,wd}=best;const from=p.tm;
+    if(from>=0){SAVE.ai[from]&&(SAVE.ai[from].bud+=fee);}
+    movePlayer(p,t.idx);p.wage=wd;p.ce=n+1+Math.floor(R()*3);p.jd=today();a.bud=Math.max(0,a.bud-fee);t.players=W().players.filter(x=>x.tm===t.idx&&!x.jr);
+    // za duża kadra: odchodzi najsłabszy rezerwowy
+    if(t.players.length>18){const st=new Set(Object.values(autoLineup(t)));const x=t.players.filter(q=>!st.has(q.id)).sort((q,r)=>rating(q)-rating(r))[0];if(x){x.tm=-1;x.wage=0;x.ce=0;syncTeams();t.players=W().players.filter(y=>y.tm===t.idx&&!y.jr);}}
+    if(from>=0&&TEAMS[from]&&TEAMS[from].players.length<SQUAD_MIN)aiSign(TEAMS[from],p.pos);
+    if(mine)news(`💰 ${t.name} wzmacnia skład: ${p.first} ${p.last} (${POS_NAMES[p.pos]}, ocena ${rating(p)})${from>=0?` z ${TEAMS[from].name} za ${fmt(fee)}`:' jako wolny zawodnik'}.`);
+    return fee;}
+  return -1;}
+function rvInvest(){if(SAVE.team==null||!SAVE.world)return;const dom=rvDom();const myL=myLg();
+  for(let lg=0;lg<LG_LV.length;lg++){if(LG_LV[lg]!==0)continue;
+    const ts=lgTeams(lg).filter(t=>t&&t.idx!==SAVE.team&&SAVE.ai[t.idx]&&!isYT(t.idx));
+    const top=ts.slice().sort((x,y)=>teamStrength(y)-teamStrength(x)).slice(0,5).map(t=>t.idx);
+    const atk=lg===myL&&dom>=2?ts.slice().sort((x,y)=>SAVE.ai[y.idx].rep-SAVE.ai[x.idx].rep).slice(0,3).map(t=>t.idx):[];
+    for(const t of ts){const a=SAVE.ai[t.idx];const isAtk=atk.includes(t.idx);if(!top.includes(t.idx)&&!isAtk)continue;
+      if(isAtk){a.bud=round5k(a.bud*1.4+600000*Math.min(dom-1,3));a.wg=round5k(a.wg*1.15);
+        news(`⚔️ ${t.name} ogłasza sezon ataku: klub chce przerwać serię ${TEAMS[SAVE.team].name} i mocno inwestuje w skład.`);}
+      // część budżetu transferowego idzie na pensje, żeby było z czego opłacić lepszych zawodników
+      const mv=round5k(a.bud*(isAtk?0.4:0.3));const room=Math.max(0,teamWages(t.idx)+mv-a.wg);if(room>0){a.wg=round5k(a.wg+room);a.bud=Math.max(0,a.bud-round5k(room*0.6));}
+      let cash=round5k(a.bud*(isAtk?0.85:0.6));const maxB=isAtk?3:2;
+      for(let k=0;k<maxB;k++){const f=rvBuy(t,a,cash,lg===myL);if(f<0)break;cash-=f;}}}
+  ST_C={};}
+{const _ab=aiBudgets;aiBudgets=function(){const r=_ab.apply(this,arguments);try{rvInvest();}catch(e){console.error(e);}return r;};}
+// w sezonie ataku rywale częściej i chętniej składają oferty za Twoje gwiazdy
+{const _so=starOfferChance;starOfferChance=function(p){const c=_so.apply(this,arguments);try{if(rvDom()>=2)return clamp(c+0.2,0.05,0.95);}catch(e){}return c;};}
