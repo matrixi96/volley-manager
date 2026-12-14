@@ -4,7 +4,7 @@ Manager siatkówki na PC (Windows), działający offline.
 
 > Na razie rozwijana jest tylko wersja na PC. Wersja w przeglądarce i na Androida jest wstrzymana.
 
-**Windows:** https://github.com/matrixi96/volley-manager/releases/tag/windows-latest — `VolleyManager-Setup.exe` (instalator) albo `VolleyManager-Portable.exe` (bez instalacji). Aplikacja (Electron, katalog `desktop/`) buduje się automatycznie po każdej zmianie gry; F11 = pełny ekran, Ctrl +/− = powiększenie.
+**Windows:** https://github.com/matrixi96/volley-manager/releases/tag/windows-latest — `GoldenSet-Setup.exe` (instalator) albo `GoldenSet-Portable.exe` (bez instalacji). Aplikacja (Electron, katalog `desktop/`) buduje się automatycznie po każdej zmianie gry; F11 = pełny ekran, Ctrl +/− = powiększenie.
 
 ## Co jest w grze
 - Kreator trenera (imię, wiek, doświadczenie, umiejętności i cechy mentalne), reputacja, cele zarządu, zwolnienia i oferty pracy.

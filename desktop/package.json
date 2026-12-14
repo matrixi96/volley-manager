@@ -39,12 +39,12 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "VolleyManager-Setup.exe",
+      "artifactName": "GoldenSet-Setup.exe",
       "shortcutName": "Golden Set",
       "deleteAppDataOnUninstall": false
     },
     "portable": {
-      "artifactName": "VolleyManager-Portable.exe"
+      "artifactName": "GoldenSet-Portable.exe"
     },
     "linux": {
       "target": [
