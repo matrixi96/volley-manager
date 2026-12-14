@@ -1,0 +1,51 @@
+api_name,nazwa_pl,opis_pl,name_en,desc_en,ikona,ikona_zablokowana
+FIRST_WIN,Pierwsze zwycięstwo,Wygraj pierwszy mecz.,First Victory,Win your first match.,icons/FIRST_WIN.jpg,icons/FIRST_WIN_locked.jpg
+WINS_100,Setka zwycięstw,Wygraj 100 meczów.,Hundred Wins,Win 100 matches.,icons/WINS_100.jpg,icons/WINS_100_locked.jpg
+WINS_500,Pół tysiąca,Wygraj 500 meczów.,Five Hundred,Win 500 matches.,icons/WINS_500.jpg,icons/WINS_500_locked.jpg
+WINS_1000,Legenda ławki,Wygraj 1000 meczów.,Bench Legend,"Win 1,000 matches.",icons/WINS_1000.jpg,icons/WINS_1000_locked.jpg
+COMEBACK,Powrót z zaświatów,Wygraj mecz po przegraniu dwóch pierwszych setów.,Back from the Dead,Win a match after losing the first two sets.,icons/COMEBACK.jpg,icons/COMEBACK_locked.jpg
+STREAK_10,Seria 10,Wygraj 10 meczów z rzędu.,Ten in a Row,Win 10 matches in a row.,icons/STREAK_10.jpg,icons/STREAK_10_locked.jpg
+STREAK_20,Seria 20,Wygraj 20 meczów z rzędu.,Twenty in a Row,Win 20 matches in a row.,icons/STREAK_20.jpg,icons/STREAK_20_locked.jpg
+GIANT_KILLER,Sensacja,Pokonaj rywala silniejszego o co najmniej 10 punktów siły.,Giant Killer,Beat an opponent at least 10 strength points stronger.,icons/GIANT_KILLER.jpg,icons/GIANT_KILLER_locked.jpg
+MIRACLE,Cud nad siatką,Pokonaj rywala silniejszego o co najmniej 15 punktów siły.,Miracle over the Net,Beat an opponent at least 15 strength points stronger.,icons/MIRACLE.jpg,icons/MIRACLE_locked.jpg
+NO_SERVE_ERRORS,Zero błędów,Wygraj mecz bez żadnego błędu zagrywki.,Zero Errors,Win a match without a single service error.,icons/NO_SERVE_ERRORS.jpg,icons/NO_SERVE_ERRORS_locked.jpg
+SEASON_1,Pierwszy sezon,Ukończ pierwszy sezon.,First Season,Complete your first season.,icons/SEASON_1.jpg,icons/SEASON_1_locked.jpg
+SEASON_5,Pięć sezonów,Ukończ 5 sezonów.,Five Seasons,Complete 5 seasons.,icons/SEASON_5.jpg,icons/SEASON_5_locked.jpg
+SEASON_10,Dekada,Ukończ 10 sezonów.,A Decade,Complete 10 seasons.,icons/SEASON_10.jpg,icons/SEASON_10_locked.jpg
+SEASON_20,Dwie dekady,Ukończ 20 sezonów.,Two Decades,Complete 20 seasons.,icons/SEASON_20.jpg,icons/SEASON_20_locked.jpg
+CHAMPION,Mistrz kraju,Zdobądź mistrzostwo najwyższej ligi.,National Champion,Win the top league title.,icons/CHAMPION.jpg,icons/CHAMPION_locked.jpg
+CHAMPION_3,Trzykrotny mistrz,Zdobądź 3 mistrzostwa najwyższej ligi.,Three-Time Champion,Win the top league title 3 times.,icons/CHAMPION_3.jpg,icons/CHAMPION_3_locked.jpg
+CHAMPION_5,Dynastia,Zdobądź 5 mistrzostw najwyższej ligi.,Dynasty,Win the top league title 5 times.,icons/CHAMPION_5.jpg,icons/CHAMPION_5_locked.jpg
+FIRST_LEAGUE_CHAMP,Mistrz zaplecza,Wygraj 1. Ligę.,Second Tier Champion,Win the 1st League.,icons/FIRST_LEAGUE_CHAMP.jpg,icons/FIRST_LEAGUE_CHAMP_locked.jpg
+SECOND_LEAGUE_CHAMP,Od samego dołu,Wygraj 2. Ligę.,From the Bottom,Win the 2nd League.,icons/SECOND_LEAGUE_CHAMP.jpg,icons/SECOND_LEAGUE_CHAMP_locked.jpg
+ALL_TITLES,Pełna kolekcja,Wygraj każdą z trzech lig.,Full Collection,Win each of the three leagues.,icons/ALL_TITLES.jpg,icons/ALL_TITLES_locked.jpg
+PODIUM,Na podium,Zdobądź medal najwyższej ligi.,On the Podium,Win a medal in the top league.,icons/PODIUM.jpg,icons/PODIUM_locked.jpg
+FINALIST,Finalista,Zagraj w finale najwyższej ligi.,Finalist,Reach the top league final.,icons/FINALIST.jpg,icons/FINALIST_locked.jpg
+PROMOTION,W górę!,Wywalcz awans.,Going Up!,Win promotion.,icons/PROMOTION.jpg,icons/PROMOTION_locked.jpg
+TO_THE_ELITE,Do elity,Awansuj do najwyższej ligi.,To the Elite,Win promotion to the top league.,icons/TO_THE_ELITE.jpg,icons/TO_THE_ELITE_locked.jpg
+DOUBLE_PROMOTION,Rakieta w górę,Awansuj dwa sezony z rzędu.,Rocket Up,Win promotion two seasons in a row.,icons/DOUBLE_PROMOTION.jpg,icons/DOUBLE_PROMOTION_locked.jpg
+BOARD_GOAL,Słowny trener,Wykonaj cel zarządu.,A Man of His Word,Meet the board target.,icons/BOARD_GOAL.jpg,icons/BOARD_GOAL_locked.jpg
+GOAL_RUN_5,Konsekwencja,Wykonaj cel zarządu 5 sezonów z rzędu.,Consistency,Meet the board target 5 seasons in a row.,icons/GOAL_RUN_5.jpg,icons/GOAL_RUN_5_locked.jpg
+PERFECT_PLAYOFF,Perfekcyjny play-off,Zdobądź mistrzostwo ligi bez porażki w play-off.,Perfect Play-offs,Win the league title without losing a play-off match.,icons/PERFECT_PLAYOFF.jpg,icons/PERFECT_PLAYOFF_locked.jpg
+INSTANT_TITLE,Od razu na szczyt,Zdobądź mistrzostwo ligi w pierwszym sezonie w nowym klubie.,Straight to the Top,Win the league title in your first season at a new club.,icons/INSTANT_TITLE.jpg,icons/INSTANT_TITLE_locked.jpg
+FINAL_SWEEP,Finał bez dyskusji,Wygraj finał play-off 3:0 w meczach.,Clean Sweep,Win the play-off final 3-0 in matches.,icons/FINAL_SWEEP.jpg,icons/FINAL_SWEEP_locked.jpg
+SERIES_COMEBACK,Odwrócone losy,Wygraj rywalizację play-off po przegranym pierwszym meczu.,Turning the Tables,Win a play-off series after losing the first match.,icons/SERIES_COMEBACK.jpg,icons/SERIES_COMEBACK_locked.jpg
+OWN_CLUB_ELITE,Od zera do elity,Wprowadź założony przez siebie klub do najwyższej ligi.,From Zero to Elite,Take a club you founded to the top league.,icons/OWN_CLUB_ELITE.jpg,icons/OWN_CLUB_ELITE_locked.jpg
+OWN_CLUB_CHAMP,Dzieło życia,Zdobądź mistrzostwo kraju z założonym przez siebie klubem.,Life's Work,Win the national title with a club you founded.,icons/OWN_CLUB_CHAMP.jpg,icons/OWN_CLUB_CHAMP_locked.jpg
+SEASON_MVP,MVP sezonu,Miej w składzie MVP sezonu ligi.,Season MVP,Have the league's season MVP in your squad.,icons/SEASON_MVP.jpg,icons/SEASON_MVP_locked.jpg
+STAR_90,Supergwiazda,Miej w składzie zawodnika z oceną co najmniej 90.,Superstar,Have a player rated 90 or higher in your squad.,icons/STAR_90.jpg,icons/STAR_90_locked.jpg
+GALACTICOS,Galaktyczni,Miej w składzie 5 zawodników z oceną co najmniej 85.,Galácticos,Have 5 players rated 85 or higher in your squad.,icons/GALACTICOS.jpg,icons/GALACTICOS_locked.jpg
+FIRST_SIGNING,Nowa twarz,Podpisz kontrakt z pierwszym zawodnikiem.,New Face,Sign your first player.,icons/FIRST_SIGNING.jpg,icons/FIRST_SIGNING_locked.jpg
+RECORD_SALE,Hit transferowy,Sprzedaj zawodnika za co najmniej 1 mln zł.,Transfer Hit,Sell a player for at least 1M PLN.,icons/RECORD_SALE.jpg,icons/RECORD_SALE_locked.jpg
+RECORD_BUY,Rekordowy zakup,Kup zawodnika za co najmniej 1 mln zł.,Record Signing,Buy a player for at least 1M PLN.,icons/RECORD_BUY.jpg,icons/RECORD_BUY_locked.jpg
+RICH_CLUB,Skarbiec,Miej na koncie klubu 10 mln zł.,Treasury,Have 10M PLN in the club account.,icons/RICH_CLUB.jpg,icons/RICH_CLUB_locked.jpg
+COMPLETE_CLUB,Klub kompletny,Rozbuduj wszystkie obiekty na maksymalny poziom.,Complete Club,Upgrade all facilities to the maximum level.,icons/COMPLETE_CLUB.jpg,icons/COMPLETE_CLUB_locked.jpg
+TITLE_SPONSOR,Sponsor tytularny,Podpisz umowę ze sponsorem tytularnym.,Title Sponsor,Sign a deal with a title sponsor.,icons/TITLE_SPONSOR.jpg,icons/TITLE_SPONSOR_locked.jpg
+CLUB_BRAND_90,Wielka marka,Osiągnij renomę klubu co najmniej 90.,Big Brand,Reach a club reputation of 90.,icons/CLUB_BRAND_90.jpg,icons/CLUB_BRAND_90_locked.jpg
+COACH_REP_100,Trener wszech czasów,Osiągnij renomę trenera 100.,All-Time Great,Reach a manager reputation of 100.,icons/COACH_REP_100.jpg,icons/COACH_REP_100_locked.jpg
+ELITE_COACH,Trener elity,Poprowadź klub w najwyższej lidze.,Elite Manager,Manage a club in the top league.,icons/ELITE_COACH.jpg,icons/ELITE_COACH_locked.jpg
+TITLES_TWO_CLUBS,Wszędzie wygrywa,Zdobądź mistrzostwo ligi z 2 różnymi klubami.,Wins Everywhere,Win the league title with 2 different clubs.,icons/TITLES_TWO_CLUBS.jpg,icons/TITLES_TWO_CLUBS_locked.jpg
+ACADEMY_PROMO,Z akademii do seniorów,Awansuj juniora do pierwszej drużyny.,Academy Graduate,Promote a youth player to the first team.,icons/ACADEMY_PROMO.jpg,icons/ACADEMY_PROMO_locked.jpg
+ACADEMY_10,Kuźnia talentów,Awansuj 10 juniorów do pierwszej drużyny.,Talent Factory,Promote 10 youth players to the first team.,icons/ACADEMY_10.jpg,icons/ACADEMY_10_locked.jpg
+YOUTH_CHAMPS,Mistrzowie juniorów,Wygraj ligę juniorów.,Youth Champions,Win the youth league.,icons/YOUTH_CHAMPS.jpg,icons/YOUTH_CHAMPS_locked.jpg
+DECADE,Kalendarz trenera,Spędź w grze 3650 dni.,Manager's Calendar,"Spend 3,650 days in the game.",icons/DECADE.jpg,icons/DECADE_locked.jpg

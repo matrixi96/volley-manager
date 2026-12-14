@@ -1,11 +1,25 @@
 // Golden Set — wersja na komputer (Electron). Gra ładuje się z protokołu app:// (moduły 3D i modele działają tak jak na stronie).
-const {app,BrowserWindow,protocol,net,Menu,shell,dialog,session}=require('electron');
+const {app,BrowserWindow,protocol,net,Menu,shell,dialog,session,ipcMain}=require('electron');
 // linki zewnętrzne tylko do zaufanych adresów (zgłoszenia błędów i strona gry na GitHubie)
 const EXT_OK=u=>{try{const x=new URL(u);return x.protocol==='https:'&&['github.com','matrixi96.github.io'].includes(x.hostname);}catch(e){return false;}};
 const path=require('path');const fs=require('fs');const {pathToFileURL}=require('url');
 protocol.registerSchemesAsPrivileged([{scheme:'app',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true,stream:true}}]);
 const ROOT=path.join(__dirname,'www');
-// folder ze zdjęciami twarzy zawodników (jak facepacki w FM): Dokumenty/Golden Set/Twarze
+// ---- Steam (opcjonalnie): działa tylko, gdy gra jest uruchomiona ze Steama (zmienna SteamAppId) albo obok pliku gry leży steam_appid.txt ----
+let STEAM=null;
+function steamAppId(){const e=+process.env.SteamAppId;if(e>0)return e;try{const t=fs.readFileSync(path.join(path.dirname(process.execPath),'steam_appid.txt'),'utf8').trim();if(+t>0)return +t;}catch(e){}return 0;}
+try{const id=steamAppId();if(id){const sw=require('steamworks.js');const c=sw.init(id);STEAM={id,c,name:(()=>{try{return c.localplayer.getName();}catch(e){return '';}})()};sw.electronEnableSteamOverlay();}}catch(e){STEAM=null;console.error('Steam niedostępny:',e&&e.message);}
+// ---- zapisy w plikach: %APPDATA%/Golden Set/saves (ten folder synchronizuje Steam Cloud) ----
+const SAVE_NAME=/^[A-Za-z0-9_-]{1,60}\.json$/;
+function savesDir(){const d=path.join(app.getPath('userData'),'saves');fs.mkdirSync(d,{recursive:true});return d;}
+function saveFile(n){if(!SAVE_NAME.test(n))throw new Error('zła nazwa pliku zapisu');return path.join(savesDir(),n);}
+ipcMain.handle('vm-save-read',(e,n)=>{try{return fs.readFileSync(saveFile(n),'utf8');}catch(err){if(err.code==='ENOENT')return null;throw err;}});
+ipcMain.handle('vm-save-write',(e,n,data)=>{if(typeof data!=='string'||data.length>128*1024*1024)throw new Error('zły zapis');const f=saveFile(n);const tmp=f+'.tmp';
+  fs.writeFileSync(tmp,data,'utf8');try{if(fs.existsSync(f))fs.copyFileSync(f,f.replace(/\.json$/,'.bak'));}catch(err){}fs.renameSync(tmp,f);return true;});
+ipcMain.handle('vm-save-delete',(e,n)=>{try{fs.unlinkSync(saveFile(n));}catch(err){}return true;});
+ipcMain.handle('vm-steam-ach',(e,api)=>{if(!STEAM||!/^[A-Z0-9_]{1,64}$/.test(api))return false;try{return STEAM.c.achievement.activate(api);}catch(err){return false;}});
+ipcMain.handle('vm-steam-info',()=>({on:!!STEAM,id:STEAM?STEAM.id:0,name:STEAM?STEAM.name:''}));
+// folder ze zdjęciami twarzy zawodników: Dokumenty/Golden Set/Twarze
 // zdjęcia w głównym folderze = dla wszystkich; podfoldery o nazwie kodu kraju (PL, BR, FR…) = dla zawodników z tego kraju
 const IMG=/\.(png|jpe?g|webp)$/i;
 function facesDir(){return path.join(app.getPath('documents'),'Golden Set','Twarze');}
@@ -31,13 +45,17 @@ app.whenReady().then(()=>{
   Menu.setApplicationMenu(null);
   const s=loadState();
   win=new BrowserWindow({width:s.width||1440,height:s.height||900,x:s.x,y:s.y,minWidth:960,minHeight:620,backgroundColor:'#0b1220',title:'Golden Set',
-    icon:path.join(ROOT,'icon-512.png'),autoHideMenuBar:true,show:false,webPreferences:{contextIsolation:true,sandbox:true,nodeIntegration:false,webSecurity:true,webviewTag:false,navigateOnDragDrop:false,spellcheck:false}});
+    icon:path.join(ROOT,'icon-512.png'),autoHideMenuBar:true,show:false,webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,sandbox:true,nodeIntegration:false,webSecurity:true,webviewTag:false,navigateOnDragDrop:false,spellcheck:false}});
   // gra zawsze startuje w trybie pełnoekranowym (F11 przełącza na okno i z powrotem)
   win.maximize();win.setFullScreen(true);
-  win.once('ready-to-show',()=>{win.show();setTimeout(checkUpdate,4000);});
+  win.once('ready-to-show',()=>{win.show();if(!STEAM)setTimeout(checkUpdate,4000);});// na Steamie aktualizacje robi Steam
   win.setTitle('Golden Set '+app.getVersion());win.on('page-title-updated',e=>e.preventDefault());
   win.loadURL('app://gra/index.html');
-  win.on('close',()=>{try{fs.writeFileSync(stFile(),JSON.stringify(Object.assign(win.getNormalBounds(),{max:win.isMaximized(),full:win.isFullScreen()})));}catch(e){}});
+  // przy zamykaniu: najpierw gra dopisuje zapis do pliku (najwyżej 5 s), potem okno się zamyka
+  let flushed=false;
+  win.on('close',e=>{try{fs.writeFileSync(stFile(),JSON.stringify(Object.assign(win.getNormalBounds(),{max:win.isMaximized(),full:win.isFullScreen()})));}catch(err){}
+    if(flushed)return;e.preventDefault();const done=()=>{if(flushed)return;flushed=true;win.close();};setTimeout(done,5000);
+    win.webContents.executeJavaScript('window.vmFlush?window.vmFlush():true').then(done,done);});
   win.webContents.on('before-input-event',(e,i)=>{if(i.type!=='keyDown')return;
     if(i.key==='F11'){win.setFullScreen(!win.isFullScreen());e.preventDefault();}
     else if((i.control||i.meta)&&(i.key==='='||i.key==='+')){win.webContents.setZoomLevel(win.webContents.getZoomLevel()+0.5);e.preventDefault();}

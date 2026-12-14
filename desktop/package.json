@@ -10,7 +10,11 @@
     "productName": "Golden Set",
     "files": [
       "main.js",
+      "preload.js",
       "www/**/*"
+    ],
+    "asarUnpack": [
+      "node_modules/steamworks.js/**"
     ],
     "directories": {
       "output": "dist"
@@ -50,6 +54,7 @@
     }
   },
   "dependencies": {
-    "electron": "^45.3.3"
+    "electron": "^45.3.3",
+    "steamworks.js": "^0.4.0"
   }
 }
