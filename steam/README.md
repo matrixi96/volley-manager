@@ -50,3 +50,15 @@
 - `grafiki/` — grafiki sklepu i biblioteki w wymaganych rozmiarach (nagłówek 920×430, mała 462×174, główna 1232×706,
   pionowa 748×896, biblioteka 600×900, tło biblioteki 3840×1240, logo 1280×720 z przezroczystym tłem).
   To szkice w stylu gry; profesjonalna ilustracja zwykle lepiej sprzedaje.
+
+## Wersja demo (np. na Steam Next Fest)
+
+- Demo to ta sama gra z plikiem `www/demo.flag`. Można zagrać cały pierwszy sezon (z play-off).
+  1 czerwca, gdy zaczyna się nowy sezon, pojawia się ekran końca demo z podsumowaniem i przyciskiem do sklepu.
+- Zapis demo leży w tym samym folderze co zapis pełnej wersji, więc po zakupie gra toczy się dalej od tego miejsca.
+- Paczka: `GoldenSet-Demo-Steam.zip` w Releases (`windows-latest`).
+- W Steamworks demo zakłada się jako osobną aplikację typu „Demo” powiązaną z grą (bez dodatkowej opłaty).
+  Ma własne App ID i własny depot. Osiągnięć i Steam Cloud w demo nie trzeba ustawiać.
+- Przycisk „Zobacz pełną wersję na Steamie” prowadzi na razie do wyszukiwarki sklepu. Po nadaniu App ID warto
+  podmienić `DEMO_URL` w `src/demo.js` na adres strony gry.
+- Test: `node tests/demo.js` (w przeglądarce tryb demo włącza `?demo=1` w adresie).

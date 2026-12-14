@@ -6,5 +6,6 @@ contextBridge.exposeInMainWorld('vmDesk',{
   saveRead:name=>ipcRenderer.invoke('vm-save-read',String(name)),
   saveDelete:name=>ipcRenderer.invoke('vm-save-delete',String(name)),
   achieve:api=>ipcRenderer.invoke('vm-steam-ach',String(api)),
-  steam:()=>ipcRenderer.invoke('vm-steam-info')
+  steam:()=>ipcRenderer.invoke('vm-steam-info'),
+  demo:Array.isArray(process.argv)&&process.argv.includes('--vm-demo')
 });

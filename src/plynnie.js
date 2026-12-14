@@ -7,7 +7,7 @@ function plDay(){const s=S();if(!s||SAVE.fired||(typeof liveMatch==='function'&&
     if(S().phase==='po'){if(myNext())return false;const e=nextEvent();if(e&&e.d<=today())return false;}}
   const s2=S();
   if(s2.phase==='end'){const ex=typeof extraNext==='function'?extraNext(null):null;if(ex&&ex.d<=today())return false;
-    const t=addDays(today(),1);if(t>=plOffStart()){nextSeason();news('🔁 1 czerwca: koniec sezonu, otwarcie okna transferowego.');save();ui.tab='home';render();return true;}
+    const t=addDays(today(),1);if(t>=plOffStart()){nextSeason();if(S().phase==='end'){render();return true;}news('🔁 1 czerwca: koniec sezonu, otwarcie okna transferowego.');save();ui.tab='home';render();return true;}
     advanceTo(t);save();ui.tab='home';render();return true;}
   if(s.phase==='po'&&s2.phase==='po'){advanceTo(addDays(today(),1));save();ui.tab='home';render();return true;}
   return false;}

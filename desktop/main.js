@@ -1,10 +1,12 @@
 // Golden Set — wersja na komputer (Electron). Gra ładuje się z protokołu app:// (moduły 3D i modele działają tak jak na stronie).
 const {app,BrowserWindow,protocol,net,Menu,shell,dialog,session,ipcMain}=require('electron');
 // linki zewnętrzne tylko do zaufanych adresów (zgłoszenia błędów i strona gry na GitHubie)
-const EXT_OK=u=>{try{const x=new URL(u);return x.protocol==='https:'&&['github.com','matrixi96.github.io'].includes(x.hostname);}catch(e){return false;}};
+const EXT_OK=u=>{try{const x=new URL(u);return x.protocol==='https:'&&['github.com','matrixi96.github.io','store.steampowered.com'].includes(x.hostname);}catch(e){return false;}};
 const path=require('path');const fs=require('fs');const {pathToFileURL}=require('url');
 protocol.registerSchemesAsPrivileged([{scheme:'app',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true,stream:true}}]);
 const ROOT=path.join(__dirname,'www');
+// wersja demo: ta sama aplikacja z plikiem www/demo.flag (osobna paczka pod Steam)
+const DEMO=fs.existsSync(path.join(ROOT,'demo.flag'));
 // ---- Steam (opcjonalnie): działa tylko, gdy gra jest uruchomiona ze Steama (zmienna SteamAppId) albo obok pliku gry leży steam_appid.txt ----
 let STEAM=null;
 function steamAppId(){const e=+process.env.SteamAppId;if(e>0)return e;try{const t=fs.readFileSync(path.join(path.dirname(process.execPath),'steam_appid.txt'),'utf8').trim();if(+t>0)return +t;}catch(e){}return 0;}
@@ -45,11 +47,11 @@ app.whenReady().then(()=>{
   Menu.setApplicationMenu(null);
   const s=loadState();
   win=new BrowserWindow({width:s.width||1440,height:s.height||900,x:s.x,y:s.y,minWidth:960,minHeight:620,backgroundColor:'#0b1220',title:'Golden Set',
-    icon:path.join(ROOT,'icon-512.png'),autoHideMenuBar:true,show:false,webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,sandbox:true,nodeIntegration:false,webSecurity:true,webviewTag:false,navigateOnDragDrop:false,spellcheck:false}});
+    icon:path.join(ROOT,'icon-512.png'),autoHideMenuBar:true,show:false,webPreferences:{preload:path.join(__dirname,'preload.js'),additionalArguments:DEMO?['--vm-demo']:[],contextIsolation:true,sandbox:true,nodeIntegration:false,webSecurity:true,webviewTag:false,navigateOnDragDrop:false,spellcheck:false}});
   // gra zawsze startuje w trybie pełnoekranowym (F11 przełącza na okno i z powrotem)
   win.maximize();win.setFullScreen(true);
-  win.once('ready-to-show',()=>{win.show();if(!STEAM)setTimeout(checkUpdate,4000);});// na Steamie aktualizacje robi Steam
-  win.setTitle('Golden Set '+app.getVersion());win.on('page-title-updated',e=>e.preventDefault());
+  win.once('ready-to-show',()=>{win.show();if(!STEAM&&!DEMO)setTimeout(checkUpdate,4000);});// na Steamie aktualizacje robi Steam
+  win.setTitle('Golden Set '+(DEMO?'Demo ':'')+app.getVersion());win.on('page-title-updated',e=>e.preventDefault());
   win.loadURL('app://gra/index.html');
   // przy zamykaniu: najpierw gra dopisuje zapis do pliku (najwyżej 5 s), potem okno się zamyka
   let flushed=false;

@@ -63,6 +63,20 @@ jobs:
           7z a -tzip -mx=7 GoldenSet-Steam.zip GoldenSet > /dev/null
           ls -la GoldenSet-Steam.zip
 
+      # demo: ta sama aplikacja z plikiem www/demo.flag (pierwszy sezon, potem ekran końca demo)
+      - name: Demo pod Steam (folder gry w zip)
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          cd desktop
+          touch www/demo.flag
+          npx electron-builder --win dir --publish never -c.directories.output=dist-demo
+          cd dist-demo
+          mv win-unpacked GoldenSet-Demo
+          7z a -tzip -mx=7 GoldenSet-Demo-Steam.zip GoldenSet-Demo > /dev/null
+          ls -la GoldenSet-Demo-Steam.zip
+
       # bez upload-artifact: pliki trafiają tylko do Releases (nie zajmują miejsca na artefakty Actions)
       - name: Opublikuj w Releases (stały link)
         shell: bash
@@ -70,6 +84,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete windows-latest -y --cleanup-tag || true
-          gh release create windows-latest desktop/dist/GoldenSet-Setup.exe desktop/dist/GoldenSet-Portable.exe desktop/dist/GoldenSet-Steam.zip \
+          gh release create windows-latest desktop/dist/GoldenSet-Setup.exe desktop/dist/GoldenSet-Portable.exe desktop/dist/GoldenSet-Steam.zip desktop/dist-demo/GoldenSet-Demo-Steam.zip \
             --title "Golden Set – Windows (wersja 1.0.${{ github.run_number }})" \
-            --notes "GoldenSet-Setup.exe – instalator (skrót na pulpicie i w menu Start). GoldenSet-Portable.exe – wersja bez instalacji, uruchamiasz od razu. GoldenSet-Steam.zip – folder gry do wgrania na Steam (SteamPipe), nie do zwykłej instalacji. Przy pierwszym uruchomieniu Windows może pokazać „System Windows ochronił ten komputer” – kliknij „Więcej informacji” → „Uruchom mimo to” (plik nie ma płatnego certyfikatu wydawcy). Zapisy są trzymane w aplikacji; zapis z przeglądarki przeniesiesz kodem zapisu (Zapis gry → eksport/import)."
+            --notes "GoldenSet-Setup.exe – instalator (skrót na pulpicie i w menu Start). GoldenSet-Portable.exe – wersja bez instalacji, uruchamiasz od razu. GoldenSet-Steam.zip – folder gry do wgrania na Steam (SteamPipe), nie do zwykłej instalacji. GoldenSet-Demo-Steam.zip – to samo dla wersji demo (pierwszy sezon). Przy pierwszym uruchomieniu Windows może pokazać „System Windows ochronił ten komputer” – kliknij „Więcej informacji” → „Uruchom mimo to” (plik nie ma płatnego certyfikatu wydawcy). Zapisy są trzymane w aplikacji; zapis z przeglądarki przeniesiesz kodem zapisu (Zapis gry → eksport/import)."
