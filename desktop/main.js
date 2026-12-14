@@ -15,12 +15,15 @@ try{const id=steamAppId();if(id){const sw=require('steamworks.js');const c=sw.in
 const SAVE_NAME=/^[A-Za-z0-9_-]{1,60}\.json$/;
 function savesDir(){const d=path.join(app.getPath('userData'),'saves');fs.mkdirSync(d,{recursive:true});return d;}
 function saveFile(n){if(!SAVE_NAME.test(n))throw new Error('zła nazwa pliku zapisu');return path.join(savesDir(),n);}
-ipcMain.handle('vm-save-read',(e,n)=>{try{return fs.readFileSync(saveFile(n),'utf8');}catch(err){if(err.code==='ENOENT')return null;throw err;}});
-ipcMain.handle('vm-save-write',(e,n,data)=>{if(typeof data!=='string'||data.length>128*1024*1024)throw new Error('zły zapis');const f=saveFile(n);const tmp=f+'.tmp';
+// most działa tylko dla strony gry (app://gra/), nigdy dla innej treści
+const fromGame=e=>{try{const u=new URL(e.senderFrame.url);return u.protocol==='app:'&&u.host==='gra';}catch(err){return false;}};
+const guard=e=>{if(!fromGame(e))throw new Error('odmowa: nieznane źródło');};
+ipcMain.handle('vm-save-read',(e,n)=>{guard(e);try{return fs.readFileSync(saveFile(n),'utf8');}catch(err){if(err.code==='ENOENT')return null;throw err;}});
+ipcMain.handle('vm-save-write',(e,n,data)=>{guard(e);if(typeof data!=='string'||data.length>128*1024*1024)throw new Error('zły zapis');const f=saveFile(n);const tmp=f+'.tmp';
   fs.writeFileSync(tmp,data,'utf8');try{if(fs.existsSync(f))fs.copyFileSync(f,f.replace(/\.json$/,'.bak'));}catch(err){}fs.renameSync(tmp,f);return true;});
-ipcMain.handle('vm-save-delete',(e,n)=>{try{fs.unlinkSync(saveFile(n));}catch(err){}return true;});
-ipcMain.handle('vm-steam-ach',(e,api)=>{if(!STEAM||!/^[A-Z0-9_]{1,64}$/.test(api))return false;try{return STEAM.c.achievement.activate(api);}catch(err){return false;}});
-ipcMain.handle('vm-steam-info',()=>({on:!!STEAM,id:STEAM?STEAM.id:0,name:STEAM?STEAM.name:''}));
+ipcMain.handle('vm-save-delete',(e,n)=>{guard(e);try{fs.unlinkSync(saveFile(n));}catch(err){}return true;});
+ipcMain.handle('vm-steam-ach',(e,api)=>{if(!fromGame(e)||!STEAM||!/^[A-Z0-9_]{1,64}$/.test(api))return false;try{return STEAM.c.achievement.activate(api);}catch(err){return false;}});
+ipcMain.handle('vm-steam-info',e=>fromGame(e)?({on:!!STEAM,id:STEAM?STEAM.id:0,name:STEAM?STEAM.name:''}):{on:false});
 // folder ze zdjęciami twarzy zawodników: Dokumenty/Golden Set/Twarze
 // zdjęcia w głównym folderze = dla wszystkich; podfoldery o nazwie kodu kraju (PL, BR, FR…) = dla zawodników z tego kraju
 const IMG=/\.(png|jpe?g|webp)$/i;

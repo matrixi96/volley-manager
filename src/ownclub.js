@@ -151,7 +151,7 @@ const OC_YOUNG=-1,OC_STAR=12,OC_BUDGET=800000;
 function leagueAvg(l){const ps=(l==null?TEAMS:lgTeams(l)).flatMap(t=>t.players);return Math.round(ps.reduce((s,p)=>s+rating(p),0)/ps.length);}
 function genTarget(pos,target,age,nat){let best=null;for(let i=0;i<10;i++){const p=genPlayer(pos,target/5-2.5,age,nat);const d=Math.abs(rating(p)-target);if(!best||d<best.d)best={p,d};if(d<=1)break;}return best.p;}
 function foundClub(){const o=ocDraft();const c=ui.pendingCoach;
-  o.name=(($('#ocn')||{}).value||o.name).trim();o.city=(($('#occ')||{}).value||o.city).trim();o.short=((($('#ocs')||{}).value||o.short||autoShort(o.name)).trim()).toUpperCase();
+  o.name=sanStr(($('#ocn')||{}).value||o.name).trim().slice(0,28);o.city=sanStr(($('#occ')||{}).value||o.city).trim().slice(0,28);o.short=sanStr(($('#ocs')||{}).value||o.short||autoShort(o.name)).trim().toUpperCase().slice(0,4);
   if(o.name.length<3){ui.ocErr='Podaj nazwę klubu (min. 3 znaki).';render();return;}
   if(o.short.length<2){ui.ocErr='Skrót klubu: 2–4 litery.';render();return;}
   if(TEAMS.some(t=>t.idx!==o.replace&&t.name.toLowerCase()===o.name.toLowerCase())){ui.ocErr='Taki klub już istnieje.';render();return;}

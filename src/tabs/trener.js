@@ -29,7 +29,7 @@ function ccAdj(k,dv){const d=ccDraft();const v=d.attrs[k]+dv;if(v<1||v>C_MAX)ret
 function ccExp(k){const d=ccDraft();d.exp=k;while(ccPool()<0){const top=C_ATTR.map(a=>a[0]).sort((a,b)=>d.attrs[b]-d.attrs[a])[0];d.attrs[top]--;}render();}
 function ccRandom(){const d=ccDraft();for(const [k] of C_ATTR)d.attrs[k]=C_BASE;let p=ccPool();while(p>0){const k=C_ATTR[Math.floor(R()*C_ATTR.length)][0];if(d.attrs[k]<C_MAX){d.attrs[k]++;p--;}}render();}
 function migr0(){return !!(SAVE&&SAVE.team!=null&&!SAVE.coach);}
-function ccNext(){const d=ccDraft();d.first=($('#ccf')||{}).value||d.first;d.last=($('#ccl')||{}).value||d.last;d.age=+(($('#cca')||{}).value||d.age);
+function ccNext(){const d=ccDraft();d.first=sanStr(($('#ccf')||{}).value||d.first).trim().slice(0,20)||d.first;d.last=sanStr(($('#ccl')||{}).value||d.last).trim().slice(0,24)||d.last;d.age=+(($('#cca')||{}).value||d.age);
   if(!d.first.trim()||!d.last.trim()){ui.ccErr='Wpisz imię i nazwisko trenera.';render();return;}
   if(!(d.age>=28&&d.age<=70)){ui.ccErr='Wiek trenera: od 28 do 70 lat.';render();return;}
   if(ccPool()>0&&!migr0()&&ui.ccPoolOk!==ccPool()){ui.ccPoolOk=ccPool();ui.ccErr=`Masz jeszcze ${ccPool()} pkt do rozdania. Rozdaj je przyciskami + albo kliknij „Rozdaj losowo”. Kliknij „Dalej” jeszcze raz, żeby przejść bez nich.`;render();return;}

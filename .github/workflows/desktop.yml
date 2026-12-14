@@ -50,7 +50,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: |
           cd desktop
-          npm install --no-audit --no-fund --save-dev electron@latest electron-builder@latest
+          npm install --no-audit --no-fund --save-dev electron@^45.7.0 electron-builder@^26.18.0  # wersje przypięte do głównego numeru: poprawki bezpieczeństwa tak, niespodziewane duże zmiany nie
           npx electron-builder --win --publish never
           ls dist
 
