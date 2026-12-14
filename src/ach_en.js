@@ -1,0 +1,60 @@
+// Angielskie opisy osiągnięć: własne szablony tam, gdzie tłumaczenie kawałkami dawało koślawe zdania.
+const ACH_EN_D=(()=>{const N=g=>achNum(g);const P=(g,s,p)=>N(g)+' '+(g===1?s:(p||s+'s'));const T=(g,s)=>g===1?s:`${s} ${N(g)} times`;
+ return {
+  win:g=>`Win ${P(g,'match','matches')} (all competitions).`,played:g=>`Manage your team in ${P(g,'match','matches')}.`,
+  wLiga:g=>`Win ${P(g,'league match','league matches')} (regular season).`,wPo:g=>`Win ${P(g,'play-off match','play-off matches')}.`,
+  wSpar:g=>`Win ${P(g,'friendly','friendlies')}.`,wHome:g=>`Win ${P(g,'home match','home matches')}.`,wAway:g=>`Win ${P(g,'away match','away matches')}.`,
+  w30:g=>`Win ${P(g,'match','matches')} 3-0.`,w32:g=>`Win ${P(g,'match','matches')} 3-2.`,w02:g=>`Win ${P(g,'match','matches')} after losing the first two sets.`,
+  w01:g=>`Win ${P(g,'match','matches')} after losing the first set.`,streak:g=>`Win ${N(g)} matches in a row.`,homeRun:g=>`Go ${N(g)} home matches in a row without a defeat.`,
+  awayRun:g=>`Win ${N(g)} away matches in a row.`,run30:g=>`Win ${N(g)} matches in a row 3-0.`,
+  wStr5:g=>`Beat ${P(g,'team','teams')} at least 5 strength points stronger than yours.`,wStr10:g=>`Beat ${P(g,'team','teams')} at least 10 strength points stronger than yours.`,
+  wStr15:g=>`Beat ${P(g,'team','teams')} at least 15 strength points stronger than yours.`,wLead:g=>`Beat the league leader ${g===1?'once':N(g)+' times'}.`,
+  sets:g=>`Win ${P(g,'set')}.`,pts:g=>`Score ${P(g,'rally point')} in matches.`,ace:g=>`Serve ${P(g,'ace')}.`,blk:g=>`Score ${P(g,'block point')}.`,
+  kill:g=>`Score ${P(g,'attack kill')}.`,dig:g=>`Make ${P(g,'dig')}.`,
+  mAce:g=>`Serve ${N(g)} aces in a single league or play-off match.`,mBlk:g=>`Score ${N(g)} block points in a single league or play-off match.`,
+  mEff:g=>`Kill at least ${g}% of attacks in a match you win.`,mRec:g=>`Have at least ${g}% positive reception in a match you win.`,
+  mNoSE:g=>`Win ${P(g,'match','matches')} without a single service error.`,margin:g=>`Win a set by at least ${g} points.`,marathon:g=>`Win a set in which you score at least ${g} points.`,
+  longSet:g=>`Win ${P(g,'set')} after 25 points (extra points).`,tight15:g=>`Win ${P(g,'tie-break')} by at least 8 points.`,longTb:g=>`Win ${P(g,'tie-break')} after 15 points (extra points).`,
+  under15:g=>`Win ${P(g,'match','matches')} without the opponent reaching 15 points in any set.`,att:g=>`Play at home in front of ${N(g)} spectators.`,
+  soldOut:g=>`Play ${P(g,'home match','home matches')} in a full hall.`,to:g=>`Call ${P(g,'time-out')}.`,
+  wLg0:g=>`Win ${P(g,'match','matches')} as an Ekstraliga team.`,wLg1:g=>`Win ${P(g,'match','matches')} as a 1st League team.`,wLg2:g=>`Win ${P(g,'match','matches')} as a 2nd League team.`,
+  days:g=>`Spend ${N(g)} days in the game.`,seasons:g=>`Complete ${P(g,'season')}.`,
+  champ0:g=>g===1?'Win the Ekstraliga title.':`Win the Ekstraliga title ${N(g)} times.`,champ1:g=>g===1?'Win the 1st League.':`Win the 1st League ${N(g)} times.`,champ2:g=>g===1?'Win the 2nd League.':`Win the 2nd League ${N(g)} times.`,
+  medal0:g=>`Finish on the Ekstraliga podium ${g===1?'once':N(g)+' times'}.`,final0:g=>`Play in ${P(g,'Ekstraliga final')}.`,poQ:g=>`Reach the play-offs ${g===1?'once':N(g)+' times'}.`,
+  first:g=>`Win the regular season ${g===1?'once':N(g)+' times'} (any league).`,first0:g=>`Win the Ekstraliga regular season ${g===1?'once':N(g)+' times'}.`,
+  promo:g=>`Win promotion ${g===1?'once':N(g)+' times'}.`,promo0:g=>`Win promotion to the Ekstraliga ${g===1?'once':N(g)+' times'}.`,promo1:g=>`Win promotion to the 1st League ${g===1?'once':N(g)+' times'}.`,
+  stay0:g=>`Stay up in the Ekstraliga (places 1–10) in the season after promotion ${g===1?'once':N(g)+' times'}.`,
+  goal:g=>`Meet the board's target ${g===1?'once':N(g)+' times'}.`,goalRun:g=>`Meet the board's target ${N(g)} seasons in a row.`,
+  goalX:g=>`Finish at least 4 places above the board's target ${g===1?'once':N(g)+' times'}.`,rsW:g=>`Win at least ${g} of the 22 regular season matches.`,
+  rsPts:g=>`Collect at least ${g} points in a regular season.`,rsPtsTot:g=>`Collect ${N(g)} points in regular seasons in total.`,
+  sez0:g=>`Play ${P(g,'season')} in the Ekstraliga.`,sez1:g=>`Play ${P(g,'season')} in the 1st League.`,sez2:g=>`Play ${P(g,'season')} in the 2nd League.`,
+  qf:g=>`Win ${P(g,'play-off quarter-final')}.`,sf:g=>`Win ${P(g,'play-off semi-final')}.`,fin:g=>`Win ${P(g,'play-off final')}.`,
+  bronze:g=>`Win ${P(g,'bronze medal series','bronze medal series')}.`,serComeback:g=>`Win ${P(g,'play-off series','play-off series')} after losing the first match.`,
+  sAce:g=>`Serve at least ${g} aces in a single season.`,sBlk:g=>`Score at least ${g} block points in a single season.`,sKill:g=>`Score at least ${g} attack kills in a single season.`,
+  awPts:g=>`Have the league's top scorer ${g===1?'once':N(g)+' times'}.`,awMvp:g=>`Have the league's season MVP ${g===1?'once':N(g)+' times'}.`,
+  awBlk:g=>`Have the league's best blocker ${g===1?'once':N(g)+' times'}.`,awAce:g=>`Have the league's best server ${g===1?'once':N(g)+' times'}.`,
+  best:g=>`Have a player rated ${g} or higher in your squad.`,str:g=>`Reach a team strength of ${g}.`,n80:g=>`Have ${P(g,'player')} rated 80 or higher in your squad.`,
+  n85:g=>`Have ${P(g,'player')} rated 85 or higher in your squad.`,loyal:g=>`Have a player who has played ${g} matches for your club.`,
+  mvp:g=>`Your players win ${P(g,'match MVP award')}.`,mvpU:g=>`Win match MVP awards with ${N(g)} different players.`,
+  pPts:g=>`A player scores at least ${g} points in a single match.`,pAce:g=>`A player serves at least ${g} aces in a single match.`,pBlk:g=>`A player scores at least ${g} block points in a single match.`,
+  pKill:g=>`A player scores at least ${g} attack kills in a single match.`,pDig:g=>`A player makes at least ${g} digs in a single match.`,
+  pA:g=>`An opposite scores at least ${g} points in a single match.`,pP:g=>`An outside hitter scores at least ${g} points in a single match.`,
+  pS:g=>`A middle blocker scores at least ${g} points in a single match.`,pR:g=>`A setter scores at least ${g} points in a single match.`,pL:g=>`A libero makes at least ${g} digs in a single match.`,
+  acadLine:g=>`Win ${P(g,'match','matches')} with at least two academy graduates in the starting line-up.`,
+  sign:g=>`Sign ${P(g,'player')}.`,buy:g=>`Buy ${P(g,'player')} from other clubs.`,free:g=>`Sign ${P(g,'free agent')}.`,sell:g=>`Sell ${P(g,'player')}.`,
+  sellFee:g=>`Sell a player for at least ${fmt(g)}.`,buyFee:g=>`Buy a player for at least ${fmt(g)}.`,sellTot:g=>`Earn ${fmt(g)} from player sales in total.`,
+  renew:g=>`Extend ${P(g,'contract')}.`,sellEL:g=>`Sell ${P(g,'player')} to Ekstraliga clubs.`,buyYoung:g=>`Buy ${P(g,'player')} aged 21 or under.`,
+  bal:g=>`Have ${fmt(g)} in the club account.`,infSum:g=>`Reach ${g} facility levels in total.`,sp:g=>`Sign ${P(g,'sponsorship deal')}.`,spAct:g=>`Have ${g} active sponsors at the same time.`,
+  staff:g=>`Hire ${P(g,'staff member')}.`,staffSk:g=>`Have a staff member with skill ${g}/20 or higher.`,camp:g=>`Go to ${P(g,'training camp')}.`,
+  rep:g=>`Reach a club reputation of ${g}.`,profit:g=>`Finish ${P(g,'season')} with a profit.`,prize:g=>`Earn ${fmt(g)} in league prize money in total.`,
+  board:g=>`Reach ${g}% board confidence.`,crep:g=>`Reach a manager reputation of ${g}.`,clubs:g=>`Manage ${N(g)} different clubs.`,jobs:g=>`Accept ${P(g,'job offer')}.`,
+  titleClubs:g=>`Win the league title with ${N(g)} different clubs.`,srvSub:g=>`Make ${P(g,'serving substitution')}.`,dblSub:g=>`Make ${P(g,'double substitution')}.`,
+  jrPromo:g=>`Promote ${P(g,'youth player')} to the first team.`,acad:g=>`An academy graduate reaches a rating of ${g}.`,acadN:g=>`Have ${N(g)} academy graduates in the squad at the same time.`,
+  jrWin:g=>`Your youth team wins ${P(g,'U20 league match','U20 league matches')}.`,jrChamp:g=>`Win the youth league ${g===1?'once':N(g)+' times'}.`};})();
+const ACH_EN_NAME={champ0:'Ekstraliga champion',wLg0:'Ekstraliga wins',wLg1:'1st League wins',wLg2:'2nd League wins'};
+{const _ad=achDefs;achDefs=function(){const A=_ad.apply(this,arguments);if(typeof LANG==='undefined'||LANG!=='en'||A._en)return A;
+  for(const a of A){try{const f=ACH_EN_D[a.k];if(f){a.d=f(a.g);delete a.dn;}
+      else if(/^inf_/.test(a.k)){const nm=i18nStr(String(a.n).replace(/\s+[IVX]+$/,''));a.d=`Upgrade the ${nm.toLowerCase()} to level ${a.g}.`;}
+      else if(/^t_/.test(a.k)){const s=i18nStr(a.n.replace(/\s+[IVX]+$/,''));const i=s.indexOf(': ');const lab=i>0?s.slice(0,i):s,opt=i>0?s.slice(i+2):'';a.d=`Win ${a.g===1?'a match':achNum(a.g)+' matches'} using “${opt}” (${lab.toLowerCase()}).`;}
+      const nn=ACH_EN_NAME[a.k];if(nn)a.n=a.n.replace(/^[^IVX]*?(?=\s+[IVX]+$|$)/,nn);}catch(e){console.error(e);}}
+  try{Object.defineProperty(A,'_en',{value:1});}catch(e){}return A;};}
