@@ -174,11 +174,11 @@ function tick(){const m=ui.match;if(!m||m.over||m.paused||m.animating||ui.to||ui
     if(ev0.setEnd&&!m.over){ui.toReq=false;startSetBreak();return;}if(ui.toReq&&!m.over){ui.toReq=false;startTimeout(0);return;}render();schedule(90);return;}
   if(animOn()){m.comm=null;document.querySelectorAll('.mcom').forEach(e=>{e.textContent='';e.className='mcom';});}
   const hall=ui.mview!=='klasyczny'&&document.getElementById('mcv');const pre=animOn()&&hall?formation(m):null;
-  const sl=m.sets.length,sc=m.score.slice();
+  const sl=m.sets.length,sc=m.score.slice();m._pre=animOn()&&typeof snapPre==='function'?snapPre(m):null;
   const ev=doRally(m,true);if(!m.over&&!ev.pend)persistLive();const cm=ev.pend?null:rallyComment(m,ev,m.sets.length>sl,sc);
   const after=()=>{if(ev.pend){chStart(m,ev,sl,sc);return true;}m.comm=cm;if(ev.setEnd&&!m.over){ui.toReq=false;startSetBreak();return true;}if(ui.toReq&&!m.over){ui.toReq=false;startTimeout(0);return true;}return false;};
-  if(animOn()){m.animating=true;const fin=()=>{m.animating=false;if(after())return;render();schedule(ui.speed>=1600?650:380);};if(hall)hallAnim(m,pre,ev,fin);else animateRally(ev,fin);}
-  else{if(after())return;render();schedule();}}
+  if(animOn()){m.animating=true;const fin=()=>{m.animating=false;m._pre=null;if(after())return;render();schedule(ui.speed>=1600?650:380);};if(hall)hallAnim(m,pre,ev,fin);else animateRally(ev,fin);}
+  else{m._pre=null;if(after())return;render();schedule();}}
 function animateRally(ev,done){
   const court=document.querySelector('.court'),ball=document.getElementById('vball');
   if(!court||!ball||!court.getBoundingClientRect){done();return;}

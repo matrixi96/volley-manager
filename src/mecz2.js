@@ -79,3 +79,12 @@ function setDFoc(v){tacSet('dFoc',v);}
   const add=`<div class="small" style="margin-top:6px"><b>${ZL('Zagrania rywala','Opponent shots')}</b> <span class="mut">${ZL('punkty w tym meczu','points this match')}</span><div>${L.slice(0,sk>=9?4:2).map(([k,v])=>`${esc(shN(k))} <b>${k==='dump'?v+'×':v}</b>`).join(' · ')}</div>
     ${sk&&top&&top[1]>=2&&ti>0&&cur!==ti?`<div class="anaadv">💡 ${ZL('Rywal punktuje zagraniem','The opponent scores with')}: ${esc(shN(top[0]))}. <button class="link small" onclick="setDFoc(${ti})">${ZL('Obrona: pilnuj tego','Defence: cover it')}</button></div>`:cur?`<div class="mut">${ZL('Obrona pilnuje','Defence covers')}: ${esc(DFOC_OPT[cur][0])}</div>`:''}</div>`;
   const i=h.lastIndexOf('</div>');h=h.slice(0,i)+add+h.slice(i);}catch(e){console.error(e);}return h;};}
+// ================= W TRAKCIE AKCJI EKRAN POKAZUJE STAN SPRZED AKCJI =================
+// wynik akcji jest liczony przed animacją; dopóki piłka jest w grze, tablica, statystyki i relacja pokazują stan sprzed zagrywki
+function snapPre(m){return {score:m.score.slice(),serving:m.serving,setsWon:m.setsWon.slice(),sets:m.sets.map(x=>x.slice()),setNo:m.setNo,logN:m.log.length,run:m.run?Object.assign({},m.run):m.run,
+  rot:m.sides.map(s=>s.rot.slice()),st:new Map(m.sides.flatMap(s=>s.pl).map(p=>[p,JSON.parse(JSON.stringify(p.st||{}))]))};}
+function withPre(m,f){const P=m&&m.animating&&m._pre;if(!P)return f();const keep={score:m.score,serving:m.serving,setsWon:m.setsWon,sets:m.sets,setNo:m.setNo,log:m.log,run:m.run,rot:m.sides.map(s=>s.rot),st:new Map()};
+  try{m.score=P.score;m.serving=P.serving;m.setsWon=P.setsWon;m.sets=P.sets;m.setNo=P.setNo;m.run=P.run;m.log=m.log.slice(0,P.logN);m.sides.forEach((s,i)=>s.rot=P.rot[i]);for(const [p,st] of P.st){keep.st.set(p,p.st);p.st=st;}return f();}
+  finally{m.score=keep.score;m.serving=keep.serving;m.setsWon=keep.setsWon;m.sets=keep.sets;m.setNo=keep.setNo;m.log=keep.log;m.run=keep.run;m.sides.forEach((s,i)=>s.rot=keep.rot[i]);for(const [p,st] of keep.st)p.st=st;}}
+{const _fl2=fmLiveView;fmLiveView=function(){const a=arguments,t=this;return withPre(ui.match,()=>_fl2.apply(t,a));};}
+{const _sb=v3dSb;v3dSb=function(m){const P=m&&m.animating&&m._pre;if(!P)return _sb(m);return withPre(m,()=>_sb(m));};}
