@@ -20,7 +20,7 @@ function ptFeed(){const out=[];const s=S();
   // social media klubu
   try{const S0=SOC();if(S0)for(const p of S0.feed.slice(0,5))out.push({d:p.d,k:'Social media',ic:p.ic||'📣',t:esc(String(p.t).slice(0,120)),b:`❤ ${(p.likes||0).toLocaleString('pl-PL')}`,go:`socOpen(${p.id})`});}catch(e){}
   // wiadomości ligi / klubu
-  for(const n of (SAVE.news||[]).slice(0,24)){const t=String(n.t);if(/^🏅\s*(Osiągnięcie|Odblokowano)/.test(t)||/^📞/.test(t)||(/^[✅❌]/.test(t)&&L&&L.d===n.d))continue;// osiągnięcia to nie wiadomości ze świata
+  for(const n of (SAVE.news||[]).filter(x=>!newsInternal(x.t)).slice(0,24)){const t=String(n.t);if(/^🏅\s*(Osiągnięcie|Odblokowano)/.test(t)||/^📞/.test(t)||(/^[✅❌]/.test(t)&&L&&L.d===n.d))continue;// osiągnięcia to nie wiadomości ze świata
     const k=/🎌|kadr|reprezent/i.test(t)?'Reprezentacja':/transfer|podpisał|sprzeda|kupi|wypożycz/i.test(t)?'Transfery':/🚑|kontuz|uraz/i.test(t)?'Medyczne':/zarząd|budżet|finans/i.test(t)?'Klub':'Liga';
     out.push({d:n.d,k,ic:newsIcon(t),t:esc(t.replace(/^\p{Extended_Pictographic}️?\s*/u,'')),go:null});}
   try{if(typeof mdFeed==='function')out.push(...mdFeed());}catch(e){console.error(e);}

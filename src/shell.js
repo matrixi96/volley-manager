@@ -113,8 +113,10 @@ function hFixtures(){const ev=myEvents();const ds=Object.keys(ev).sort();const u
     return `<tr><td>${e.d.slice(8)}.${e.d.slice(5,7)}</td><td class="tl">${tDot(e.op)}${esc(TEAMS[e.op].name)} <span class="mut">(${e.home?'D':'W'})</span></td><td>${badge}</td><td class="mut">${kind(e)}</td></tr>`;};
   return `<div class="pan"><div class="ttl">Nadchodzące mecze</div><table class="hfx">${up.slice(0,4).map(e=>row(e,false)).join('')||'<tr><td class="mut">Brak.</td></tr>'}</table>
    <div class="ttl" style="margin-top:10px">Rozegrane mecze</div><table class="hfx">${done.slice(-4).reverse().map(e=>row(e,true)).join('')||'<tr><td class="mut">Jeszcze nic nie rozegrano.</td></tr>'}</table></div>`;}
+// sprawy wewnętrzne klubu (zatrudnienia w sztabie, negocjacje pensji, zmiany budżetu) — zostają w historii, ale nie w „Wiadomościach ze świata”
+function newsInternal(t){return /^(🧑‍🏫|🤝 Negocjacje|💼|🎟️ Dział finansów)/u.test(String(t));}
 function newsIcon(t){const m=String(t).match(/^\p{Extended_Pictographic}/u);return m?m[0]:'📰';}
-function hNews(){const n=SAVE.news||[];
+function hNews(){const n=(SAVE.news||[]).filter(x=>!newsInternal(x.t));
   const strip=t=>String(t).replace(/^\p{Extended_Pictographic}️?\s*/u,'');
   const big=n.slice(0,3),rest=n.slice(3,9);
   return `<div class="pan"><div class="ttl">Wiadomości ze świata</div>${n.length?`<div class="hnews">${big.map(x=>`<div class="hncard"><span class="d">${x.d?fmtLong(x.d).replace(/ \d{4}$/,''):''}</span><span class="ico">${newsIcon(x.t)}</span><span class="t">${esc(strip(x.t))}</span></div>`).join('')}</div>
@@ -182,7 +184,7 @@ function hvLast(){const L=SAVE.lastMatch;const form=`<div class="hvlab">Forma dr
 function hvUp(){const ev=myEvents();const up=[];for(const d of Object.keys(ev).sort())for(const e of ev[d])if(!e.r)up.push({d,...e});
   const kind=e=>e.kind==='spar'?'Sparing':e.kind==='liga'?`${e.k}. kol.`:e.kind==='cup'?'Puchar':e.kind==='euro'?'Europa':'Play-off';
   return `<div class="card hvc"><div class="hvlab row"><span>Najbliższe mecze</span><span class="sp"></span><button class="link" onclick="go('kalendarz')">Terminarz →</button></div>${up.slice(0,4).map(e=>`<div class="hvup"><span class="mut">${fmtShort(e.d)}</span><span class="l">${teamCrest(e.op,20)}${esc(TEAMS[e.op].name)}</span><span>${e.home?'D':'W'}</span><span class="mut">${kind(e)}</span></div>`).join('')||'<div class="small mut">Brak zaplanowanych meczów.</div>'}</div>`;}
-function hvNews(){const n=(SAVE.news||[]).slice(0,14);const strip=t=>String(t).replace(/^\p{Extended_Pictographic}️?\s*/u,'');
+function hvNews(){const n=(SAVE.news||[]).filter(x=>!newsInternal(x.t)).slice(0,14);const strip=t=>String(t).replace(/^\p{Extended_Pictographic}️?\s*/u,'');
   return `<div class="card hvc hvgrow"><div class="hvlab">Wiadomości ze świata</div><div class="hvgl">${n.map(x=>`<div class="hvnw"><span>${newsIcon(x.t)}</span><span class="mut">${x.d?x.d.slice(8)+'.'+x.d.slice(5,7):''}</span><span class="t">${esc(strip(x.t))}</span></div>`).join('')||'<div class="small mut">Tu pojawią się wyniki, kontuzje, transfery i decyzje zarządu.</div>'}</div></div>`;}
 function homeView(){const s=S();if(!s)return '';
   return `${ui.msg?`<div class="card msg">${ui.msg}</div>`:''}${hvHero()}<div class="hv3"><div class="hvcol">${hvTodo()}${hvTable()}</div><div class="hvcol">${hvWatch()}${hvFit()}</div><div class="hvcol">${hvLast()}${hvUp()}${hvNews()}</div></div>`;}

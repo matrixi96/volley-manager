@@ -29,7 +29,7 @@ function stHire(c,wage,mode){const w0=c.wage;c.wage=wage;const inPool=(SAVE.staf
   return ok;}
 function stNegOffer(acceptDem){const n=ui.stNeg;if(!n)return;const c=stFind(n.id);if(!c){ui.stNeg=null;render();return;}
   const dem=stDem(c),min=stMin(c);const off=acceptDem?dem:n.off;
-  if(off>=min||off>=dem){ui.stNeg=null;const w=Math.min(off,Math.max(dem,off));if(stHire(c,w,n.mode)&&off<dem)news(stL(`🤝 Negocjacje: ${c.first} ${c.last} zgodził się na ${fmt(w)}/rok (żądał ${fmt(dem)}).`,`🤝 Negotiation: ${c.first} ${c.last} agreed to ${fmt(w)}/yr (asked ${fmt(dem)}).`));return;}
+  if(off>=min||off>=dem){ui.stNeg=null;const w=Math.min(off,Math.max(dem,off));window.__stNegNote=off<dem?` · ${fmt(w)}/rok (żądał ${fmt(dem)})`:` · ${fmt(w)}/rok`;try{stHire(c,w,n.mode);}finally{window.__stNegNote='';}return;}
   n.tries=c.tries=(c.tries||0)+1;
   if(off<min*0.8||n.tries>=3){c.out=1;ui.stNeg=null;tradeMsg(false,off<min*0.8?stL(`${c.first} ${c.last} uznał ofertę za obraźliwą i zerwał rozmowy.`,`${c.first} ${c.last} found the offer insulting and broke off talks.`):stL(`${c.first} ${c.last}: nie dogadaliśmy się. Kandydat zerwał rozmowy.`,`${c.first} ${c.last}: no agreement. The candidate broke off talks.`));return;}
   const cnt=round5k(Math.max(min,dem-(dem-off)*(0.3+0.2*stHash(c.id+n.tries))));c.dem=cnt;
