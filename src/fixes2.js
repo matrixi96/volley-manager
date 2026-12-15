@@ -108,8 +108,9 @@ talkModal=function(){if(typeof ui.talk!=='string')return '';// ui.talk=true to p
 // ---------- 5. dynamika meczu: każdy punkt z jego rodzajem ----------
 const PT_KIND={kill:['A','Atak'],blockout:['A','Atak'],block:['B','Blok'],ace:['S','As serwisowy']};
 function ptKind(t){return PT_KIND[t]||['E','Błąd rywala'];}
-fmMomentum=function(m){const h=m.hist||[];const kc=kitColors(m);const sets=[...new Set(h.map(x=>x[0]))];
-  const cnt=[{A:0,B:0,S:0,E:0},{A:0,B:0,S:0,E:0}];
+fmMomentum=function(m){const h=(m.hist||[]).slice(0,m.animating?Math.max(0,(m.hist||[]).length-1):undefined);// punkt trwającej akcji pojawia się dopiero po jej zakończeniu
+  const kc=kitColors(m);const sets=[...new Set(h.map(x=>x[0]))];
+const cnt=[{A:0,B:0,S:0,E:0},{A:0,B:0,S:0,E:0}];
   const rows=sets.map(sn=>{const pts=h.filter(x=>x[0]===sn);let prev=[0,0];
     const cells=pts.map(x=>{const w=x[3]!=null?x[3]:(x[1]>prev[0]?0:1);prev=[x[1],x[2]];const k=ptKind(x[4]);if(x[4]!=null)cnt[w][k[0]]++;
       const col=kc[w],ink=lum(col)>0.6?'#111':'#fff';const lab=x[4]!=null?k[0]:'';const ol=lum(col)<0.18?'box-shadow:inset 0 0 0 1px #aab2bf;':'';
