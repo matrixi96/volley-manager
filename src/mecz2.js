@@ -16,7 +16,7 @@ function def2Html(t){return `<div class="card"><h2>Obrona na zagranie${tipQ('Jed
 function tac2Inline(t){return `<div class="tacrow"><div class="tacl"><b>Kombinacja w ataku</b></div>${tacSeg('combo',COMBO_OPT,t.combo,t)}</div><div class="tacrow"><div class="tacl"><b>Kiwka rozgrywającego</b></div>${tacSeg('dump',DUMP_OPT,t.dump,t)}</div><div class="tacrow"><div class="tacl"><b>Obrona: pilnujemy</b></div>${tacSeg('dFoc',DFOC_OPT,t.dFoc,t)}</div>`;}
 // ---- zagrania na karcie zawodnika ----
 const ZG_EN={sharp:'Sharp cross-court',corner:'Corner attack',roll:'Roll shot behind the block',dump:'Setter dump',srvLine:'Serve on the line'};
-function zgN(k){return typeof LANG!=='undefined'&&LANG==='en'&&ZG_EN[k]?ZG_EN[k]:zgN(k);}
+function zgN(k){return typeof LANG!=='undefined'&&LANG==='en'&&ZG_EN[k]?ZG_EN[k]:(ZG[k]?ZG[k][0]:k);}
 const ZG_REQ={sharp:[['ata',12]],corner:[['ata',12],['sil',11]],roll:[['kiw',11]],dump:[['czy',11]],srvLine:[['zag',12]]};
 function zgFits(p,k){const z=ZG[k];if(!z||p.pos==='L')return false;if(z[2]==='R')return p.pos==='R';if(z[2]==='A')return p.pos!=='R';return true;}
 function zgReqMiss(p,k){return (ZG_REQ[k]||[]).filter(([a,v])=>(p[a]||0)<v);}
