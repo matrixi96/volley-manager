@@ -553,6 +553,7 @@ function callTimeout(m,i){const s=m.sides[i];if(s.to<=0)return false;s.to--;if(i
 // ---- okrzyki trenera w trakcie meczu ----
 // okrzyki z ławki (przerwa na czas ma osobne opcje — TALK_TONE)
 const SHOUTS=[['enc','Zachęć','👏','Wsparcie bez ryzyka: podnosi morale, najmocniej tym, którym nie idzie, i nerwowym. Daje lekko lepszą grę.','Dawajcie, wierzę w was!'],
+ ['bravo','Pochwal','🙌','Docenia dobrą grę: najmocniej działa po serii wygranych akcji, podtrzymuje pewność siebie i lekko poprawia grę. Przy wyraźnej stracie zawodnicy biorą to za mijanie się z rzeczywistością.','Brawo, świetna robota — tak trzymać!'],
  ['dem','Zażądaj więcej','📢','Podnosisz wymagania: ambitni i waleczni grają wyraźnie lepiej, ale wrażliwi i nerwowi mogą się spiąć.','Stać was na więcej — chcę więcej!'],
  ['calm','Uspokój','🧘','Uspokaja: pewniej w końcówkach, mniej błędów, pomaga zdenerwowanym.','Spokojnie, gramy swoje!'],
  ['focus','Zaapeluj o koncentrację','🎯','Mniej prostych błędów przez kilka akcji.','Koncentracja! Skupcie się na każdej piłce!'],
@@ -575,7 +576,7 @@ function applyShout(m,i,k,pw,o){o=o||{};const s=m.sides[i];s.shN=s.shN||{};if(!o
     else if(base==='calm'){d=0.5+(60-mor)*0.06+(12-p.opa)*0.3;}
     else if(base==='focus'){d=0.5+(k==='tfocus'?(12-p.opa)*0.25:0);}
     else if(base==='fight'){d=(behind>=2?2:0)+((p.wal+p.zaa)/2-10)*0.35;}
-    else if(base==='bravo'){d=m.run&&m.run.t===i?2.5:0.8;}
+    else if(base==='bravo'){d=(m.run&&m.run.t===i?1.5+Math.min(2,m.run.n*0.4):0.8)+(hasT(p,'ner')?0.5:0)-(behind>=4?2:0);}
     else if(base==='wake'){d=((p.wal+p.zaa)/2-10.5)*0.6-(p.opa<9?2:0);}
     d=Math.round(d*f+(R()-0.5));addMor(p,d);del[p.id]=d;if(d>0)up++;else if(d<0)dn++;}
   const fx={};const F=SH_FX[k]||{};for(const x in F)fx[x]=F[x]*(x==='e'?Math.min(1.3,f):f);
