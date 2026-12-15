@@ -227,7 +227,8 @@ function rally(m,ex){
   if((tc.srvRisk||[]).includes(server.id))st=2;
   const ls=sS.lastSrv;sS.lastSrv=null;let safeTgt=null;
   if(tc.srvSafe&&ls){st=0;if(ls.k==='ace'&&cD.some(x=>x.p.id===ls.rec))safeTgt=ls.rec;}
-  const ty=srvType(server);// 0 float, 1 jump float, 2 z wyskoku
+  const ty=srvType(server);seq[0].ty=ty;// 0 float, 1 jump float, 2 z wyskoku
+  const zL=hasZ(server,'srvLine');
   const zt=tc.srvZ||0;// 0 auto, 1 strefa 1, 2 strefa 6, 3 strefa 5, 4 skrót, 5 między dwóch
   const n=(MENT?((eff(server,'zag')*0.8+eff(server,'sil')*0.2)/20*0.8+mentQ(server,m)*0.2):(eff(server,'zag')*0.8+eff(server,'sil')*0.2)/20)+bn(sS)+mb(server,m,S);
   // pamięć błędu zagrywki aż do następnej własnej zagrywki: mądry gra bezpiecznie, reszta traci pewność
@@ -235,8 +236,8 @@ function rally(m,ex){
     if(st>0&&!(tc.srvRisk||[]).includes(server.id)&&R()<pS){st=0;sSafe=1;sT=0;cfNote(m,{k:'safe',i:S,id:server.id,n:server.last});}}
   server.st.srv++;
   const aim=(tc.tgt&&cD.some(x=>x.p.id===tc.tgt&&(x.role==='L'||x.role==='P')))||zt>0;const aimS=MENT&&tc.shk&&!aim&&cD.some(x=>(x.p.cf||0)<-0.7);
-  const errP=[0.075,0.15,0.25][st]*(1.45-0.9*n)*kc(server,m)*(sS.tmp&&sS.tmp.n>0&&sS.tmp.k==='srv'?1.25:1)*(aim?1+Math.max(0,13-server.zag)*(zt>0?0.015:0.025):aimS?1.03+Math.max(0,13-server.zag)*0.01:1)*SRV_ERR[ty]*ZERR[zt]*(sT?1+sT*0.045:1)*SERR_M;
-  if(R()<errP){server.st.srvErr++;cfHit(server,m,0.6,'zag');if(MENT)server.sT=clamp(cfK(server),0.2,1.5)*cfDamp(server,'zag')*(pressure(m)?1.5:1);sS.lastSrv={k:'err'};const r2=R();const how=r2<0.42?'net':r2<0.75?'long':'wide';seq.push({k:how==='net'?'net':'out',s:D,how,srv:1});return {winner:D,type:'serr',act,seq,text:`${nm(server)} psuje zagrywkę (${how==='net'?'siatka':how==='long'?'aut za linią końcową':'aut obok boiska'}).${nerves(server,m)}`};}
+  const errP=[0.075,0.15,0.25][st]*(1.45-0.9*n)*kc(server,m)*(sS.tmp&&sS.tmp.n>0&&sS.tmp.k==='srv'?1.25:1)*(aim?1+Math.max(0,13-server.zag)*(zt>0?0.015:0.025):aimS?1.03+Math.max(0,13-server.zag)*0.01:1)*SRV_ERR[ty]*ZERR[zt]*(zL?1.05:1)*(sT?1+sT*0.045:1)*SERR_M;
+  if(R()<errP){server.st.srvErr++;cfHit(server,m,0.6,'zag');if(MENT)server.sT=clamp(cfK(server),0.2,1.5)*cfDamp(server,'zag')*(pressure(m)?1.5:1);sS.lastSrv={k:'err'};const r2=R();const how=r2<0.42?'net':r2<0.75?'long':'wide';seq.push({k:how==='net'?'net':'out',s:D,how,srv:1,nr:how!=='net'&&R()<0.18?1:0});return {winner:D,type:'serr',act,seq,text:`${nm(server)} psuje zagrywkę (${how==='net'?'siatka':how==='long'?'aut za linią końcową':'aut obok boiska'}).${nerves(server,m)}`};}
   const tS0=sS.tmp&&sS.tmp.n>0?sS.tmp.k:null,tD0=sD.tmp&&sD.tmp.n>0?sD.tmp.k:null;
   const pow=n+(MENT?-(server.cf||0)*0.018:0)+(MENT?0.0:0)+[-0.14,0,0.13][st]+(tS0==='srv'?0.05:0)+SRV_POW[ty]+(zt===4?-0.05:0);
   let recs=cD.filter(x=>x.role==='L'||x.role==='P');if(!recs.length)recs=cD.filter(x=>x.role!=='R');
@@ -254,7 +255,7 @@ function rally(m,ex){
   // strefa 1: rozgrywający z drugiej linii musi obiec przyjmującego; skrót: przyjmujący ustawieni głęboko (szczególnie na mocną zagrywkę)
   const sBack=rz!=null&&!isFront(rz);
   const zpen=(zt===1&&sBack?0.03:0)+(zt===4?0.03+(ty===2?0.03:0):0)+(seam?0.01:0);
-  const v=0.52+(rn-pow-0.18)*0.6+nz()*0.6*(ty===1?1.1:1)-zpen;
+  const v=0.52+(rn-pow-0.18)*0.6+nz()*0.6*(ty===1?1.1:1)-zpen-(zL?0.012:0);
   // między dwóch: nieporozumienie przyjmujących
   if(seam){const sd2=sD;const kom2=(eff(seam[0].p,'kom')+eff(seam[1].p,'kom'))/2;const pm=clamp(0.03-(kom2-10)/10*0.02-((sd2.chem??0.6)-0.5)*0.05,0.01,0.1);
     if(R()<pm){server.st.ace++;rec.st.recErr++;cfHit(seam[0].p,m,0.6,'prz');cfHit(seam[1].p,m,0.6,'prz');cfUp(server,m,0.5);rec.st.rec++;sS.lastSrv={k:'ace',rec:rec.id};(m.mixN=m.mixN||[0,0])[D]++;
@@ -262,7 +263,7 @@ function rally(m,ex){
       seq.push({k:'mix',ids:[seam[0].p.id,seam[1].p.id],s:D,px:+px.toFixed(2),py:+py.toFixed(2),srv:1});seq.push({k:'floor',s:D,mix:1});
       return {winner:S,type:'ace',act,seq,text:`${nm(server)} — AS SERWISOWY! Zagrywka między ${nm(seam[0].p)} i ${nm(seam[1].p)}, nikt nie przyjął.`};}}
   rec.st.rec++;
-  if(v<ACE_V){server.st.ace++;rec.st.recErr++;cfHit(rec,m,1.2,'prz');cfUp(server,m,0.7);sS.lastSrv={k:'ace',rec:rec.id};const sh=v>=ACE_V*0.53;seq.push(Object.assign({k:'ace',id:rec.id,s:D,sh},zt===4?{z:'short'}:{}));return {winner:S,type:'ace',act,seq,text:sh?`${nm(server)} — AS SERWISOWY! ${nm(rec)} odbija piłkę poza boisko.`:`${nm(server)} — AS SERWISOWY! ${nm(rec)} nie zdążył do piłki.`};}
+  if(v<ACE_V){server.st.ace++;rec.st.recErr++;cfHit(rec,m,1.2,'prz');cfUp(server,m,0.7);sS.lastSrv={k:'ace',rec:rec.id};const sh=v>=ACE_V*0.53;seq.push(Object.assign({k:'ace',id:rec.id,s:D,sh,ln:!sh&&R()<(zL?0.25:0.08)?1:0},zt===4?{z:'short'}:{}));return {winner:S,type:'ace',act,seq,text:sh?`${nm(server)} — AS SERWISOWY! ${nm(rec)} odbija piłkę poza boisko.`:`${nm(server)} — AS SERWISOWY! ${nm(rec)} nie zdążył do piłki.`};}
   const q=v<0.42?1:v<REC_PERF?2:3;
   seq.push(Object.assign({k:'rec',id:rec.id,s:D},zt===4?{z:'short'}:{}));
   if(q>=2)rec.st.recPos++;if(q===3)rec.st.recPerf++;if(q===1)cfHit(rec,m,0.5,'prz');else cfUp(rec,m,q===3?0.3:0.05);
@@ -277,7 +278,14 @@ function rally(m,ex){
   }
   seq.push({k:'floor',s:D});return {winner:S,type:'kill',act,seq,text:log.join(' → ')};
 }
-var KB=0.56;
+var KB=0.56;const DFOC=[null,'sharp','corner','roll','dump'];
+// ---- zagrania: umiejętności specjalne (naturalne z atrybutów albo wytrenowane — p.zgL) ----
+const ZG={sharp:['Ostry skos','Częściej i skuteczniej atakuje ostrym skosem pod linię 3 m.','A'],corner:['Atak w róg','Częściej i skuteczniej trafia w róg boiska po prostej.','A'],roll:['Plasowanie za blok','Zamiast krótkiej kiwki plasuje piłkę za blok, w głąb boiska.','A'],dump:['Kiwka rozgrywającego','Rozgrywający częściej i skuteczniej przerzuca drugą piłkę na stronę rywala.','R'],srvLine:['Zagrywka w linię','Celna zagrywka przy liniach: więcej asów, trochę więcej autów.','Z']};
+function zgNat(p){const o=[];if(!p||p.pos==='L')return o;if(p.ata>=15&&p.czy>=13)o.push('sharp');if(p.ata>=16&&p.sil>=14)o.push('corner');if(p.kiw>=15&&p.czy>=12)o.push('roll');if(p.pos==='R'&&p.czy>=15&&p.kiw>=11)o.push('dump');if(p.zag>=16)o.push('srvLine');return o;}
+function hasZ(p,k){return !!p&&(zgNat(p).includes(k)||(p.zgL||[]).includes(k));}
+function zgList(p){return [...new Set(zgNat(p).concat(p&&p.zgL||[]))];}
+// kombinacje w ataku (taktyka combo): 1 przesuwka, 2 pipe, 3 krzyżowa X, 4 fałszywy najazd; rywale z komputera grają wg własnego stylu
+function aiCombo(side){const t=side.team;if(!t)return 0;let h=7;for(const c of String(t.name||''))h=(h*31+c.charCodeAt(0))>>>0;return h%5===0?0:h%5;}
 // kształt uderzenia: premia do skończenia i mnożnik błędu (w sumie zbliżone do zera — więcej różnorodności bez zmiany balansu)
 const SH_KILL={sharp:0.045,corner:0.045,seam:0.028,short:0.018,deep:-0.004};const SH_ERR={sharp:1.25,corner:1.25,seam:1.06,short:1.03,deep:0.95};
 // typ zagrywki zawodnika (z atrybutów): 0 float, 1 jump float, 2 z wyskoku
@@ -305,6 +313,15 @@ function attackPhase(m,A,q,by,log,act,pd){
   if(eA&&(rot===2||(rot===1&&side.tactics.p1sw))){const sz=(eff(eA.p,'szy')-12)/20;
     const pl=rot===1?clamp(0.13+(fb.pow-0.6)*0.45-sz*0.12,0.04,0.4):clamp(0.08+(fb.pow-0.6)*0.3+(q===1?0.06:0)-sz*0.08,0.03,0.28);
     if(R()<pl)late=eA.p;}
+  // piłka przechodząca: po złym przyjęciu/obronie piłka sama leci na drugą stronę — dobicie albo walka nad siatką
+  if(q===1&&by&&R()<0.05){const aF=cA.filter(x=>isFront(x.zone)&&x.role!=='L'),oF=cO.filter(x=>isFront(x.zone)&&x.role!=='L');act.push(by.id);seq.push({k:'over',id:by.id,s:A});
+    if(aF.length&&oF.length&&R()<0.25){const ja=pickW(aF,x=>eff(x.p,'blo')+eff(x.p,'sil')).p,jo=pickW(oF,x=>eff(x.p,'blo')+eff(x.p,'sil')).p;
+      const pw=x=>eff(x,'blo')*0.4+eff(x,'sil')*0.35+eff(x,'sko')*0.25+(x.h-197)/6;const oW=R()<clamp(0.55+(pw(jo)-pw(ja))/25,0.2,0.85);const wP=oW?jo:ja;
+      wP.st.att++;wP.st.kill++;act.push(ja.id,jo.id);seq.push({k:'joust',ids:[ja.id,jo.id],s:A,w:oW?1-A:A},{k:'floor',s:oW?A:1-A,jst:1});
+      log.push(`piłka przechodząca — walka nad siatką ${nm(ja)} z ${nm(jo)}, wygrywa ${nm(wP)}!`);return {done:true,winner:oW?1-A:A,type:'kill'};}
+    if(oF.length){const ak=pickW(oF,x=>eff(x.p,'ata')*(x.role==='S'?1.3:1)).p;ak.st.att++;act.push(ak.id);seq.push({k:'att',id:ak.id,s:1-A,q:true,d:'midS',sh:'n',w:'M',tr:0,bl:[],ovp:1});
+      if(R()<clamp(0.55+(eff(ak,'ata')-12)/40,0.3,0.78)){ak.st.kill++;seq.push({k:'floor',s:A,d:'midS',sh:'n',ovp:1});log.push(`piłka przechodząca — ${nm(ak)} dobija, PUNKT!`);return {done:true,winner:1-A,type:'kill'};}
+      const dd=pickW(cA.filter(x=>!isFront(x.zone)||x.role==='L'),x=>0.5+eff(x.p,'obr')/20);if(dd){dd.p.st.dig++;act.push(dd.p.id);seq.push({k:'dig',id:dd.p.id,s:A,d:'midS',sh:'n'});log.push(`piłka przechodząca, dobicie ${nm(ak)} broni ${nm(dd.p)}`);return {done:false,next:A,q:1,by:dd.p};}}}
   // miejsce, gdzie spada piłka po przyjęciu/obronie (lokalnie: x=0 linia końcowa, 9 siatka)
   const dx=pd*(0.45+R()*0.55),px=clamp(8.2-dx,1,8.7),py=clamp(5.8+(R()<0.5?-1:1)*Math.sqrt(Math.max(0,pd*pd-dx*dx)),0.4,8.6);
   let setter=null,run=0,alt=0,mix=0;
@@ -328,6 +345,15 @@ function attackPhase(m,A,q,by,log,act,pd){
   seq.push(Object.assign({k:'set',id:setter.id,s:A,px:+px.toFixed(2),py:+py.toFixed(2),run,alt,mix},p1keep?{p1k:1}:{},late?{late:late.id}:{}));
   if(run===2)log.push(`${nm(setter)} goni piłkę`);else if(alt&&!mix&&sE&&sE.p!==by)log.push(`rozgrywający nie zdążył`);
   if(R()<(0.006+(1-rzM)*0.01)*kc(setter,m)){cfHit(setter,m,0.8,'roz');log.push(`błąd rozegrania (${nm(setter)})`);seq.push({k:'out',s:1-A});return {done:true,winner:1-A,type:'setErr'};}
+  // kiwka rozgrywającego z pierwszej linii na drugą piłkę (taktyka dump: 0 wg zawodnika, 1 częściej, 2 nigdy)
+  if(real&&sE&&isFront(sE.zone)&&q>=2&&!mix&&!run){const dT=side.tactics.dump||0;const dn=(m.dumpN=m.dumpN||[0,0]);
+    const pD=dT===2?0:0.06*(0.5+eff(setter,'czy')/20)*(dT===1?2.2:1)*(hasZ(setter,'dump')?1.8:1)/(1+dn[A]*0.35);
+    if(R()<pD){dn[A]++;setter.st.att++;act.push(setter.id);seq.push({k:'dump',id:setter.id,s:A});const cov=DFOC[opp.tactics.dFoc||0]==='dump';
+      if(R()<0.04*kc(setter,m)){setter.st.attErr++;seq.push({k:'net',s:1-A});log.push(`${nm(setter)}: kiwka w siatkę`);return {done:true,winner:1-A,type:'attErr'};}
+      const kD=clamp(0.5+(eff(setter,'czy')-10)/40+(eff(setter,'kiw')-10)/40+(hasZ(setter,'dump')?0.07:0)-(cov?0.24:0)-(dn[A]-1)*0.04+bn(side),0.12,0.78);
+      if(R()<kD){setter.st.kill++;cfUp(setter,m,0.3);seq.push({k:'floor',s:1-A,dump:1});log.push(`${nm(setter)} — KIWKA ROZGRYWAJĄCEGO, PUNKT!`);return {done:true,winner:A,type:'kill'};}
+      const fO=cO.filter(x=>x.role!=='L');const d=pickW(cov?fO:cO,x=>(isFront(x.zone)?2:0.6)*(0.5+eff(x.p,'czy')/20)).p;d.st.dig++;act.push(d.id);seq.push({k:'dig',id:d.id,s:1-A,tip:1,dump:1});
+      log.push(`${nm(setter)} kiwa na drugą piłkę, broni ${nm(d)}${cov?' (pilnował kiwki)':''}`);return {done:false,next:1-A,q:R()<0.5?2:1,by:d};}}
   const dQ=side.tactics.distQ;const tac=dQ&&dQ[q]!=null&&dQ[q]>=0?dQ[q]:side.tactics.dist;// wariant rozegrania zależny od jakości przyjęcia/obrony
   const cands=cA.filter(x=>x.p!==setter&&x.role!=='L');
   // strefa, w którą trafiła piłka po przyjęciu/obronie: 0 = za 3. metrem, 4 = lewa, 3 = środek (punkt 0), 2 = prawa
@@ -336,6 +362,7 @@ function attackPhase(m,A,q,by,log,act,pd){
   const laneOf=x=>!isFront(x.zone)?'B':x.role==='S'?'M':x.role==='A'?(p1keep?'L':'R'):x.role==='P'?(p1keep?'R':'L'):'M';
   const PZW={4:{L:1.25,R:0.75,M:0.6,B:0.9},2:{L:0.85,R:1.2,M:1,B:1},0:{L:1,R:1,M:0.25,B:0.7}};
   // gorąca ręka: w kontrze rozgrywający szuka tego, kto w tym meczu kończy najlepiej (tym częściej, im lepiej czyta grę)
+  const cbT=side.tactics.combo!=null?side.tactics.combo:aiCombo(side);const cbOn=cbT>0&&real&&q>=2&&!mix&&sq>=0.55;
   const hotF=!fb&&real?clamp((eff(setter,'czy')-6)/12,0.2,1):0;
   const hot=x=>{const t=x.p.st;if(!t||!t.att)return 0;return clamp((t.kill-t.attErr-(t.blocked||0))/(t.att+4)*2-0.5,-0.3,0.6);};
   const att=pickW(cands,x=>{
@@ -356,11 +383,14 @@ function attackPhase(m,A,q,by,log,act,pd){
     if(PZW[pz])w*=PZW[pz][laneOf(x)];
     if(pz===0)w*=Math.pow(eff(x.p,'ata')/12,1.5);// po złym dograniu: wysoka piłka do najlepszego atakującego
     if(hotF)w*=1+hot(x)*hotF;
+    if(cbOn){if(cbT===1&&x.role==='S'&&fr)w*=1.3;else if(cbT===2&&x.role==='P'&&!fr)w*=2.5;else if(cbT===3&&x.role==='S'&&fr)w*=1.15;else if(cbT===4&&x.role==='S'&&fr)w*=0.6;}
     // liderzy ataku wskazani przez trenera: osobno, gdy atakujący jest w pierwszej i w drugiej linii (opcja 1 mocniej niż opcja 2)
     {const LD=side.tactics.lead;if(LD){const aF=cA.some(y=>y.role==='A'&&isFront(y.zone));const L=LD[aF?'f':'b']||[];if(L[0]&&L[0]===x.p.id)w*=1.5;else if(L[1]&&L[1]===x.p.id)w*=1.22;}}
     return w*(0.5+eff(x.p,'ata')/20);
   });
   const a=att.p,fr=isFront(att.zone),quick=att.role==='S'&&fr;m._noQuick=null;
+  const cb=cbOn?(cbT===1&&att.role==='S'&&fr?'slide':cbT===2&&att.role==='P'&&!fr?'pipe':cbT===3&&fr&&att.role!=='R'?'x':cbT===4&&fr&&att.role!=='S'&&att.role!=='R'?'decoy':null):null;
+  if(cb&&R()<0.012*kc(a,m)){a.st.att++;a.st.attErr++;act.push(a.id);seq.push({k:'net',s:1-A});log.push(`${nm(setter)} → ${nm(a)}: nieudana kombinacja, piłka w siatce`);return {done:true,winner:1-A,type:'attErr'};}
   {const ln=laneOf(att);if(pz===4&&ln==='R')sq=clamp(sq-0.05,0.05,1);else if(pz===2&&ln==='L')sq=clamp(sq-0.04,0.05,1);}
   if(fb&&pz!==3)log.push(pz===0?'piłka za 3. metrem':`piłka w ${pz}. strefie`);
   act.push(a.id);
@@ -370,7 +400,7 @@ function attackPhase(m,A,q,by,log,act,pd){
   if(late)log.push(`${nm(late)} nie zdążył do ataku`);
   const bset=wing==='M'?(opp.tactics.blkM??1):(opp.tactics[wing==='L4'?'blkR':'blkL']??1);
   const triple=wing!=='M'&&!quick&&((opp.tactics.blk3===2)||(opp.tactics.blk3===1&&sq<0.55));
-  const ds=m.dirStats||(m.dirStats=[]);const rec=(d,r)=>ds.push({i:A,id:a.id,w:wing,d,r,set:m.setNo,rz:sE?sE.zone+1:0,fr:fr?1:0,q:quick?(behind?2:1):0});// fr: pierwsza linia, q: krótka (2 = z tyłu)
+  const ds=m.dirStats||(m.dirStats=[]);const rec=(d,r)=>ds.push({i:A,id:a.id,w:wing,d,r,sh:shp,set:m.setNo,rz:sE?sE.zone+1:0,fr:fr?1:0,q:quick?(behind?2:1):0});// fr: pierwsza linia, q: krótka (2 = z tyłu)
   const setTxt=real?`${nm(setter)} → atak ${nm(a)}`:`podbija ${nm(setter)} → atak ${nm(a)}`;
   // piłka sytuacyjna: przebicie zamiast ataku
   if(!quick&&sq<0.3&&R()<(0.75-eff(a,'kiw')/20*0.3)*(hasT(a,'ind')?0.55:1))return freeBall(m,A,a,log,act,seq,setTxt);
@@ -392,10 +422,10 @@ function attackPhase(m,A,q,by,log,act,pd){
     if(AD===1)c=c*(1-comply)+0.92*comply;else if(AD===2)c=c*(1-comply)+0.08*comply;dir=R()<c?'cross':'line';}
   const tool=AD===4&&dir!=='tip';
   // kształt uderzenia (gdzie dokładnie leci piłka): technika i czytanie gry atakującego; trudniejsze kierunki = więcej punktów, ale i więcej autów
-  const prc=clamp((eff(a,'ata')*0.45+eff(a,'czy')*0.35+eff(a,'kiw')*0.2)/20,0,1);let shp='n';{const r=R();
-    if(dir==='cross')shp=r<0.05+prc*0.15?'sharp':r<0.13+prc*0.23?'seam':r<0.4?'deep':'n';
-    else if(dir==='line')shp=r<0.07+prc*0.17?'corner':r<0.19+prc*0.17?'short':'n';
-    else if(dir==='tip')shp=r<0.25+kiwN*0.35?'roll':'n';
+  const prc=clamp((eff(a,'ata')*0.45+eff(a,'czy')*0.35+eff(a,'kiw')*0.2)/20,0,1);let shp='n';const zS=hasZ(a,'sharp'),zC=hasZ(a,'corner'),zR=hasZ(a,'roll');{const r=R();
+    if(dir==='cross'){const p1=(0.05+prc*0.15)*(zS?2:1),ws=0.08+prc*0.08;shp=r<p1?'sharp':r<p1+ws?'seam':r<Math.max(p1+ws,0.4)?'deep':'n';}
+    else if(dir==='line'){const p1=(0.07+prc*0.17)*(zC?2:1);shp=r<p1?'corner':r<p1+0.12?'short':'n';}
+    else if(dir==='tip')shp=r<Math.min(0.85,(0.25+kiwN*0.35)*(zR?1.6:1))?'roll':'n';
     else if(wing==='M'&&!quick)shp=r<0.1+prc*0.12?'seam':'n';}
   if((AD===1||AD===2)&&wing!=='M'&&dir!=='tip'){a.st.dA++;if(dir===(AD===1?'cross':'line'))a.st.dH++;}
   let z6c=null;if(wing!=='M'&&(dir==='line'||dir==='cross')){if(bset===0)z6c='line';else if(bset===2)z6c=opp.tactics.dsys===1?'rot':'cross';else{const z6=cO.find(x=>!isFront(x.zone)&&dZone(x)===6);const cz=z6?eff(z6.p,'czy'):10;const pc=clamp(0.5+(cz-10)/30,0.3,0.8);z6c=R()<pc?dir:(dir==='line'?'cross':'line');}}
@@ -405,11 +435,11 @@ function attackPhase(m,A,q,by,log,act,pd){
   let solo=false,midLate=false;
   if(oMid&&!triple&&blockers.includes(oMid)&&blockers.length>1){
     const dec=real&&sq>=0.6?clamp((rz-0.55)*0.8+(eff(setter,'czy')-10)/40-(eff(oMid.p,'czy')-10)/40,0,0.3)*(mCom?0.5:1):0;
-    const pLate=mCom?(quick?0:pz===0||sq<0.5?0.05:0.4):dec;// po złym dograniu nie ma krótkiej, więc środkowy nie skacze w ciemno
+    const pLate=(mCom?(quick?0:pz===0||sq<0.5?0.05:0.4):dec)+(cb==='x'?0.08:cb==='decoy'?(mCom?0.02:0.13):cb==='pipe'?0.1:0);// po złym dograniu nie ma krótkiej, więc środkowy nie skacze w ciemno
     if(!quick&&R()<pLate){blockers=blockers.filter(x=>x!==oMid);solo=true;midLate=true;}}
-  if(quick&&oMid&&!mCom&&real&&sq>=0.6&&R()<clamp((rz-0.55)*0.8,0,0.25))midLate=true;// krótka szybsza niż reakcja środkowego
+  if(quick&&oMid&&!mCom&&real&&sq>=0.6&&R()<clamp((rz-0.55)*0.8,0,0.25)+(cb==='slide'?0.12:cb==='x'?0.06:0))midLate=true;// krótka szybsza niż reakcja środkowego
   if(solo)log.push(mCom?'środkowy skoczył w ciemno do krótkiej — pojedynczy blok':'rozgrywający zmylił środkowego — pojedynczy blok');
-  seq.push(Object.assign({k:'att',id:a.id,s:A,q:quick,d:dir,sh:shp,pr:+prc.toFixed(2),w:wing,tr:triple?1:0,z6:z6c,bl:blockers.map(x=>x.p.id)},swp?{sw:1}:{},behind?{bh:1}:{},solo&&oMid?{ml:oMid.p.id,mc:mCom?1:0}:{}));
+  seq.push(Object.assign(cb?{cb}:{},{k:'att',id:a.id,s:A,q:quick,d:dir,sh:shp,pr:+prc.toFixed(2),w:wing,tr:triple?1:0,z6:z6c,bl:blockers.map(x=>x.p.id)},swp?{sw:1}:{},behind?{bh:1}:{},solo&&oMid?{ml:oMid.p.id,mc:mCom?1:0}:{}));
   a.st.att++;
   const backO=cO.filter(x=>!isFront(x.zone));
   const lineZ=wing==='L4'?1:5,crossZ=wing==='L4'?5:1;
@@ -422,7 +452,7 @@ function attackPhase(m,A,q,by,log,act,pd){
     if(R()<0.03*kc(a,m)){a.st.attErr++;seq.push({k:'net',s:1-A});log.push(setTxt,`kiwka w siatkę${nerves(a,m)}`);rec('tip','err');return {done:true,winner:1-A,type:'attErr'};}
     const d=pickW(midLate&&oMid?covO.concat([oMid]):covO,x=>(x===oMid&&midLate?3:x===offB?(tipOn?6:2.6):dZone(x)===tz?(cover&&!(tipOn&&offB)?4:2):dZone(x)===6?1.3:1)*(0.5+eff(x.p,'czy')/20)).p;
     const dc=(eff(d,'czy')*0.5+eff(d,'szy')*0.25+eff(d,'obr')*0.25)/20;
-    const killT=clamp(0.34+(triple?0.1:0)+(kiwN-0.5)*0.42+(czA-0.5)*0.12+bn(side)-(tipOn?0.2:cover?0.15:0)-(dc-0.5)*0.3+mb(a,m,A)+(AD===3?0.04:0)-(AT===2?0.03:0)+(shp==='roll'?(cover||tipOn?0.05:-0.04):0),0.06,0.62);
+    const killT=clamp(0.34+(triple?0.1:0)+(kiwN-0.5)*0.42+(czA-0.5)*0.12+bn(side)-(tipOn?0.2:cover?0.15:0)-(dc-0.5)*0.3+mb(a,m,A)+(AD===3?0.04:0)-(AT===2?0.03:0)+(shp==='roll'?(cover||tipOn?0.05:-0.04)+(zR?0.03:0):0)+(DFOC[opp.tactics.dFoc||0]==='roll'?(shp==='roll'?-0.09:0.012):0),0.06,0.62);
     if(R()<killT){a.st.kill++;seq.push({k:'floor',s:1-A,tip:1,sh:shp});log.push(setTxt,`KIWKA — PUNKT!`);rec('tip','kill');return {done:true,winner:A,type:'kill'};}
     d.st.dig++;cfUp(d,m,0.2);act.push(d.id);seq.push({k:'dig',id:d.id,s:1-A,tip:1,sh:shp});log.push(setTxt,`kiwka, podbija ${nm(d)}${cover?' (asekuracja za blokiem)':''}`);rec('tip','dig');
     return {done:false,next:1-A,q:R()<0.45+dc*0.35?2:1,by:d};
@@ -431,7 +461,7 @@ function attackPhase(m,A,q,by,log,act,pd){
   const nb=solo?1.3:quick?(mCom?2.0:midLate?0.9:1.4):triple?3.0:sq<0.4?2.8:2.2;
   const bs=blockers.reduce((s,x)=>s+(eff(x.p,'blo')*0.55+eff(x.p,'czy')*0.2+eff(x.p,'sko')*0.15+eff(x.p,'szy')*0.1)/20+(x.p.h-197)/120,0)/blockers.length*(0.75+nb*0.12)+bn(opp);
   const errP=(0.075+(1-sq)*0.08+(0.75-eff(a,'ata')/20)*0.08)*kc(a,m)*(AT===1?1.15:AT===2?0.92:1)*(tool?1.1:1)*(SH_ERR[shp]||1);
-  if(R()<errP){a.st.attErr++;cfHit(a,m,0.8,'ata');const net=R()<0.5;const nrw=!net&&shp!=='n'&&R()<0.35+prc*0.3;seq.push(net?{k:'net',s:1-A}:{k:'out',s:1-A,d:dir,sh:shp,how:dir==='line'||shp==='sharp'?(R()<0.5?'wide':'long'):shp==='deep'||shp==='corner'?'long':R()<0.6?'long':'wide',nr:nrw?1:0});log.push(setTxt,`atak ${net?'w siatkę':nrw?'w aut o centymetry':'w aut'}${nerves(a,m)}`);rec(dir,'err');return {done:true,winner:1-A,type:'attErr'};}
+  if(R()<errP){a.st.attErr++;cfHit(a,m,0.8,'ata');const net=R()<0.5;const nrw=!net&&shp!=='n'&&R()<0.2+prc*0.2;seq.push(net?{k:'net',s:1-A}:{k:'out',s:1-A,d:dir,sh:shp,how:dir==='line'||shp==='sharp'?(R()<0.5?'wide':'long'):shp==='deep'||shp==='corner'?'long':R()<0.6?'long':'wide',nr:nrw?1:0});log.push(setTxt,`atak ${net?'w siatkę':nrw?'w aut o centymetry':'w aut'}${nerves(a,m)}`);rec(dir,'err');return {done:true,winner:1-A,type:'attErr'};}
   // zawodnik drugiej linii odbija się z linii 3 m albo przed nią (w strefie ataku) — błąd
   if(!fr&&!quick){const p3=(0.012+(sq<0.5?0.022:0)+(sq<0.3?0.02:0))*kc(a,m)*(1.25-czA*0.5);
     if(R()<p3){a.st.attErr++;a.st.e3=(a.st.e3||0)+1;seq.push({k:'whistle',s:1-A,why:'3m',id:a.id,src:A});log.push(setTxt,`${nm(a)} wybił się przed linią 3 m — błąd ataku z drugiej linii!`);rec(dir,'err');return {done:true,winner:1-A,type:'f3m'};}}
@@ -469,12 +499,14 @@ function attackPhase(m,A,q,by,log,act,pd){
   if(tipOn)adj+=0.012;
   if(z6c&&z6c!=='rot')adj+=z6c===dir?-0.015:0.01;
   if(tool)adj-=0.06;
-  adj+=SH_KILL[shp]||0;
+  if(quick&&DFOC[opp.tactics.dFoc||0]==='dump')adj+=0.02;
+  adj+=SH_KILL[shp]||0;if((shp==='sharp'&&zS)||(shp==='corner'&&zC))adj+=0.025;
+  {const dFk=DFOC[opp.tactics.dFoc||0];if(dFk&&dFk!=='dump')adj+=shp===dFk?-0.09:0.012;}
   const killP=clamp(KB+(MENT?0.034:0)+(an-0.95)*0.6-(dn-0.7)*0.3-(bs-0.8)*0.2+adj,0.15,0.86);
   // część skończonych ataków to piłki po bloku (ręce blokującego → aut)
   const kr=R();if(kr<killP&&blockers.length&&!quick&&R()<clamp(0.05+toolSk*0.05,0.04,0.13)*bf)return blockOut(m,A,a,blockers,log,seq,setTxt,rec,dir);
   if(kr<killP&&MENT){const fg=((d.wal||10)*0.6+(d.zaa||10)*0.4-11)/20;if(R()<clamp(0.025+fg*0.08,0.005,0.06)){d.st.dig++;d.st.sav++;cfUp(d,m,0.5);act.push(d.id);seq.push({k:'dig',id:d.id,s:1-A});log.push(setTxt,`${nm(d)} ratuje piłkę nie do obrony!`);rec(dir,'dig');return {done:false,next:1-A,q:1,by:d};}}
-  if(kr<killP){a.st.kill++;cfUp(a,m,0.4);seq.push({k:'floor',s:1-A,d:dir,sh:shp,ln:shp!=='n'&&R()<0.12+prc*0.15?1:0});log.push(setTxt,`${quick?(behind?'krótka z tyłu — ':'krótka — '):dir==='line'?'po prostej — ':dir==='cross'?'po skosie — ':''}${triple?'(przez potrójny blok) ':''}PUNKT!`);rec(dir,'kill');return {done:true,winner:A,type:'kill'};}
+  if(kr<killP){a.st.kill++;cfUp(a,m,0.4);seq.push({k:'floor',s:1-A,d:dir,sh:shp,ln:shp!=='n'&&R()<0.07+prc*0.09?1:0});log.push(setTxt,`${quick?(behind?'krótka z tyłu — ':'krótka — '):dir==='line'?'po prostej — ':dir==='cross'?'po skosie — ':''}${triple?'(przez potrójny blok) ':''}PUNKT!`);rec(dir,'kill');return {done:true,winner:A,type:'kill'};}
   d.st.dig++;cfUp(d,m,0.3);act.push(d.id);seq.push({k:'dig',id:d.id,s:1-A,d:dir,sh:shp});
   const dq=R()<0.25+dn*0.3+eff(d,'tod')/20*0.15?2:1;
   log.push(setTxt,`broni ${nm(d)}`);rec(dir,'dig');
@@ -515,19 +547,23 @@ function fatigue(m,n){
 function startSet(m){
   m.setNo++;m.score=[0,0];m.run={t:-1,n:0};
   for(const i of [0,1])undoSpecialSubs(m,i,true);
-  for(const s of m.sides){s.rot=baseRot(s.tactics);s.to=2;s.subs=6;s.mom=0;s.form=s.form*0.5+nz()*SETV+(s.home?0.0075:0);for(const p of s.pl)p.en=Math.min(100,p.en+12);}
+  for(const s of m.sides){s.rot=baseRot(s.tactics);s.to=2;s.ch=2;s.subs=6;s.mom=0;s.form=s.form*0.5+nz()*SETV+(s.home?0.0075:0);for(const p of s.pl)p.en=Math.min(100,p.en+12);}
   if(COMEB&&m.sets.length){const ls=m.sets[m.sets.length-1];const L=ls[0]>ls[1]?1:0;m.sides[L].form+=COMEB;m.sides[1-L].form-=COMEB*0.5;}
   m.serving=m.setNo===5?(R()<0.5?0:1):(m.firstServe+m.setNo-1)%2;
 }
 function stepRally(m){
   const ex={n:0};
   const r=rally(m,ex);
+  // sporne piłki przy liniach: sędzia może się pomylić, przegrany w decyzji może poprosić o challenge
+  if(typeof chCheck==='function'){const pend=chCheck(m,r);if(pend){m.pendR={r,n:ex.n};return Object.assign({},r,{pend:true,score:m.score.slice(),setNo:m.setNo});}}
+  return applyRally(m,r,ex.n);}
+function applyRally(m,r,exN){
   m.rallies++;
   const recv=1-m.serving;m.sideout[1]++;if(r.winner===recv)m.sideout[0]++;
   {const rs=m.rs||(m.rs=[{},{}]);for(const i of [0,1]){const z=m.sides[i].rot.indexOf(0)+1;const o=rs[i][z]||(rs[i][z]=[0,0,0,0]);if(i===m.serving){o[2]++;if(r.winner===i)o[3]++;}else{o[0]++;if(r.winner===i)o[1]++;}}
    const pt=m.pt||(m.pt=[{},{}]);pt[r.winner][r.type]=(pt[r.winner][r.type]||0)+1;
    const tu=m.tu||(m.tu=[{},{}]);for(const i of [0,1]){const t=m.sides[i].tactics;for(const k of TFK){const key=k+':'+tfV(t,k);tu[i][key]=(tu[i][key]||0)+1;}}}
-  fatigue(m,ex.n);
+  fatigue(m,exN);
   if(MENT)for(const sd of m.sides)for(const p of sd.pl)if(p.cf)p.cf=Math.abs(p.cf)<0.05?0:p.cf*(p.cf<0?(sd.cfLid?0.86:0.9)+clamp(cfK(p)-1,0,1)*0.04:0.85);
   const w=r.winner;m.score[w]++;(m.hist=m.hist||[]).push([m.setNo,m.score[0],m.score[1],w,r.type]);
   if(m.run.t===w)m.run.n++;else m.run={t:w,n:1};

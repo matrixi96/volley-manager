@@ -73,7 +73,7 @@ function kProfile(p,act){const mine=p.tm===SAVE.team,know=mine?100:knowOf(p);con
   const col2=kPanel('Atrybuty',`<div class="kag">${grp('Techniczne',ATTRS)}${grp('Fizyczne',PHYS)}${grp('Mentalne',MENTAL)}</div>
     <div class="small mut" style="margin-top:8px">${mine?'Strzałki: zmiana od początku sezonu.':`Zakresy to szacunek skautów (wiedza ${know}%).`}</div>`,`<span class="small mut"><i class="kkey"></i>kluczowe dla pozycji · skala 1–20</span>`);
   // kontrakt i cechy
-  const tr=(ensTraits(p),typeof trKnown==='function'&&!trKnown(p))?'<div class="small mut">Charakter nieznany — skaut może go sprawdzić.</div>':p.tr.map(k=>`<div class="ktr">${trChip(k,true)}<span class="small mut">${esc(TRAITS[k][2])}</span></div>`).join('');
+  const tr=(ensTraits(p),typeof trKnown==='function'&&!trKnown(p))?'<div class="small mut">Charakter nieznany — skaut może go sprawdzić.</div>':p.tr.map(k=>`<div class="ktr">${trChip(k,true)}<span class="small mut">${esc(TRAITS[k][2])}</span></div>`).join('')+(typeof zgCardHtml==='function'?zgCardHtml(p,mine):'');
   const col3=kPanel('Kontrakt i wartość',`<div class="kval"><small>Wartość</small><b>${p.tm>=0?fmt(pValue(p)):'—'}</b></div>
     <div class="kab"><span>Pensja miesięcznie</span><b>${p.tm>=0?fmt(Math.round(p.wage/12)):'—'}</b></div><div class="kab"><span>Kontrakt do</span><b>${p.tm>=0?ceDate(p.ce):'—'}</b></div>
     ${mine&&typeof roleOf==='function'&&!p.jr?`<div class="kab"><span>Rola</span><b>${esc(roleN(roleOf(p)))}</b></div><div class="small mut">${roleExpTxt(roleOf(p))}${plShare(p)!=null?` · czas gry ${Math.round(plShare(p)*100)}%`:''} · <button class="link small" onclick="ui.roleP='${p.id}';render()">Porozmawiaj o roli</button></div>`:''}

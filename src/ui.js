@@ -142,8 +142,8 @@ function tacticsView(){const tc=myTac();const g=ui.tacG||'srv';
    srv:()=>`<div class="card"><h2>Zagrywka${tipQ('Mocniejsza zagrywka daje więcej asów, ale i więcej błędów. Bezpieczna to mniej błędów i łatwiejsze przyjęcie dla rywala.')}</h2>${optGroup('serve',SERVE_OPT,tc.serve,'setServe')}${srvTacRows(tc,myTeam().players)}</div>
   <div class="card"><h2>Przyjęcie${tipQ('Osłona przyjmującego: libero bierze więcej zagrywek, gdy rywal celuje w słabszego lub roztrzęsionego zawodnika.')}</h2>${shieldTacHtml(tc,myTeam().players)}</div>`,
    atk:()=>`<div class="card"><h2>Rozegranie${tipQ('Do kogo rozgrywający kieruje piłki. Krótka do środka wymaga dobrego przyjęcia; po słabym przyjęciu zostają głównie skrzydła.')}</h2>${optGroup('dist',DIST_OPT,tc.dist,'setDist')}<h3 style="margin:12px 0 2px">Wariant zależnie od przyjęcia</h3>${distQHtml(tc)}</div>${typeof leadHtml==='function'?leadHtml(tc):''}
-  <div class="card"><h2>Atak${tipQ('Rodzaj i kierunek ataku. Atak w blok (po rękach) opłaca się przeciw wysokiemu blokowi.')}</h2>${atkTacHtml(tc)}</div>`,
-   def:()=>`<div class="card"><h2>Blok i obrona${tipQ('Gdzie stawia się blok i jak ustawia się obrona za nim. Dobrze dobrane do rywala zabiera mu ulubiony kierunek.')}</h2>${blockTacHtml(tc)}</div>`,
+  <div class="card"><h2>Atak${tipQ('Rodzaj i kierunek ataku. Atak w blok (po rękach) opłaca się przeciw wysokiemu blokowi.')}</h2>${atkTacHtml(tc)}</div>${typeof atk2Html==='function'?atk2Html(tc):''}`,
+   def:()=>`<div class="card"><h2>Blok i obrona${tipQ('Gdzie stawia się blok i jak ustawia się obrona za nim. Dobrze dobrane do rywala zabiera mu ulubiony kierunek.')}</h2>${blockTacHtml(tc)}</div>${typeof def2Html==='function'?def2Html(tc):''}`,
    more:()=>`<div class="card"><h2>Ustawienia${tipQ('Ustawienie zawodników w poszczególnych rotacjach przy przyjęciu zagrywki.')}</h2>${p1TacHtml(tc)}</div>
   <div class="card"><h2>Piłki sytuacyjne${tipQ('Gdzie przebijać piłkę, gdy nie da się zaatakować: na środek, w rozgrywającego (utrudnia rozegranie) albo w środkowego (bez krótkiej).')}</h2>${freeTacHtml(tc)}</div>`,
   };
@@ -163,20 +163,20 @@ function matchView(){
 }
 function schedule(ms){clearTimeout(timer);const m=ui.match;if(!m||m.over||m.paused)return;timer=setTimeout(tick,ms==null?ui.speed:ms);}
 function animOn(){return ui.anim!==false&&ui.speed>=800&&typeof requestAnimationFrame!=='undefined';}
-function tick(){const m=ui.match;if(!m||m.over||m.paused||m.animating||ui.to)return;
+function tick(){const m=ui.match;if(!m||m.over||m.paused||m.animating||ui.to||ui.chq)return;
   // powitanie drużyn w hali 3D: pierwsza akcja dopiero po jego zakończeniu
   if(!m.rallies&&typeof v3dOn==='function'&&v3dOn()&&typeof V3D!=='undefined'&&(m._grW=(m._grW||0)+1)<150&&(!V3D.mod||(ui.v3dGr!==m&&typeof V3D.mod.greet==='function')||V3D.mod.busy())){timer=setTimeout(tick,400);return;}if(ui.tab!=='mecz'){m.paused=true;persistLive();return;}
   // decyzje rywala (czas, zmiany) zapadają po zakończonej akcji, przed kolejną zagrywką
   const to1=m.sides[1].to;for(const s of aiTurn(m,1))m.log.push({t:esc(s),c:'sys'});
   if(m.sides[1].to<to1&&ui.speed>=800){m.comm={t:`Czas dla ${m.sides[1].team.short}. Trener rywala chce przerwać serię.`,w:1};startTimeout(1);return;}
   // „Tylko ważne akcje”: zwykła akcja liczy się od razu, bez animacji
-  if(ui.imp&&typeof impNow==='function'&&!impNow(m)){const sl0=m.sets.length,sc0=m.score.slice();const ev0=doRally(m,true);if(!m.over)persistLive();m.comm=rallyComment(m,ev0,m.sets.length>sl0,sc0);
+  if(ui.imp&&typeof impNow==='function'&&!impNow(m)){const sl0=m.sets.length,sc0=m.score.slice();const ev0=doRally(m,true);if(ev0.pend){chStart(m,ev0,sl0,sc0);return;}if(!m.over)persistLive();m.comm=rallyComment(m,ev0,m.sets.length>sl0,sc0);
     if(ev0.setEnd&&!m.over){ui.toReq=false;startSetBreak();return;}if(ui.toReq&&!m.over){ui.toReq=false;startTimeout(0);return;}render();schedule(90);return;}
   if(animOn()){m.comm=null;document.querySelectorAll('.mcom').forEach(e=>{e.textContent='';e.className='mcom';});}
   const hall=ui.mview!=='klasyczny'&&document.getElementById('mcv');const pre=animOn()&&hall?formation(m):null;
   const sl=m.sets.length,sc=m.score.slice();
-  const ev=doRally(m,true);if(!m.over)persistLive();const cm=rallyComment(m,ev,m.sets.length>sl,sc);
-  const after=()=>{m.comm=cm;if(ev.setEnd&&!m.over){ui.toReq=false;startSetBreak();return true;}if(ui.toReq&&!m.over){ui.toReq=false;startTimeout(0);return true;}return false;};
+  const ev=doRally(m,true);if(!m.over&&!ev.pend)persistLive();const cm=ev.pend?null:rallyComment(m,ev,m.sets.length>sl,sc);
+  const after=()=>{if(ev.pend){chStart(m,ev,sl,sc);return true;}m.comm=cm;if(ev.setEnd&&!m.over){ui.toReq=false;startSetBreak();return true;}if(ui.toReq&&!m.over){ui.toReq=false;startTimeout(0);return true;}return false;};
   if(animOn()){m.animating=true;const fin=()=>{m.animating=false;if(after())return;render();schedule(ui.speed>=1600?650:380);};if(hall)hallAnim(m,pre,ev,fin);else animateRally(ev,fin);}
   else{if(after())return;render();schedule();}}
 function animateRally(ev,done){
@@ -219,7 +219,9 @@ function setDelta(m,no,score){const teams=[],players=[];m.sides.forEach((sd,i)=>
   teams.push(t);players.push(L);});m.lastSet={no,score,teams,players};}
 function doRally(m,skipAI){let ret;ui.talkRes=null;if(!m.quick&&m._snapSet!==m.setNo)setSnap(m);
   if(!skipAI)for(const s of aiTurn(m,1))m.log.push({t:esc(s),c:'sys'});
-  const ev=stepRally(m);m.hl=ev.act;ret=ev;
+  const ev=stepRally(m);m.hl=ev.act;ret=ev;if(ev.pend)return ev;
+  return rallyPost(m,ev);}
+function rallyPost(m,ev){m.hl=ev.act;const ret=ev;
   m.log.push({t:`<b class="sc">${ev.score[0]}:${ev.score[1]}</b> ${esc(ev.text)}`,c:ev.winner===0?'w':'l'});
   for(const n of ev.notes||[])m.log.push({t:esc(n),c:'sys'});
   if(ev.setEnd&&!m.quick){setDelta(m,ev.setNo,ev.score);setSnap(m);}
