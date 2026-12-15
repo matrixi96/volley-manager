@@ -114,7 +114,8 @@ IX_T.odrz={t:p=>`${p.first} ${p.last}: odrzuciłeś ofertę za mnie`,
 //    Kluby komputera: zarząd przenosi niewydane pieniądze na transfery w kolejnym sezonie. Właściciel nie zabiera pieniędzy
 //    (nikt nie ma tu długów do pokrycia poza kredytem, który spłaca sam klub).
 const SURPLUS_TH=[6000000,3000000,2000000];
-function surTh(){return SURPLUS_TH[LG_LV[myLg()]]||2000000;}
+// v281: jeden próg dla całej ekonomii — rezerwa bezpieczeństwa z budżetu (budResTh), zależna od ligi
+function surTh(){return budResTh();}
 function surAmt(){return SAVE.fin?round5k(Math.max(0,SAVE.fin.bal-surTh())):0;}
 function surApply(kind,auto){const b=BUD();const X=surAmt();const s=S();if(!b||!X||!s)return;const sv=SAVE.sur;if(sv&&sv.n===s.n&&sv.done)return;
   const counted=Math.min(X,b.res||0);const add=round5k(X-counted*BUD_RES_K);b.res=Math.max(0,(b.res||0)-counted);let txt='';
@@ -124,8 +125,7 @@ function surApply(kind,auto){const b=BUD();const X=surAmt();const s=S();if(!b||!
   else txt='pieniądze zostają na koncie';
   SAVE.sur={n:s.n,done:1,kind,txt};news(`💼 Nadwyżka finansowa: ${txt}${auto?' (dyrektor finansowy)':''}.`);if(!auto){ui.spMsg=null;save();render();}}
 {const _bl=budLeft;budLeft=function(){const r=_bl.apply(this,arguments);try{const b=BUD();if(b){r.tr+=(b.surTr||0);r.wg+=(b.surWg||0);}}catch(e){}return r;};}
-{const _bc3=budgetCard;budgetCard=function(){const h=_bc3.apply(this,arguments);try{const b=BUD();const s=S();if(b&&(b.surTr||b.surWg))return h+`<div class="card small"><b>💼 Nadwyżka w tym sezonie:</b> ${b.surTr?`+${fmt(b.surTr)} na transfery`:''}${b.surTr&&b.surWg?' · ':''}${b.surWg?`+${fmt(b.surWg)} na płace`:''} (wliczone w budżety powyżej).</div>`;
-  const X=surAmt();if(X>0&&!(SAVE.sur&&SAVE.sur.n===s.n&&SAVE.sur.done))return h+surCard(X);}catch(e){console.error(e);}return h;};}
+// v281: osobna karta „Nadwyżka finansowa” usunięta — wpływy ponad rezerwę zasilają budżety na bieżąco (budLive w finanse.js)
 function surButtons(X){const L=SAVE.fin&&SAVE.fin.loan;return `<div class="row wrap" style="gap:8px;margin-top:8px"><button class="btn sm" onclick="surApply('tr')">Na transfery (+${fmt(X)})</button><button class="btn sm" onclick="surApply('sez')">Do budżetu sezonu (płace i transfery)</button>${L?`<button class="ghost sm" onclick="surApply('kredyt')">Spłać kredyt</button>`:''}<button class="ghost sm" onclick="surApply('konto')">Zostaw na koncie</button></div>`;}
 function surCard(X){return `<div class="card"><h2>Nadwyżka finansowa</h2><p class="small">Saldo klubu przekracza ${fmt(surTh())} o <b>${fmt(X)}</b>. Zdecyduj, na co przeznaczyć tę kwotę w tym sezonie. Rozbudowę obiektów możesz też opłacić z konta w zakładce Infrastruktura.</p>${surButtons(X)}</div>`;}
 {const _mb2=mailBodyHtml;mailBodyHtml=function(m){const b=m.b||{};if(b.type!=='surplus')return _mb2.apply(this,arguments);const s=S();const done=SAVE.sur&&SAVE.sur.n===b.n&&SAVE.sur.done;const X=surAmt();
@@ -135,11 +135,10 @@ function surCard(X){return `<div class="card"><h2>Nadwyżka finansowa</h2><p cla
 function surPol(){return (SAVE.opt&&SAVE.opt.surPol)||'sez';}
 function surSetPol(v){SAVE.opt=SAVE.opt||{};SAVE.opt.surPol=v;save();render();}
 const SUR_POL=[['sez','Budżet sezonu (60% płace, 40% transfery)'],['tr','Wszystko na transfery'],['konto','Zostaw na koncie'],['ask','Pytaj mnie co sezon']];
-function surPolHtml(){return `<div class="row wrap small" style="gap:8px;align-items:center"><span>Nadwyżkę ponad bezpieczne saldo (${fmt(surTh())}) zarząd na początku sezonu przeznacza na:</span><select onchange="surSetPol(this.value)">${SUR_POL.map(([k,t])=>`<option value="${k}" ${surPol()===k?'selected':''}>${t}</option>`).join('')}</select></div>`;}
-{const _ns=nextSeason;nextSeason=function(){const r=_ns.apply(this,arguments);try{if(SAVE.team!=null&&SAVE.fin&&S()){const X=surAmt();if(X>0){budPlan();const pol=surPol();
-  if(pol!=='ask'&&!SAVE.ownClub){surApply(pol,true);if(typeof sendMail==='function')sendMail({cat:'fin',from:'Zarząd klubu',t:'Nadwyżka finansowa rozdysponowana',s:SAVE.sur?SAVE.sur.txt:'',b:{type:'surplus',n:S().n,th:surTh()},lab:'Finanse'});}
-  else if(typeof sendMail==='function')sendMail({cat:'fin',from:'Dyrektor finansowy',t:'Nadwyżka finansowa do rozdysponowania',s:`${fmt(X)} ponad bezpieczne saldo`,b:{type:'surplus',n:S().n,th:surTh()},act:1,lab:'Finanse'});}}}catch(e){console.error(e);}return r;};}
-{const _bc4=budgetCard;budgetCard=function(){const h=_bc4.apply(this,arguments);try{if(SAVE.team!=null&&!SAVE.ownClub)return h+`<div class="card">${surPolHtml()}</div>`;}catch(e){console.error(e);}return h;};}
+const SUR_POL2=[['tr','połowa na transfery'],['sez','na transfery i pensje (30% + 20%)'],['konto','zostają na koncie']];
+function surPolHtml(){const p=surPol()==='ask'?'tr':surPol();return `<div class="row wrap small" style="gap:8px;align-items:center"><span>Nieplanowane wpływy w trakcie sezonu (sprzedaż zawodników, nagrody, premie, dotacje i pieniądze ponad rezerwę ${fmt(budResTh())}):</span><select onchange="surSetPol(this.value)">${SUR_POL2.map(([k,t])=>`<option value="${k}" ${p===k?'selected':''}>${t}</option>`).join('')}</select></div>`;}
+// v281: rozdział nadwyżki na starcie sezonu usunięty — plan sezonu sam liczy oszczędności ponad rezerwę
+{const _bc4=budgetCard;budgetCard=function(){const h=_bc4.apply(this,arguments);try{if(SAVE.team!=null)return h+`<div class="card">${surPolHtml()}</div>`;}catch(e){console.error(e);}return h;};}
 // kluby komputera: niewydane pieniądze na transfery przechodzą na kolejny sezon (do 30% przychodu)
 {const _ab2=aiBudgets;aiBudgets=function(){const keep={};try{for(const t of TEAMS){const a=SAVE.ai[t.idx];if(a&&t.idx!==SAVE.team&&a.bud>0)keep[t.idx]=a.bud;}}catch(e){}
   const r=_ab2.apply(this,arguments);try{for(const i in keep){const a=SAVE.ai[i];if(!a)continue;a.bud=round5k(Math.min(a.bud+Math.min(keep[i]*0.15,a.bud*0.25),Math.max(aiRev(+i)*0.5,600000)));}}catch(e){console.error(e);}return r;};}

@@ -65,7 +65,7 @@ function ocCrestCh(f,v){const o=ocDraft();if(!o.crest||typeof o.crest!=='object'
 // (także zapisy, w których klub założono przed tą zmianą — jeśli to wciąż pierwszy sezon kariery)
 const OC_CAPITAL=250000;
 function ocCapital(){if(SAVE.team==null||!SAVE.custom||SAVE.custom.idx!==SAVE.team||SAVE.ocCap||!S())return;if(SAVE.coach&&SAVE.coach.seasons)return;
-  const b=BUD();if(!b)return;SAVE.ocCap=S().n;b.trAdd=(b.trAdd||0)+OC_CAPITAL;money(OC_CAPITAL,'Sponsor');finLog('Kapitał założycielski od założycieli klubu',OC_CAPITAL);
+  const b=BUD();if(!b)return;SAVE.ocCap=S().n;b.trAdd=(b.trAdd||0)+OC_CAPITAL;b.resTop=(b.resTop==null?b.res||0:b.resTop)+OC_CAPITAL;money(OC_CAPITAL,'Sponsor');finLog('Kapitał założycielski od założycieli klubu',OC_CAPITAL);
   sendMail({cat:'fin',from:'Zarząd klubu',t:'Kapitał założycielski: 250 tys. zł na transfery',s:'Założyciele klubu przekazali pieniądze na wzmocnienie składu',act:0,b:{type:'text',x:'Założyciele klubu przekazali na start 250 tys. zł. Cała kwota trafia do budżetu transferowego na ten sezon — wykorzystaj ją na wzmocnienie młodego składu.'}});}
 {const _fc=foundClub;foundClub=function(){const r=_fc.apply(this,arguments);try{ocCapital();save();}catch(e){console.error(e);}return r;};}
 // jednorazowo po aktualizacji: przelicz budżety bieżącego sezonu według nowych zasad (wydane kwoty zostają)

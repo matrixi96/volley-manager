@@ -252,7 +252,7 @@ function wageBill(){return payroll()+staffPay();}
 function budLeft(){const b=BUD();if(!b)return {tr:0,wg:0,op:0};return {tr:b.tr+(b.trAdd||0)+(b.extra||0)-b.trUsed,wg:b.wg-wageBill(),op:b.op-b.opUsed-maintenance()*12};}
 // księgowanie: money() przekazuje tu każdy ruch
 function budBook(amt,cat){const b=SAVE.team!=null&&S()?BUD():null;if(!b)return;
-  if(cat==='Transfery'||cat==='Odprawy'){if(amt<0)b.trUsed+=-amt;else b.trAdd=(b.trAdd||0)+amt*0.5;}// połowa wpływów ze sprzedaży wraca do budżetu transferowego
+  if(cat==='Transfery'||cat==='Odprawy'){if(amt<0)b.trUsed+=-amt;else{b.trAdd=(b.trAdd||0)+amt*0.5;b.resTop=(b.resTop==null?b.res||0:b.resTop)+amt;}}// połowa wpływów ze sprzedaży wraca do budżetu transferowego (i nie liczy się drugi raz jako nadwyżka)
   if(cat==='Infrastruktura'||cat==='Marketing')if(amt<0)b.opUsed+=-amt;}// obóz: jednorazowo z salda, poza budżetem operacyjnym
 // opis wpływu decyzji na budżety: d={tr,wg,op} (wydatek dodatni)
 function budImpact(d,note){const b=BUD();if(!b)return '';const L=budLeft();const rows=[];
@@ -290,28 +290,35 @@ function staffGapCost(){try{const have=staffCountNS();const lim=staffLimit();ret
 function budMins(){const wb=wageBill(),mn=maintenance()*12;return {wg:wb+Math.max(50000,wb*0.03)+staffGapCost(),op:mn+20000};}
 function budSliders(b,sp0){const sp=budFree();const M=budMins();const free=b.pool-M.wg-M.op;const prev=k=>{const t=Object.assign({},sp);return budSplitAmt(b.pool,t,b.res)[k];};
   const head=`<div class="small" style="margin:6px 0;grid-column:1/-1">Pula na sezon: <b>${fmt(b.pool)}</b> · najpierw zarezerwowane: obecne pensje z zapasem <b>${fmt(M.wg)}</b> i utrzymanie obiektów <b>${fmt(M.op)}</b> · <b class="${free>0?'good':'bad'}">wolne do podziału: ${fmt(Math.max(0,free))}</b></div>`;
-  if(free<=0)return `<div class="budsp"><b>Podział budżetu</b>${head}<div class="small bad">Suwaki są wyłączone — obecne pensje i utrzymanie obiektów zajmują całą pulę, więc nie ma czego dzielić. Budżet transferowy pochodzi teraz z oszczędności klubu (${fmt(b.tr)}).</div>
-    <div class="small mut" style="margin-top:4px">Jak to zmienić: sprzedaj lub odeślij drogich zawodników (pensje), podpisz więcej sponsorów, awansuj (wyższe wpływy) albo poproś zarząd o pieniądze.</div></div>`;
+  if(free<=0){const w=wageShare();return `<div class="budsp"><b>Podział budżetu</b>${head}<div class="small bad"><b>${w>budWgShare()+0.03?`Pensje (${Math.round(w*100)}% przychodów, bezpiecznie ok. ${Math.round(budWgShare()*100)}%) i utrzymanie obiektów`:'Obecne pensje i utrzymanie obiektów'} zajmują całą pulę sezonu</b> — dlatego nie ma czego dzielić suwakami, a na transfery idą tylko oszczędności ponad rezerwę ${fmt(budResTh())} i wpływy w trakcie sezonu (${fmt(b.tr+(b.trAdd||0)+(b.surTr||0)+(b.extra||0))}).</div>
+    <div class="small mut" style="margin-top:4px">Jak to zmienić: nie przedłużaj drogich kontraktów rezerwowych, sprzedaj lub odeślij zawodnika, podpisz sponsorów, awansuj albo poproś zarząd o pieniądze.</div></div>`;}
   const wgMax=budSplitAmt(b.pool,Object.assign({},sp,{wg:1,op:0,tr:0}),b.res).wg;const wgCap=wgMax<=b.wg+5000;
   return `<div class="budsp"><b>Podział budżetu</b>${head}${[['tr','Transfery'],['wg','Pensje (zapas na nowe kontrakty)'],['op','Funkcjonowanie (budowy, obóz)']].map(([k,l])=>`<label>${l} <b>${Math.round(sp[k]*100)}%</b> <span class="small mut">→ ${fmt(b[k])}</span><input type="range" min="0" max="100" value="${Math.round(sp[k]*100)}" oninput="this.previousElementSibling.previousElementSibling.textContent=this.value+'%'" onchange="budSetSplit('${k}',this.value)"></label>`).join('')}
    <div class="small mut" style="grid-column:1/-1">Przesunięcie suwaka od razu przelicza budżety (kwoty obok). Pensji i utrzymania nie da się zejść poniżej zarezerwowanego minimum.</div></div>`;}
 // raport dyrektora co miesiąc: ostrzega, gdy budżet się kończy
-function budMonthly(){const b=BUD();if(!b)return;const L=budLeft();const fs=finSk();const msg=[];
+// v281: budżet na bieżąco — pieniądze, które w trakcie sezonu przybędą na koncie ponad rezerwę (ponad to, co plan już policzył),
+// zasilają budżety według zasady z Finansów. Liczony jest tylko wzrost ponad najwyższy dotąd stan (bez podwójnego liczenia).
+function budLive(silent){const b=SAVE.team!=null&&S()?BUD():null;if(!b)return;if(b.resTop==null)b.resTop=b.res||0;const cur=budReserve();const d=round5k(cur-b.resTop);if(d<50000)return;
+  b.resTop=cur;const pol=typeof surPol==='function'?surPol():'tr';if(pol==='konto')return;let txt;
+  if(pol==='sez'){const t=round5k(d*0.3),w=round5k(d*0.2);b.surTr=(b.surTr||0)+t;b.surWg=(b.surWg||0)+w;txt=`+${fmt(t)} na transfery i +${fmt(w)} na pensje`;}
+  else{const t=round5k(d*0.5);b.surTr=(b.surTr||0)+t;txt=`+${fmt(t)} na transfery`;}
+  if(!silent)news(`💼 Na koncie przybyło ${fmt(d)} ponad rezerwę — budżety: ${txt}.`);}
+function budMonthly(){budLive();const b=BUD();if(!b)return;const L=budLeft();const fs=finSk();const msg=[];
   const chk=(k,lab,tot,left)=>{if(left<tot*0.1&&!b.warn[k]){b.warn[k]=1;msg.push(`${lab}: ${left<0?`przekroczony o ${fmt(-left)}`:`zostało tylko ${fmt(left)}`}.`);}};
   chk('tr','Budżet transferowy',b.tr+(b.trAdd||0)+(b.extra||0),L.tr);chk('wg','Budżet płacowy',b.wg,L.wg);chk('op','Budżet operacyjny',b.op,L.op);
   if(msg.length&&typeof sendMail==='function')sendMail({cat:'fin',from:fs?`${finName()} (dyrektor finansowy)`:'Zarząd klubu',t:'Budżety: uwaga',s:msg[0],b:{type:'text',x:msg.join(' ')}});}
-function budSeasonMail(noRe){const b=noRe?SAVE.bud:budPlan();if(typeof sendMail!=='function')return;const fs=finSk();
-  sendMail({cat:'fin',from:fs?`${finName()} (dyrektor finansowy)`:'Zarząd klubu',t:`Budżety na sezon: transfery ${fmtShort2(b.tr)}, pensje ${fmtShort2(b.wg)}`,
-    s:'Plan finansowy na nowy sezon',b:{type:'text',x:`Prognoza przychodów ${fmt(round5k(revForecast()))}${fs?'':' (bez dyrektora finansowego zarząd liczy ostrożnie: 85% prognozy)'}. Transfery ${fmt(b.tr)}, pensje ${fmt(b.wg)} rocznie, funkcjonowanie klubu ${fmt(b.op)}. Podział zmienisz w Finanse → Budżety.`}});}
+function budSeasonMail(noRe){const b=noRe?SAVE.bud:budPlan();if(typeof sendMail!=='function')return;const fs=finSk();const trT=b.tr+(b.trAdd||0)+(b.extra||0)+(b.surTr||0);
+  sendMail({cat:'fin',from:fs?`${finName()} (dyrektor finansowy)`:'Zarząd klubu',t:trT<50000?`Budżet na sezon: brak pieniędzy na transfery — pensje zajmują ${Math.round(wageShare()*100)}% przychodów`:`Budżety na sezon: transfery ${fmtShort2(trT)}, pensje ${fmtShort2(b.wg)}`,
+    s:'Plan finansowy na nowy sezon',b:{type:'text',x:`Prognoza przychodów ${fmt(round5k(revForecast()))}${fs?'':' (bez dyrektora finansowego zarząd liczy ostrożnie: 85% prognozy)'}. Transfery ${fmt(trT)}${b.trAdd?` (w tym ${fmt(b.trAdd)} kapitału i ze sprzedaży)`:''}, pensje ${fmt(b.wg)} rocznie, funkcjonowanie klubu ${fmt(b.op)}.${trT<50000?` Pensje i utrzymanie obiektów zajmują całą pulę, więc transfery finansujesz tylko ze sprzedaży zawodników i wpływów w trakcie sezonu (nagrody, premie, dotacje).`:''} Szczegóły w Finanse → Budżety.`}});}
 function fmtShort2(v){return v>=1e6?(Math.round(v/1e5)/10).toString().replace('.',',')+' mln zł':Math.round(v/1000)+' tys. zł';}
 // widok Finanse → Budżety
 function budgetCard(){const b=BUD();if(!b)return '';const L=budLeft();const sp=budSplit();const fs=finSk();
   const bar=(lab,tot,used,desc)=>{const pct=Math.round(used/Math.max(1,tot)*100);return `<div class="bud"><div class="row"><b>${lab}</b><span class="sp"></span><span class="${used>tot?'bad':''}">${fmt(used)} / ${fmt(tot)}</span></div><div class="bbar big"><i class="${pct>100?'over':pct>90?'warn':''}" style="width:${Math.min(100,pct)}%"></i></div><div class="small mut">${desc} · ${used>tot?`<span class="bad">przekroczony o ${fmt(used-tot)}</span>`:`zostaje ${fmt(tot-used)}`}</div></div>`;};
-  const trTot=b.tr+(b.trAdd||0)+(b.extra||0);
+  budLive(true);const trTot=b.tr+(b.trAdd||0)+(b.extra||0)+(b.surTr||0);
   return `<div class="card"><div class="row wrap"><h2 style="margin:0">Budżety na sezon ${sLabel(S().n)}</h2><span class="sp"></span><span class="small mut">${fs?`Dyrektor finansowy: <b>${esc(finName())}</b> (${fs}/20) · planuje ${Math.round(budAcc()*100)}% prognozy`:'Brak dyrektora finansowego: zarząd planuje ostrożnie (85% prognozy). Zatrudnisz go w zakładce Sztab.'}</span></div>
    <div class="small mut" style="margin:4px 0 10px">Do podziału: <b>${fmt(b.pool)}</b> (prognoza przychodów + część oszczędności).</div>
-   ${bar('Transferowy',trTot,b.trUsed,`odstępne i premie za podpis${b.trAdd?` · +${fmt(b.trAdd)} ze sprzedaży`:''}${b.extra?` · +${fmt(b.extra)} od zarządu`:''}`)}
-   ${bar('Płacowy (rocznie)',b.wg,wageBill(),'pensje zawodników i sztabu')}
+   ${bar('Transferowy',trTot,b.trUsed,`odstępne i premie za podpis${b.trAdd?` · +${fmt(b.trAdd)} ze sprzedaży`:''}${b.surTr?` · +${fmt(b.surTr)} z wpływów w trakcie sezonu`:''}${b.extra?` · +${fmt(b.extra)} od zarządu`:''}`)}
+   ${bar('Płacowy (rocznie)',b.wg+(b.surWg||0),wageBill(),`pensje zawodników i sztabu${b.surWg?` · +${fmt(b.surWg)} z wpływów w trakcie sezonu`:''}`)}
    ${bar('Operacyjny',b.op,b.opUsed+maintenance()*12,'utrzymanie obiektów, budowy, marketing (obóz płacony osobno z salda)')}
    ${budSliders(b,sp)}
    <div class="row" style="gap:8px;margin-top:8px">${b.extra?'<span class="small mut">Zarząd dołożył już pieniądze w tym sezonie.</span>':`<button class="ghost sm" onclick="budAsk()">🏦 Poproś zarząd o +${fmt(round5k(Math.max(150000,b.tr*0.25)))} na transfery</button><span class="small mut">zaufanie zarządu −6</span>`}</div></div>`;}
@@ -357,7 +364,8 @@ function budRefresh(){const b=BUD();const s=S();if(!b||!s||b.n!==s.n)return;cons
 
 // ostrzeżenie, gdy pensje zjadają zbyt dużą część przychodów
 function wageShare(){const rev=Math.max(1,revForecast()-fixedYear());return wageBill()/rev;}
-{const _bc2=budgetCard;budgetCard=function(){const h=_bc2.apply(this,arguments);try{const w=wageShare();if(w>budWgShare()+0.03)return h+`<div class="card tmsg no"><b>⚠ Pensje to ${Math.round(w*100)}% przychodów</b> — bezpieczny poziom to ok. ${Math.round(budWgShare()*100)}%. Zarząd nie zgodzi się na kolejne podwyżki, dopóki kontrakty nie spadną. Dobre sposoby: nie przedłużaj drogich kontraktów rezerwowych, sprzedaj zawodnika, zdobądź sponsorów albo awansuj (wyższe przychody).</div>`;}catch(e){}return h;};}
+{const _bc2=budgetCard;budgetCard=function(){const h=_bc2.apply(this,arguments);try{const w=wageShare();const b=BUD();const M=budMins();if(b&&b.pool-M.wg-M.op<=0)return h;// ten sam problem opisuje już karta budżetu
+  if(w>budWgShare()+0.03)return h+`<div class="card tmsg no"><b>⚠ Pensje to ${Math.round(w*100)}% przychodów</b> — bezpieczny poziom to ok. ${Math.round(budWgShare()*100)}%. Zarząd nie zgodzi się na kolejne podwyżki, dopóki kontrakty nie spadną. Dobre sposoby: nie przedłużaj drogich kontraktów rezerwowych, sprzedaj zawodnika, zdobądź sponsorów albo awansuj (wyższe przychody).</div>`;}catch(e){}return h;};}
 
 // ===== Social media klubu: obserwujący, feed, styl komunikacji, akcje, kryzysy, specjalista =====
 const SOC_LG_REF=[25000,9000,3500,14000,3000,32000,8000,30000,5000];// typowa liczba obserwujących klubu w lidze
