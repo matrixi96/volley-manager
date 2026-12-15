@@ -137,6 +137,17 @@ function ebDef(bset,trip,tip,z6){
 // R1 bez zamiany: atakujący nabiega lewym torem, przyjmujący z pierwszej linii prawym
 function laneS(o,sw){return sw&&isFrontZ(o.zone)&&(o.role==='A'||o.role==='P')?(o.role==='A'?1.3:7.8):lane(o);}
 function lane(o){if(o.role==='A')return 7.8;if(o.role==='S')return 4.1;if(o.role==='P')return isFrontZ(o.zone)?1.3:4.6;return 4.5;}
+// gdzie leci atak (strona broniąca: x od linii końcowej 0…9 do siatki, y w poprzek 0…9); al = tor atakującego (jego y)
+function mvShot(d,sh,al,on){const yl=9-al;const eL=yl<4.5?0:9,eC=9-eL;const toE=(e,w)=>e?9-w:w;const r=R;
+  if(d==='tip')return sh==='roll'?[3.4+r()*2.2,clamp(yl+(r()-0.5)*3.4,0.4,8.6)]:[6.2+r()*1.5,clamp(yl+(r()-0.5)*2,0.4,8.6)];
+  if(d==='line'){if(sh==='corner'){const bl=on&&r()<0.5,sl=on&&!bl;return [bl?0.04:0.15+r()*1.3,sl?toE(eL,0.04):toE(eL,0.12+r()*1.1)];}
+    if(sh==='short')return [3.4+r()*2.4,toE(eL,0.15+r()*1.3)];return [0.5+r()*3.2,clamp(yl+(r()-0.5)*1.8,0.3,8.7)];}
+  if(d==='cross'){if(sh==='sharp')return [5.4+r()*1.9,on?toE(eC,0.04):toE(eC,0.15+r()*1.1)];
+    if(sh==='deep')return [on?0.04:0.15+r()*1.5,toE(eC,0.2+r()*3.4)];
+    if(sh==='seam')return [2.4+r()*1.8,toE(eC,2.2+r()*1.8)];return [1+r()*3.6,toE(eC,0.6+r()*3.8)];}
+  if(sh==='seam')return [2.6+r()*2.2,r()<0.5?2.4+r()*1.2:5.4+r()*1.2];
+  if(d==='midS')return [0.8+r()*3.2,3.4+r()*2.2];if(d==='midL')return [0.8+r()*3.4,0.4+r()*2.4];if(d==='midR')return [0.8+r()*3.4,6.2+r()*2.4];
+  return [0.6+r()*7.2,0.6+r()*7.8];}
 function hallAnim(m,pre,ev,done){
   const cv=document.getElementById('mcv');if(!cv||!ev.seq||!ev.seq.length){done();return;}
   const P={};for(const o of pre)P[o.id]=Object.assign({},o,{j:0});const scene=Object.values(P);
@@ -149,13 +160,19 @@ function hallAnim(m,pre,ev,done){
   const baseDef=(i,moves)=>{for(const o of side(i)){const fr=isFrontZ(o.zone);if(!fr&&dia(i)){const q=diaPos(o,i);moves.push(mvTo(o,q[0],q[1]));continue;}moves.push(mvTo(o,fr?8.2:2.9,defY(o)));}};
   const cur={};for(const o of scene)cur[o.id]=[o.x,o.y];const cx=o=>cur[o.id][0],cy=o=>cur[o.id][1];
   const seq=ev.seq;let p1k=0,lateId=null,lastAtt=null,lastK='srv',lastLy=4.5,lastAttD=null,lastMix=null,lastSq=0.7,tSide=null,tCnt=0;
+  const shotLoc=s2=>mvShot(s2.tip||s2.d==='tip'?'tip':(s2.d||lastAttD),s2.sh||'n',lastLy,!!s2.ln);
+  // punkt skończonego ataku: z kilku możliwych miejsc w danym kierunku wybiera to najdalej od obrońców (atakujący szuka dziury)
+  const killLoc=(s2,i)=>{let best=null,bd=-1;for(let n=0;n<3;n++){const q=shotLoc(s2);const [X,Y]=gl(i,q[0],q[1]);let md=9;for(const b of side(i))md=Math.min(md,Math.hypot(cx(b)-X,cy(b)-Y));if(md>bd){bd=md;best=q;}}return best;};
   for(let t=1;t<seq.length;t++){const s=seq[t];const o=s.id?P[s.id]:null;const moves=[];let to,peak=0,dur=700,ph='';
     if(s.k==='rec'||s.k==='ace'){const rs=s.s,ss=1-rs;baseDef(ss,moves);
       const st=side(rs).find(x=>x.role==='R');if(st&&s.k==='rec')moves.push(mvTo(st,8.2,5.8));
       // skrót: przyjmujący wychodzi do przodu (ok. 2,5 m od siatki)
-      let ox=cx(o),oy=cy(o);if(s.z==='short'){[ox,oy]=gl(o.i,6.5,o.i===0?cy(o):9-cy(o));moves.push({id:o.id,x:ox,y:oy});}
+      let ox=cx(o),oy=cy(o);if(s.z==='short'){[ox,oy]=gl(o.i,6.0+R()*1.2,(o.i===0?cy(o):9-cy(o))+(R()-0.5)*1.6);moves.push({id:o.id,x:ox,y:oy});}
+      else if(!(s.k==='ace'&&!s.sh)){// zagrywka rzadko trafia idealnie w przyjmującego: krok w bok, do przodu albo do tyłu
+        const [lx0,ly0]=o.i===0?[ox,oy]:[18-ox,9-oy];const [nx,ny]=gl(o.i,clamp(lx0+(R()-0.55)*(s.k==='ace'?2.8:2.2),-0.6,6.5),clamp(ly0+(R()-0.5)*(s.k==='ace'?3:2.4),0.2,8.8));ox=nx;oy=ny;moves.push({id:o.id,x:ox,y:oy});}
       if(s.k==='ace'&&!s.sh){// piłka spada obok przyjmującego – nikt jej nie dotyka
-        const lx=(rs===0?ox+0.9:ox-0.9),ly=oy+(oy<4.5?1.0:-1.0);moves.push({id:o.id,x:(ox+lx)/2,y:(oy+ly)/2});to={x:lx,y:ly,h:0};ph=s.z==='short'?'As — skrót za siatkę':'As — piłka nie do przyjęcia';}
+        let best=null,bd=-1;for(let n=0;n<4;n++){const ln=R()<0.1;let qx=0.3+R()*6.2,qy=0.3+R()*8.4;if(ln){if(R()<0.5)qx=0.04;else qy=R()<0.5?0.04:8.96;}const [X,Y]=gl(rs,qx,qy);let md=9;for(const b of side(rs))md=Math.min(md,Math.hypot(cx(b)-X,cy(b)-Y));if(md>bd){bd=md;best=[X,Y];}}
+        const [lx,ly]=best;const vx=lx-ox,vy=ly-oy,dd=Math.hypot(vx,vy)||1;const rr=Math.min(dd-0.5,1.8);moves.push({id:o.id,x:ox+vx/dd*rr,y:oy+vy/dd*rr});to={x:lx,y:ly,h:0};ph=s.z==='short'?'As — skrót za siatkę':'As — piłka nie do przyjęcia';}
       else{to={x:ox,y:oy,h:0.9};ph=s.k==='ace'?'Zagrywka — przyjęcie nieudane':s.z==='short'?'Zagrywka — skrót':'Zagrywka';}
       peak=4.3;dur=1050;}
     else if(s.k==='mix'){const i=s.s;const [X,Y]=gl(i,s.px??7,s.py??4.5);(s.ids||[]).forEach((id,k)=>{if(P[id])moves.push({id,x:X+(k?0.7:0),y:Y+(k?0.35:0)});});to={x:X,y:Y,h:s.srv?0:0.9};peak=s.srv?4.3:1.6;dur=s.srv?1050:900;ph=s.srv?'As — zagrywka między dwóch przyjmujących':'Nieporozumienie!';if(s.srv)baseDef(1-s.s,moves);lastMix=[s.px??7,s.py??4.5];}
@@ -203,14 +220,18 @@ function hallAnim(m,pre,ev,done){
       if(s.ml)ph=s.mc?'Środkowy w ciemno — pojedynczy blok':'Zmylony środkowy — pojedynczy blok';}
     else if(s.k==='blk'){to={x:cx(o),y:cy(o),h:3.0};dur=230;ph=s.tool?'Obicie bloku!':'Blok!';}
     else if(s.k==='whistle'){const i=s.s;const [X,Y]=s.why==='net'?gl(i,7.6+R()*0.8,1+R()*7):gl(i,2+R()*4,1+R()*7);to={x:X,y:Y,h:0};dur=s.why==='net'?420:520;peak=s.why==='net'?0.3:0.5;ph=s.why==='net'?'Gwizdek! Blokujący dotknął siatki':'Gwizdek! Atak z drugiej linii sprzed linii 3 m';}
-    else if(s.k==='dig'){const sp=s.free?0.5:1.4;const dx=(R()-0.5)*sp,dy=(R()-0.5)*sp;moves.push({id:o.id,x:cx(o)+dx,y:cy(o)+dy});to={x:cx(o)+dx,y:cy(o)+dy,h:s.free?0.85:0.35};dur=s.free?900:s.tip?620:s.cov?520:430;peak=s.free?2.6:s.tip?1.4:s.cov?1.1:0;ph=s.free?'Przebicie':s.tip?'Kiwka — obrona':s.cov?'Asekuracja!':'Atak — obrona';}
-    else if(s.k==='floor'){const i=s.s;let lx,ly;if(s.mix&&lastMix){lx=lastMix[0]+(R()-0.5)*0.6;ly=lastMix[1]+(R()-0.5)*0.6;}else if(s.blk){lx=7.4+R()*0.8;ly=lastAtt?lastLy+(R()-0.5):4.5;}else if(s.tip){lx=6.4+R()*1.2;ly=9-lastLy+(R()-0.5)*1.6;}else if(s.d==='line'){lx=0.5+R()*2.6;ly=clamp(9-lastLy+(R()-0.5)*1.2,0.3,8.7);}else if(s.d==='cross'){lx=1+R()*3.2;ly=clamp(lastLy+(R()-0.5)*1.8,0.3,8.7);}else if(s.d==='midS'){lx=0.8+R()*3;ly=3.6+R()*1.8;}else if(s.d==='midL'){lx=1+R()*3;ly=0.6+R()*2;}else if(s.d==='midR'){lx=1+R()*3;ly=6.4+R()*2;}else{lx=0.6+R()*7.2;ly=0.6+R()*7.8;}const [X,Y]=gl(i,lx,ly);to={x:X,y:Y,h:0};
+    else if(s.k==='dig'){let dx,dy;if(s.free||s.cov||!(s.d||s.tip)){const sp=s.free?0.5:1.4;dx=(R()-0.5)*sp;dy=(R()-0.5)*sp;}
+        else{const q=shotLoc(s);const [X,Y]=gl(s.s,q[0],q[1]);const vx=X-cx(o),vy=Y-cy(o),dd=Math.hypot(vx,vy)||1;const reach=Math.min(dd,s.tip?2.6:2.0)*(0.75+R()*0.25);dx=vx/dd*reach;dy=vy/dd*reach;if(dd>1.4)moves.push({id:o.id,x:cx(o)+dx,y:cy(o)+dy,j:0});}
+      if(!moves.length)moves.push({id:o.id,x:cx(o)+dx,y:cy(o)+dy});const far=Math.hypot(dx,dy)>1.4;to={x:cx(o)+dx,y:cy(o)+dy,h:s.free?0.85:far?0.2:0.35};dur=s.free?900:s.tip?620:s.cov?520:430;peak=s.free?2.6:s.tip?1.4:s.cov?1.1:0;ph=s.free?'Przebicie':s.tip?'Kiwka — obrona':s.cov?'Asekuracja!':Math.hypot(dx,dy)>1.4?'Obrona w rzucie!':'Atak — obrona';}
+    else if(s.k==='floor'){const i=s.s;let lx,ly;if(s.mix&&lastMix){lx=lastMix[0]+(R()-0.5)*0.6;ly=lastMix[1]+(R()-0.5)*0.6;}else if(s.blk){lx=7.4+R()*0.8;ly=lastAtt?lastLy+(R()-0.5):4.5;}else if((s.d||s.tip)&&lastAtt){[lx,ly]=killLoc(s,i);}else if(s.tip){lx=6.4+R()*1.2;ly=9-lastLy+(R()-0.5)*1.6;}else if(s.d==='line'){lx=0.5+R()*2.6;ly=clamp(9-lastLy+(R()-0.5)*1.2,0.3,8.7);}else if(s.d==='cross'){lx=1+R()*3.2;ly=clamp(lastLy+(R()-0.5)*1.8,0.3,8.7);}else if(s.d==='midS'){lx=0.8+R()*3;ly=3.6+R()*1.8;}else if(s.d==='midL'){lx=1+R()*3;ly=0.6+R()*2;}else if(s.d==='midR'){lx=1+R()*3;ly=6.4+R()*2;}else{lx=0.6+R()*7.2;ly=0.6+R()*7.8;}const [X,Y]=gl(i,lx,ly);to={x:X,y:Y,h:0};
       if(!s.blk&&!s.mix){// najbliższy obrońca rzuca się do piłki, ale nie sięga
         let nb=null,nd=1e9;for(const b of side(i)){const dd=Math.hypot(cx(b)-X,cy(b)-Y);if(dd<nd){nd=dd;nb=b;}}
         if(nb&&nd>0.6){const f=Math.max(0,(nd-0.7)/nd);moves.push({id:nb.id,x:cx(nb)+(X-cx(nb))*f,y:cy(nb)+(Y-cy(nb))*f});}}
-      dur=s.blk?520:s.tip?620:440;peak=s.tip?1.2:0;ph=s.mix?'Piłka spada między zawodnikami':s.blk?'Blok punktowy':s.tip?'Kiwka — punkt':s.d==='line'?'Po prostej — punkt':s.d==='cross'?'Po skosie — punkt':s.d==='midS'?'Prosto przez środek — punkt':s.d==='midL'||s.d==='midR'?'Ze środka po skosie — punkt':'Atak — punkt';}
-    else if(s.k==='out'){const i=s.s;const how=s.how||(R()<0.6?'long':'wide');const lx=how==='long'?-1.3:1+R()*6,ly=how==='long'?1+R()*7:(R()<0.5?-0.8:9.8);const [X,Y]=gl(i,lx,ly);to={x:X,y:Y,h:0};
-      const srv=lastK==='srv';dur=srv?1100:s.tool?620:480;peak=srv?4.3:s.tool?1.6:0.4;ph=s.tool?'Piłka po bloku w aucie — punkt!':(srv?'Zagrywka w aut':'Atak w aut')+(how==='long'?' (za linią końcową)':' (obok boiska)');}
+      dur=s.blk?520:s.tip?620:440;peak=s.tip?1.2:0;ph=s.mix?'Piłka spada między zawodnikami':s.blk?'Blok punktowy':s.ln?'Piłka w linię — punkt!':s.sh==='roll'?'Plasowanie za blok — punkt':s.sh==='sharp'?'Ostry skos — punkt':s.sh==='corner'?'W róg boiska — punkt':s.sh==='seam'?'Między obrońców — punkt':s.sh==='short'&&s.d==='line'?'Krótko po prostej — punkt':s.tip?'Kiwka — punkt':s.d==='line'?'Po prostej — punkt':s.d==='cross'?'Po skosie — punkt':s.d==='midS'?'Prosto przez środek — punkt':s.d==='midL'||s.d==='midR'?'Ze środka po skosie — punkt':'Atak — punkt';}
+    else if(s.k==='out'){const i=s.s;const how=s.how||(R()<0.6?'long':'wide');let lx=how==='long'?-1.3:1+R()*6,ly=how==='long'?1+R()*7:(R()<0.5?-0.8:9.8);
+      if(s.d&&s.d!=='tip'&&!s.tool){const q=mvShot(s.d,s.sh||'n',lastLy,false);const ds=s.nr?0.06+R()*0.22:0.4+R()*1.2;const yl=9-lastLy;const eY=(s.d==='line')===(yl<4.5)?0:9;
+        if(how==='long'){lx=-ds;ly=clamp(q[1],0.3,8.7);}else{ly=eY?9+ds:-ds;lx=clamp(q[0],0.5,8.5);}}const [X,Y]=gl(i,lx,ly);to={x:X,y:Y,h:0};
+      const srv=lastK==='srv';dur=srv?1100:s.tool?620:480;peak=srv?4.3:s.tool?1.6:0.4;ph=s.tool?'Piłka po bloku w aucie — punkt!':s.nr?'Aut o centymetry!':(srv?'Zagrywka w aut':'Atak w aut')+(how==='long'?' (za linią końcową)':' (obok boiska)');}
     else if(s.k==='net'){const srv=lastK==='srv';const fromLeft=srv?(1-s.s)===0:(1-s.s)===0;to={x:9+(fromLeft?-0.25:0.25),y:1+R()*7,h:1.7};dur=srv?950:420;peak=srv?3.0:0;ph=srv?'Zagrywka w siatkę — piłka nie przeszła na drugą stronę':'Atak w siatkę';}
     else continue;
     for(const mv of moves)cur[mv.id]=[mv.x,mv.y];

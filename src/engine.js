@@ -278,6 +278,8 @@ function rally(m,ex){
   seq.push({k:'floor',s:D});return {winner:S,type:'kill',act,seq,text:log.join(' → ')};
 }
 var KB=0.56;
+// kształt uderzenia: premia do skończenia i mnożnik błędu (w sumie zbliżone do zera — więcej różnorodności bez zmiany balansu)
+const SH_KILL={sharp:0.045,corner:0.045,seam:0.028,short:0.018,deep:-0.004};const SH_ERR={sharp:1.25,corner:1.25,seam:1.06,short:1.03,deep:0.95};
 // typ zagrywki zawodnika (z atrybutów): 0 float, 1 jump float, 2 z wyskoku
 var SRV_T=['float','jump float','z wyskoku'],SRV_POW=[-0.055,-0.025,0.005],SRV_ERR=[0.76,0.86,1.0],ZERR=[1,1.05,0.95,1.05,1.15,1];
 function srvType(p){if((p.sil+p.sko)/2>=13&&p.zag>=11)return 2;if(p.zag>=11||p.tpa>=12)return 1;return 0;}
@@ -389,6 +391,12 @@ function attackPhase(m,A,q,by,log,act,pd){
   else{let c=dirTend(a);const sh=clamp((eff(a,'czy')-8)/12,0,1)*(MENT?0.2:0.12);if(bset===0)c-=sh;if(bset===2)c+=sh;
     if(AD===1)c=c*(1-comply)+0.92*comply;else if(AD===2)c=c*(1-comply)+0.08*comply;dir=R()<c?'cross':'line';}
   const tool=AD===4&&dir!=='tip';
+  // kształt uderzenia (gdzie dokładnie leci piłka): technika i czytanie gry atakującego; trudniejsze kierunki = więcej punktów, ale i więcej autów
+  const prc=clamp((eff(a,'ata')*0.45+eff(a,'czy')*0.35+eff(a,'kiw')*0.2)/20,0,1);let shp='n';{const r=R();
+    if(dir==='cross')shp=r<0.05+prc*0.15?'sharp':r<0.13+prc*0.23?'seam':r<0.4?'deep':'n';
+    else if(dir==='line')shp=r<0.07+prc*0.17?'corner':r<0.19+prc*0.17?'short':'n';
+    else if(dir==='tip')shp=r<0.25+kiwN*0.35?'roll':'n';
+    else if(wing==='M'&&!quick)shp=r<0.1+prc*0.12?'seam':'n';}
   if((AD===1||AD===2)&&wing!=='M'&&dir!=='tip'){a.st.dA++;if(dir===(AD===1?'cross':'line'))a.st.dH++;}
   let z6c=null;if(wing!=='M'&&(dir==='line'||dir==='cross')){if(bset===0)z6c='line';else if(bset===2)z6c=opp.tactics.dsys===1?'rot':'cross';else{const z6=cO.find(x=>!isFront(x.zone)&&dZone(x)===6);const cz=z6?eff(z6.p,'czy'):10;const pc=clamp(0.5+(cz-10)/30,0.3,0.8);z6c=R()<pc?dir:(dir==='line'?'cross':'line');}}
   let blockers=blockGroup(cO,wing,quick,triple);
@@ -401,7 +409,7 @@ function attackPhase(m,A,q,by,log,act,pd){
     if(!quick&&R()<pLate){blockers=blockers.filter(x=>x!==oMid);solo=true;midLate=true;}}
   if(quick&&oMid&&!mCom&&real&&sq>=0.6&&R()<clamp((rz-0.55)*0.8,0,0.25))midLate=true;// krótka szybsza niż reakcja środkowego
   if(solo)log.push(mCom?'środkowy skoczył w ciemno do krótkiej — pojedynczy blok':'rozgrywający zmylił środkowego — pojedynczy blok');
-  seq.push(Object.assign({k:'att',id:a.id,s:A,q:quick,d:dir,w:wing,tr:triple?1:0,z6:z6c,bl:blockers.map(x=>x.p.id)},swp?{sw:1}:{},behind?{bh:1}:{},solo&&oMid?{ml:oMid.p.id,mc:mCom?1:0}:{}));
+  seq.push(Object.assign({k:'att',id:a.id,s:A,q:quick,d:dir,sh:shp,pr:+prc.toFixed(2),w:wing,tr:triple?1:0,z6:z6c,bl:blockers.map(x=>x.p.id)},swp?{sw:1}:{},behind?{bh:1}:{},solo&&oMid?{ml:oMid.p.id,mc:mCom?1:0}:{}));
   a.st.att++;
   const backO=cO.filter(x=>!isFront(x.zone));
   const lineZ=wing==='L4'?1:5,crossZ=wing==='L4'?5:1;
@@ -414,16 +422,16 @@ function attackPhase(m,A,q,by,log,act,pd){
     if(R()<0.03*kc(a,m)){a.st.attErr++;seq.push({k:'net',s:1-A});log.push(setTxt,`kiwka w siatkę${nerves(a,m)}`);rec('tip','err');return {done:true,winner:1-A,type:'attErr'};}
     const d=pickW(midLate&&oMid?covO.concat([oMid]):covO,x=>(x===oMid&&midLate?3:x===offB?(tipOn?6:2.6):dZone(x)===tz?(cover&&!(tipOn&&offB)?4:2):dZone(x)===6?1.3:1)*(0.5+eff(x.p,'czy')/20)).p;
     const dc=(eff(d,'czy')*0.5+eff(d,'szy')*0.25+eff(d,'obr')*0.25)/20;
-    const killT=clamp(0.34+(triple?0.1:0)+(kiwN-0.5)*0.42+(czA-0.5)*0.12+bn(side)-(tipOn?0.2:cover?0.15:0)-(dc-0.5)*0.3+mb(a,m,A)+(AD===3?0.04:0)-(AT===2?0.03:0),0.06,0.62);
-    if(R()<killT){a.st.kill++;seq.push({k:'floor',s:1-A,tip:1});log.push(setTxt,`KIWKA — PUNKT!`);rec('tip','kill');return {done:true,winner:A,type:'kill'};}
-    d.st.dig++;cfUp(d,m,0.2);act.push(d.id);seq.push({k:'dig',id:d.id,s:1-A,tip:1});log.push(setTxt,`kiwka, podbija ${nm(d)}${cover?' (asekuracja za blokiem)':''}`);rec('tip','dig');
+    const killT=clamp(0.34+(triple?0.1:0)+(kiwN-0.5)*0.42+(czA-0.5)*0.12+bn(side)-(tipOn?0.2:cover?0.15:0)-(dc-0.5)*0.3+mb(a,m,A)+(AD===3?0.04:0)-(AT===2?0.03:0)+(shp==='roll'?(cover||tipOn?0.05:-0.04):0),0.06,0.62);
+    if(R()<killT){a.st.kill++;seq.push({k:'floor',s:1-A,tip:1,sh:shp});log.push(setTxt,`KIWKA — PUNKT!`);rec('tip','kill');return {done:true,winner:A,type:'kill'};}
+    d.st.dig++;cfUp(d,m,0.2);act.push(d.id);seq.push({k:'dig',id:d.id,s:1-A,tip:1,sh:shp});log.push(setTxt,`kiwka, podbija ${nm(d)}${cover?' (asekuracja za blokiem)':''}`);rec('tip','dig');
     return {done:false,next:1-A,q:R()<0.45+dc*0.35?2:1,by:d};
   }
   const an=0.1+eff(a,'ata')/20*0.4+eff(a,'sil')/20*0.08+eff(a,'sko')/20*0.22+(a.h-197)/100+sq*0.42+(sq>0.8?(att.role==='P'&&!fr?PIPE_B:!quick&&wing!=='M'?WING_B:0):0)+bn(side)-(fr?0:0.06)+(quick&&sq>0.7?(QUICK_B+(a.szy-12)/20*0.08)*(0.4+ch):0)+mb(a,m,A)+(!fr&&side.tactics.shield&&side.libero?-0.03:0)+(AT===1?0.035:AT===2?-0.015:0)-(swp?SWP:0)-(fb&&fb.rp&&a.id===fb.rec?0.03:0)+(behind?((typeof pairChem==='function'&&real?pairChem(setter,a):ch)-0.6)*0.18:0);
   const nb=solo?1.3:quick?(mCom?2.0:midLate?0.9:1.4):triple?3.0:sq<0.4?2.8:2.2;
   const bs=blockers.reduce((s,x)=>s+(eff(x.p,'blo')*0.55+eff(x.p,'czy')*0.2+eff(x.p,'sko')*0.15+eff(x.p,'szy')*0.1)/20+(x.p.h-197)/120,0)/blockers.length*(0.75+nb*0.12)+bn(opp);
-  const errP=(0.075+(1-sq)*0.08+(0.75-eff(a,'ata')/20)*0.08)*kc(a,m)*(AT===1?1.15:AT===2?0.92:1)*(tool?1.1:1);
-  if(R()<errP){a.st.attErr++;cfHit(a,m,0.8,'ata');const net=R()<0.5;seq.push({k:net?'net':'out',s:1-A});log.push(setTxt,`atak ${net?'w siatkę':'w aut'}${nerves(a,m)}`);rec(dir,'err');return {done:true,winner:1-A,type:'attErr'};}
+  const errP=(0.075+(1-sq)*0.08+(0.75-eff(a,'ata')/20)*0.08)*kc(a,m)*(AT===1?1.15:AT===2?0.92:1)*(tool?1.1:1)*(SH_ERR[shp]||1);
+  if(R()<errP){a.st.attErr++;cfHit(a,m,0.8,'ata');const net=R()<0.5;const nrw=!net&&shp!=='n'&&R()<0.35+prc*0.3;seq.push(net?{k:'net',s:1-A}:{k:'out',s:1-A,d:dir,sh:shp,how:dir==='line'||shp==='sharp'?(R()<0.5?'wide':'long'):shp==='deep'||shp==='corner'?'long':R()<0.6?'long':'wide',nr:nrw?1:0});log.push(setTxt,`atak ${net?'w siatkę':nrw?'w aut o centymetry':'w aut'}${nerves(a,m)}`);rec(dir,'err');return {done:true,winner:1-A,type:'attErr'};}
   // zawodnik drugiej linii odbija się z linii 3 m albo przed nią (w strefie ataku) — błąd
   if(!fr&&!quick){const p3=(0.012+(sq<0.5?0.022:0)+(sq<0.3?0.02:0))*kc(a,m)*(1.25-czA*0.5);
     if(R()<p3){a.st.attErr++;a.st.e3=(a.st.e3||0)+1;seq.push({k:'whistle',s:1-A,why:'3m',id:a.id,src:A});log.push(setTxt,`${nm(a)} wybił się przed linią 3 m — błąd ataku z drugiej linii!`);rec(dir,'err');return {done:true,winner:1-A,type:'f3m'};}}
@@ -461,12 +469,13 @@ function attackPhase(m,A,q,by,log,act,pd){
   if(tipOn)adj+=0.012;
   if(z6c&&z6c!=='rot')adj+=z6c===dir?-0.015:0.01;
   if(tool)adj-=0.06;
+  adj+=SH_KILL[shp]||0;
   const killP=clamp(KB+(MENT?0.034:0)+(an-0.95)*0.6-(dn-0.7)*0.3-(bs-0.8)*0.2+adj,0.15,0.86);
   // część skończonych ataków to piłki po bloku (ręce blokującego → aut)
   const kr=R();if(kr<killP&&blockers.length&&!quick&&R()<clamp(0.05+toolSk*0.05,0.04,0.13)*bf)return blockOut(m,A,a,blockers,log,seq,setTxt,rec,dir);
   if(kr<killP&&MENT){const fg=((d.wal||10)*0.6+(d.zaa||10)*0.4-11)/20;if(R()<clamp(0.025+fg*0.08,0.005,0.06)){d.st.dig++;d.st.sav++;cfUp(d,m,0.5);act.push(d.id);seq.push({k:'dig',id:d.id,s:1-A});log.push(setTxt,`${nm(d)} ratuje piłkę nie do obrony!`);rec(dir,'dig');return {done:false,next:1-A,q:1,by:d};}}
-  if(kr<killP){a.st.kill++;cfUp(a,m,0.4);seq.push({k:'floor',s:1-A,d:dir});log.push(setTxt,`${quick?(behind?'krótka z tyłu — ':'krótka — '):dir==='line'?'po prostej — ':dir==='cross'?'po skosie — ':''}${triple?'(przez potrójny blok) ':''}PUNKT!`);rec(dir,'kill');return {done:true,winner:A,type:'kill'};}
-  d.st.dig++;cfUp(d,m,0.3);act.push(d.id);seq.push({k:'dig',id:d.id,s:1-A});
+  if(kr<killP){a.st.kill++;cfUp(a,m,0.4);seq.push({k:'floor',s:1-A,d:dir,sh:shp,ln:shp!=='n'&&R()<0.12+prc*0.15?1:0});log.push(setTxt,`${quick?(behind?'krótka z tyłu — ':'krótka — '):dir==='line'?'po prostej — ':dir==='cross'?'po skosie — ':''}${triple?'(przez potrójny blok) ':''}PUNKT!`);rec(dir,'kill');return {done:true,winner:A,type:'kill'};}
+  d.st.dig++;cfUp(d,m,0.3);act.push(d.id);seq.push({k:'dig',id:d.id,s:1-A,d:dir,sh:shp});
   const dq=R()<0.25+dn*0.3+eff(d,'tod')/20*0.15?2:1;
   log.push(setTxt,`broni ${nm(d)}`);rec(dir,'dig');
   return {done:false,next:1-A,q:dq,by:d};
