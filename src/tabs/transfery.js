@@ -592,11 +592,11 @@ function trWgNote(){const L=trWgLeft();TR_WG_MANY=false;if(!isFinite(L))return '
 // v283: „Dostępne na transfery” = budżet transferowy z Finansów (ten sam, którego pilnuje zakup), ograniczony gotówką klubu
 function trAvailCell(){let tr=null;try{tr=BUD()?budLeft().tr:null;}catch(e){}const cash=Math.max(0,SAVE.fin.bal+500000);
   if(tr==null)return `<div><span>Dostępne na transfery</span><b class="acc">${fmt(cash)}</b><small>saldo ${fmt(SAVE.fin.bal)} + dopuszczalny debet 500 tys.</small></div>`;
-  const v=Math.max(0,Math.min(tr,cash));return `<div><span>Dostępne na transfery</span><b class="acc">${fmt(v)}</b><small>${tr>cash?`budżet ${fmt(tr)}, ale na koncie z debetem tylko ${fmt(cash)}`:`budżet transferowy · saldo klubu ${fmt(SAVE.fin.bal)}`}</small></div>`;}
+  const v=Math.max(0,Math.min(tr,cash));return `<div><span>Dostępne na transfery</span><b class="acc">${fmt(v)}</b><small>${tr>cash?(LANG==='en'?`budget ${fmt(tr)}, but the account with overdraft has only ${fmt(cash)}`:`budżet ${fmt(tr)}, ale na koncie z debetem tylko ${fmt(cash)}`):(LANG==='en'?`transfer budget · club balance ${fmt(SAVE.fin.bal)}`:`budżet transferowy · saldo klubu ${fmt(SAVE.fin.bal)}`)}</small></div>`;}
 // komórki paska: budżet płacowy (zostało w tym sezonie) i zobowiązania na przyszły sezon
 function trBudCells(){let b=null;try{b=BUD();}catch(e){}const n=S()?S().n:0;const L=trWgLeft();
   const mine=myTeam().players.filter(p=>p.ce>n&&!(p.loan&&p.loan.from!==SAVE.team));const next=mine.reduce((a,p)=>a+(p.wage||0),0);const y=seasonYear(n+1);
-  const wg=b?`<div><span>Budżet płacowy</span><b class="${L<0?'bad':''}">${fmt(Math.abs(L))}</b><small>${L<0?'ponad budżet (rocznie)':`wolne rocznie, czyli ok. ${fmt(round5k(L/12))} pensji miesięcznie`} · pensje ${fmt(wageBill())} z ${fmt(b.wg+(b.surWg||0))}</small></div>`
+  const wg=b?`<div><span>Budżet płacowy</span><b class="${L<0?'bad':''}">${fmt(Math.abs(L))}</b><small>${L<0?(LANG==='en'?'over budget (per year)':'ponad budżet (rocznie)'):(LANG==='en'?`free per year, about ${fmt(round5k(L/12))} in monthly wages`:`wolne rocznie, czyli ok. ${fmt(round5k(L/12))} pensji miesięcznie`)} · ${LANG==='en'?'wages':'pensje'} ${fmt(wageBill())} ${LANG==='en'?'of':'z'} ${fmt(b.wg+(b.surWg||0))}</small></div>`
     :`<div><span>Pensje kadry</span><b>${fmt(payroll())}</b><small>rocznie, płatne co miesiąc</small></div>`;
   return wg+`<div><span>${LANG==='en'?'Commitments':'Zobowiązania'} ${y}/${String(y+1).slice(2)}</span><b>${fmt(next)}</b><small>${LANG==='en'?`wages of ${mine.length} players contracted for next season`:`pensje ${mine.length} zawodników z kontraktem na kolejny sezon`}</small></div>`;}
 // negocjacje: ostrzeżenie, gdy żądanie pensji przekracza budżet płacowy

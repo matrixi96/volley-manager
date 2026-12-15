@@ -60,7 +60,7 @@ function scnWall(nt){const col=nt?((typeof NT_COL!=='undefined'&&NT_COL[nt])||'#
     w+=`<rect x="${x}" y="${y}" width="84" height="26" rx="3" fill="#f1f5f9" opacity=".85"/>${mk}${scnTxt(x+54,y+17.5,nm.length>8?nm.slice(0,8):nm,{s:nm.length>6?10:12,f:S.col||'#0f172a'})}`;}
   return w;}
 // ---- konferencja prasowa ----
-function scnPress(o){o=o||{};const k=++SCN_N;const nt=o.nt||null;const col=nt?((typeof NT_COL!=='undefined'&&NT_COL[nt])||'#dc2626'):scnCol();const t=myTeam();const wall=scnWall(nt);
+function scnPress(o){o=o||{};const k='pr';const nt=o.nt||null;const col=nt?((typeof NT_COL!=='undefined'&&NT_COL[nt])||'#dc2626'):scnCol();const t=myTeam();const wall=scnWall(nt);
   const mics=[['#dc2626','TV'],['#2563eb','R'],['#facc15','24'],['#16a34a','FM'],['#f97316','S']].map((m,i)=>{const x=562+i*19,tx=600+(x-600)*0.45;
     return `<path d="M${x} 146 L${tx} 128" stroke="#111" stroke-width="2.4"/><rect x="${tx-5}" y="114" width="10" height="16" rx="5" fill="#1f2937"/><rect x="${tx-8}" y="127" width="16" height="11" rx="1.5" fill="${m[0]}"/>${scnTxt(tx,135.5,m[1],{s:7,f:'#fff'})}`;}).join('');
   const fl=[[250,70],[930,55],[330,120],[860,115],[1040,90],[160,95]].map(([x,y],i)=>`<circle class="scnfl" style="animation-delay:${(i*0.73).toFixed(2)}s" cx="${x}" cy="${y}" r="34" fill="url(#scFl${k})"/>`).join('');
@@ -76,7 +76,7 @@ function scnPress(o){o=o||{};const k=++SCN_N;const nt=o.nt||null;const col=nt?((
   return scnWrap(k,body,o.cap||scL('Sala konferencyjna','Press room'));}
 
 // ---- rozmowa z agentem ----
-function scnAgent(p,o){o=o||{};const k=++SCN_N;const a=agentOf(p);const st=a.S?a.S[0]:'';
+function scnAgent(p,o){o=o||{};const k='ag';const a=agentOf(p);const st=a.S?a.S[0]:'';
   const body=`<rect width="1200" height="200" fill="#1c222d"/><rect y="118" width="1200" height="82" fill="#2a2119"/>${scnWindow(250,18,250,112,k)}${scnShelf(720,14,230,126)}
    <rect x="560" y="30" width="80" height="56" fill="#f8fafc" opacity=".9"/><rect x="566" y="36" width="68" height="44" fill="${scnCol()}" opacity=".55"/>${scnTxt(600,64,myTeam().short,{s:14,f:'#fff'})}
    ${scnCoach(122,388,24)}${scnSuit('ag'+a.first+a.last,40+hashN(a.last)%20,'#1f2937',122,690,24,/a$/.test(a.first))}
@@ -87,7 +87,7 @@ function scnAgent(p,o){o=o||{};const k=++SCN_N;const a=agentOf(p);const st=a.S?a
   return scnWrap(k,body,o.cap||scL('Spotkanie z agentem','Meeting with an agent'));}
 
 // ---- rozmowa z zawodnikiem (gabinet trenera) ----
-function scnPlayer(p,o){o=o||{};const k=++SCN_N;const col=scnCol();
+function scnPlayer(p,o){o=o||{};const k='pl';const col=scnCol();
   const court=`<rect x="530" y="22" width="140" height="92" rx="3" fill="#f8fafc"/><rect x="540" y="30" width="120" height="76" fill="none" stroke="#16a34a" stroke-width="2"/><path d="M600 30 V106 M560 30 V106 M640 30 V106" stroke="#16a34a" stroke-width="1.4"/><path d="M600 30 V106" stroke="#0f172a" stroke-width="2.4"/>
     ${[[552,44],[552,68],[552,92],[575,56],[575,82]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4" fill="#2563eb"/>`).join('')}${[[630,50],[648,74],[628,96]].map(([x,y])=>`<path d="M${x-4} ${y-4} L${x+4} ${y+4} M${x+4} ${y-4} L${x-4} ${y+4}" stroke="#dc2626" stroke-width="2"/>`).join('')}<path d="M580 70 Q600 52 622 62" stroke="#f59e0b" stroke-width="2" fill="none" stroke-dasharray="4 3"/>`;
   const body=`<rect width="1200" height="200" fill="#18202c"/><rect y="124" width="1200" height="76" fill="#232b38"/>${court}
@@ -99,7 +99,7 @@ function scnPlayer(p,o){o=o||{};const k=++SCN_N;const col=scnCol();
   return scnWrap(k,body,o.cap||scL('Gabinet trenera',"Manager's office"));}
 
 // ---- spotkanie z zarządem ----
-function scnBoard(o){o=o||{};const k=++SCN_N;const col=scnCol();const T=[scL('Prezes','Chairman'),scL('Dyrektor sportowy','Sporting director'),scL('Dyrektor finansowy','Finance director')];
+function scnBoard(o){o=o||{};const k='bd';const col=scnCol();const T=[scL('Prezes','Chairman'),scL('Dyrektor sportowy','Sporting director'),scL('Dyrektor finansowy','Finance director')];
   const body=`<rect width="1200" height="200" fill="#151b25"/>${scnWindow(250,16,700,104,k)}<rect y="124" width="1200" height="76" fill="#1f2530"/>
    ${T.map((n,i)=>scnSuit('zarz'+SAVE.team+i,52+i*4,['#334155','#1e293b','#3f3f46'][i],104,[322,432,542][i],40,i>0&&scnFem('zf'+SAVE.team+i,30))).join('')}${scnCoach(116,742,28)}
    <path d="M230 150 L970 150 L1000 200 L200 200 Z" fill="#2b2017"/><rect x="226" y="144" width="748" height="8" rx="2" fill="#6b4a32"/>
@@ -108,7 +108,7 @@ function scnBoard(o){o=o||{};const k=++SCN_N;const col=scnCol();const T=[scL('Pr
   return scnWrap(k,body,o.cap||scL('Sala zarządu','Boardroom'));}
 
 // ---- rozmowa z federacją (reprezentacja) ----
-function scnFed(c,o){o=o||{};const k=++SCN_N;const col=(typeof NT_COL!=='undefined'&&NT_COL[c])||'#dc2626';
+function scnFed(c,o){o=o||{};const k='fd';const col=(typeof NT_COL!=='undefined'&&NT_COL[c])||'#dc2626';
   const body=`<rect width="1200" height="200" fill="#141a24"/><rect x="0" y="0" width="1200" height="20" fill="${col}" opacity=".85"/><rect x="0" y="20" width="1200" height="8" fill="#f8fafc" opacity=".8"/>
    <circle cx="662" cy="66" r="26" fill="none" stroke="${col}" stroke-width="5"/><circle cx="662" cy="66" r="19" fill="${col}" opacity=".25"/>${scnTxt(662,73,c,{s:17})}${scnTxt(662,108,scL('FEDERACJA','FEDERATION'),{s:10,op:.75})}${scnTxt(662,121,natN(c).toUpperCase(),{s:10,op:.75})}
    ${[0,1,2].map(i=>scnSuit('fed'+c+i,50+i*5,col,100,[262,372,482][i],44,i>0&&scnFem('ff'+c+i,30))).join('')}${scnCoach(116,742,28)}
