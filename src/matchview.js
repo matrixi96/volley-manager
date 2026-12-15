@@ -177,8 +177,12 @@ function hallAnim(m,pre,ev,done){
       {const ty=(seq[0]&&seq[0].ty)||0;const SP=s.z==='short'?[2.6,1050]:[[3.6,1250],[3.0,1100],[2.3,820]][ty];peak=SP[0];dur=SP[1];if(ph==='Zagrywka')ph=['Zagrywka (flot)','Zagrywka (flot z wyskoku)','Zagrywka z wyskoku'][ty];}}
     else if(s.k==='mix'){const i=s.s;const [X,Y]=gl(i,s.px??7,s.py??4.5);(s.ids||[]).forEach((id,k)=>{if(P[id])moves.push({id,x:X+(k?0.7:0),y:Y+(k?0.35:0)});});to={x:X,y:Y,h:s.srv?0:0.9};peak=s.srv?4.3:1.6;dur=s.srv?1050:900;ph=s.srv?'As — zagrywka między dwóch przyjmujących':'Nieporozumienie!';if(s.srv)baseDef(1-s.s,moves);lastMix=[s.px??7,s.py??4.5];}
     else if(s.k==='dump'){moves.push({id:o.id,x:cx(o),y:cy(o),j:0.7});to={x:cx(o),y:cy(o),h:3.0};dur=300;peak=0.3;ph='Kiwka rozgrywającego!';lastDumpY=o.i===0?cy(o):9-cy(o);}
-    else if(s.k==='over'){const [X,Y]=gl(1-s.s,7.4+R()*1.1,1.2+R()*6.6);to={x:X,y:Y,h:2.9};dur=820;peak=1.0;ph='Piłka przechodząca!';lastOverY=1-s.s===0?Y:9-Y;lastOverS=1-s.s;}
-    else if(s.k==='joust'){const y0=lastOverY??4.5;const a1=P[s.ids[0]],a2=P[s.ids[1]];if(a1)moves.push(mvTo(a1,8.6,9-y0,1));if(a2)moves.push(mvTo(a2,8.6,y0,1));const [X,Y]=gl(1-s.s,8.95,y0);to={x:X,y:Y,h:2.75};dur=640;peak=0.2;ph='Walka nad siatką!';}
+    else if(s.k==='over'){const os=1-s.s;const nx=seq[t+1];let lx=7.6+R()*0.9,ly=1.2+R()*6.6,h=2.9;
+      // piłka leci prosto do tego, kto ją dobije (on podchodzi pod siatkę), albo na siatkę, gdzie dwóch walczy o nią
+      if(nx&&nx.k==='att'&&nx.ovp&&P[nx.id]){const ak=P[nx.id];lx=8.3;ly=laneS(ak,0);h=3.2;moves.push(mvTo(ak,lx,ly,0));}
+      else if(nx&&nx.k==='joust'){lx=8.85;h=2.75;const a1=P[nx.ids[0]],a2=P[nx.ids[1]];if(a1)moves.push(mvTo(a1,8.55,9-ly,0));if(a2)moves.push(mvTo(a2,8.55,ly,0));}
+      const [X,Y]=gl(os,lx,ly);to={x:X,y:Y,h};dur=1000;peak=1.5;ph='Piłka przechodząca!';lastOverY=ly;lastOverS=os;}
+    else if(s.k==='joust'){const y0=lastOverY??4.5;const a1=P[s.ids[0]],a2=P[s.ids[1]];if(a1)moves.push(mvTo(a1,8.6,9-y0,1));if(a2)moves.push(mvTo(a2,8.6,y0,1));const [X,Y]=gl(1-s.s,8.95,y0);to={x:X,y:Y,h:2.7};dur=560;peak=0.1;ph='Walka nad siatką!';}
     else if(s.k==='set'){const i=s.s;const real=o.role==='R';let tx,ty;p1k=s.p1k?1:0;lateId=s.late||null;
       if(s.px!=null&&!s.mix){[tx,ty]=gl(i,s.px,s.py);moves.push({id:o.id,x:tx,y:ty});}else if(real){[tx,ty]=gl(i,8.2,5.8);moves.push({id:o.id,x:tx,y:ty});}else{tx=cx(o);ty=cy(o);}
       if(!real){const st=side(i).find(x=>x.role==='R');if(st){
@@ -221,6 +225,7 @@ function hallAnim(m,pre,ev,done){
       to={x:hx,y:hy,h:fb?2.6:3.4};peak=fb?1.0:1.6;dur=780;ph=fb?'Piłka sytuacyjna':o.role==='R'?'Wystawa':'Rozegranie';lastAtt=o;lastAttD=fb?'free':s.d;
       if(s.ml&&P[s.ml])moves.push(mvTo(P[s.ml],6.9,clamp(9-ly+(9-ly<4.5?1.2:-1.2),1.5,7.5),0));// środkowy spóźniony do bloku: asekuruje kiwkę
       if(s.ml)ph=s.mc?'Środkowy w ciemno — pojedynczy blok':'Zmylony środkowy — pojedynczy blok';
+      if(s.ovp){peak=0.15;dur=320;to={x:hx,y:hy,h:3.2};}
       if(s.cb)ph=({slide:'Przesuwka!',pipe:'Pipe — atak z szóstej strefy',x:'Kombinacja X',decoy:'Fałszywy najazd środkowego'})[s.cb]+(s.ml?' — pojedynczy blok':'');if(s.ovp)ph='Dobicie piłki przechodzącej';}
     else if(s.k==='blk'){to={x:cx(o),y:cy(o),h:3.0};dur=230;ph=s.tool?'Obicie bloku!':'Blok!';}
     else if(s.k==='whistle'){const i=s.s;const [X,Y]=s.why==='net'?gl(i,7.6+R()*0.8,1+R()*7):gl(i,2+R()*4,1+R()*7);to={x:X,y:Y,h:0};dur=s.why==='net'?420:520;peak=s.why==='net'?0.3:0.5;ph=s.why==='net'?'Gwizdek! Blokujący dotknął siatki':'Gwizdek! Atak z drugiej linii sprzed linii 3 m';}
