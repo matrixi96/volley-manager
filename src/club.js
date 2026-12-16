@@ -45,7 +45,9 @@ function upgradeCost(f,L){return Math.round(f.cost*Math.pow(L+1-fMin(f),1.4)/100
 function upgradeDays(f,L){return Math.round(f.days*(0.7+0.3*(L+1-fMin(f))));}
 function BLD(){if(!SAVE.builds){SAVE.builds=SAVE.build?[SAVE.build]:[];}delete SAVE.build;return SAVE.builds;}
 const MAX_BUILDS=2;
-function maintenance(){const inf=myInfra();return INFRA.reduce((s,f)=>s+inf[f.k]*MAINT_PER_LEVEL,0);}
+// utrzymanie obiektów zależy też od ligi (niższe ceny usług, mniejsze wymagania licencyjne): 2. Liga ok. 55%, 1. Liga ok. 70% stawki Ekstraligi
+function lgCostK(){const e=SAVE.team!=null&&typeof LG_ECO!=='undefined'?(LG_ECO[myLg()]??1):1;return Math.min(1,0.45+0.55*e);}
+function maintenance(){const inf=myInfra();return Math.round(INFRA.reduce((s,f)=>s+inf[f.k]*MAINT_PER_LEVEL,0)*lgCostK()/100)*100;}
 function startBuild(k){const f=INFRA.find(x=>x.k===k);const L=myInfra()[k];const bs=BLD();
   if(bs.some(b=>b.k===k))return tradeMsg(false,'Ten obiekt jest już w budowie.');
   if(bs.length>=MAX_BUILDS)return tradeMsg(false,`Trwają już ${MAX_BUILDS} budowy. Klub prowadzi najwyżej ${MAX_BUILDS} inwestycje naraz.`);

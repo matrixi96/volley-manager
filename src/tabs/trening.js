@@ -216,7 +216,7 @@ const CAMPS=[
  ['livigno','Livigno','Włochy','🇮🇹',14,520000,{kon:3.5,zgr:1.5,tak:1,mor:0.5,reg:0.5,inj:1.4},'Długi obóz na 1800 m n.p.m. Największy przyrost kondycji i siły, wyższe ryzyko urazów.'],
  ['teneryfa','Teneryfa','Hiszpania','🇪🇸',12,600000,{kon:2,zgr:2.5,tak:2,mor:3,reg:2.5,inj:0.8},'Najdroższa opcja: wysokogórski trening w słońcu i komfort. Mocny plus we wszystkim.']];
 const CAMP_FX=[['kon','Kondycja'],['zgr','Zgranie'],['tak','Taktyka'],['mor','Morale'],['reg','Świeżość'],['inj','Urazy']];
-function campCost(c){const rep=SAVE.ai?SAVE.ai[SAVE.team].rep:50;return round5k(c[5]*(0.8+rep/250)*(myTeam().players.length/14));}
+function campCost(c){const rep=SAVE.ai?SAVE.ai[SAVE.team].rep:50;const e=LG_ECO[myLg()]??1;return round5k(c[5]*(0.8+rep/250)*(myTeam().players.length/14)*Math.min(1,0.4+0.6*e));}
 function campOf(){const c=SAVE.camp;return c&&S()&&c.season===S().n?c:null;}
 function campCanBook(){const s=S();return !campOf()&&(s.phase==='off'||s.phase==='spar'&&s.spar.res.length<nSpar());}
 function campBook(k){const c=CAMPS.find(x=>x[0]===k);if(!c||!campCanBook())return;const cost=campCost(c);
