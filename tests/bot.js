@@ -56,7 +56,7 @@ const FILE='file://'+path.resolve(__dirname,'..','index.html');
       o.nanAI=SAVE.ai.filter(a=>a&&(!isFinite(a.bud)||!isFinite(a.rep))).length;o.saldo=Math.round((SAVE.fin||{}).bal/1e3);
       {const tp=lgTeams(0).flatMap(x=>x.players.filter(p=>!p.jr));o.pensjaEks=Math.round(tp.reduce((a,p)=>a+(p.wage||0),0)/tp.length/1e3);const st=lgTeams(0).map(x=>teamStrength(x)).sort((a,b)=>b-a);o.silaRozrzut=st[0]-st[st.length-1];
        const lf=(S().lgFinal||{})[0];o.mistrzEks=lf?TEAMS[lf[0]].short:(SAVE.history&&SAVE.history.length&&SAVE.history[SAVE.history.length-1].lg===0?TEAMS[SAVE.history[SAVE.history.length-1].champ].short:'?');
-       o.mojeMiejsce=SAVE.history&&SAVE.history.length?SAVE.history[SAVE.history.length-1].place+'/'+LG_N[SAVE.history[SAVE.history.length-1].lg]:'-';o.mlodzi=P.filter(p=>!p.retired&&p.age<=21&&p.tm>=0).length;o.gwiazdy=P.filter(p=>!p.retired&&rating(p)>=85).length;}
+       o.mojeMiejsce=SAVE.history&&SAVE.history.length?SAVE.history[SAVE.history.length-1].place+'/'+LG_N[SAVE.history[SAVE.history.length-1].lg]:'-';o.mlodzi=P.filter(p=>!p.retired&&p.age<=21&&p.tm>=0).length;o.gwiazdy=P.filter(p=>!p.retired&&rating(p)>=85).length;o.gw80=P.filter(p=>!p.retired&&rating(p)>=80).length;o.top5sila=Math.round(TEAMS.map(x=>teamStrength(x)).sort((a,b)=>b-a).slice(0,5).reduce((a,b)=>a+b,0)/5);}
       o.poczta=(SAVE.mail||[]).length;o.news=(SAVE.news||[]).length;o.klucze=Object.keys(SAVE).length;
       const big=Object.entries(SAVE).map(([k,v])=>[k,JSON.stringify(v||'').length]).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,n])=>k+':'+Math.round(n/1e3)+'k');o.najwieksze=big.join(' ');
       return o;};
