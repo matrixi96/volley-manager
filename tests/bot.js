@@ -36,6 +36,20 @@ const FILE='file://'+path.resolve(__dirname,'..','index.html');
           const bad=tx.match(/\bundefined\b|\bNaN\b|\[object Object\]/);if(bad){const i=tx.indexOf(bad[0]);add('tekst-'+bad[0],`zakładka ${k}: „…${tx.slice(Math.max(0,i-50),i+20).replace(/\s+/g,' ')}…”`);}}catch(e){add('zakladka-wyjatek',`${k}: ${e.message}`);}}ui.tab=keep;}
       return v;};
     // ---------- decyzje w poczcie: jak człowiek — klika przycisk w wiadomości; gdy ten tylko przenosi do zakładki, szuka tam przycisku dla tej sprawy ----------
+    // ---------- rynek: bot wzmacnia skład jak rozsądny człowiek (najsłabsza pozycja w podstawie, w granicach budżetu transferowego i płacowego) ----------
+    window.__mk={buys:0,spent:0,renew:0,rel:0,log:[]};
+    window.__market=function(){try{if(SAVE.trBan||!windowOpen())return;const d=today();if(window.__mkD&&daysBetween(window.__mkD,d)<7)return;window.__mkD=d;
+      const me=myTeam(),n=S().n;const by=pos=>me.players.filter(p=>!p.jr&&p.pos===pos).sort((a,b)=>rating(b)-rating(a));
+      // przedłużenia: dobrzy zawodnicy z kończącym się kontraktem
+      for(const p of me.players){if(p.jr||p.loan||p.ce>=n+(S().phase==='off'?1:0)||p.age>32)continue;const pr=by(p.pos);const idx=pr.indexOf(p);if(idx>=(POS_STD[p.pos]||2))continue;const w=wageNeeded(p);if(w-p.wage>Math.max(0,budLeft().wg))continue;renew(p.id,w,2);window.__mk.renew++;}
+      for(let k=0;k<2;k++){if(me.players.length>=SQUAD_MAX){const subs=me.players.filter(p=>!p.jr&&!p.loan).sort((a,b)=>rating(a)-rating(b));const w=subs.find(p=>{const pr=by(p.pos);return pr.indexOf(p)>=(POS_MIN[p.pos]||1)&&releaseCost(p)<=150000;});if(!w)break;ui.confirm='rel'+w.id;releasePlayer(w.id);window.__mk.rel++;}
+        const slots=[];for(const [pos,c] of Object.entries({R:1,A:1,P:2,S:2,L:1})){const pr=by(pos);for(let i=0;i<Math.max(c,POS_MIN[pos]||1);i++)slots.push({pos,r:pr[i]?rating(pr[i]):30,st:i<c});}
+        slots.sort((a,b)=>(a.st===b.st?a.r-b.r:a.st?-1:1));const L=budLeft();const cash=Math.min(L.tr,SAVE.fin.bal+500000-300000);const wgFree=L.wg;let best=null;
+        for(const sl of slots.slice(0,4)){for(const p of W().players){if(p.tm===SAVE.team||p.jr||p.retired||p.loan||p.pos!==sl.pos||p.age>32)continue;const r=rating(p);if(r<sl.r+3)continue;
+          if(p.tm>=0&&!canSellAI(p))continue;const fee=p.tm>=0?Math.round(askingPrice(p)*(1.05-cA('neg')/200)/10000)*10000:0;if(fee>cash)continue;const w=wageNeeded(p);if(w>wgFree)continue;
+          const sc=(r-sl.r)*(sl.st?1.5:1)/(1+(fee+2*w)/1e6);if(!best||sc>best.sc)best={p,fee,w,sc,from:p.tm,gain:r-sl.r};}}
+        if(!best)break;const before=me.players.length;makeOffer(best.p.id,best.fee,best.w,2);ui.tmsg=null;if(myTeam().players.length>before){window.__mk.buys++;window.__mk.spent+=best.fee;window.__mk.log.push(`${d} ${best.p.last} (${best.p.pos}, ${rating(best.p)}, +${best.gain}) ${best.from>=0?TEAMS[best.from].short:'wolny'} ${Math.round(best.fee/1e3)}k/${Math.round(best.w/1e3)}k`);SAVE.lineup=autoLineup(myTeam());}else break;}
+    }catch(e){window.__mk.err=e.message;}};
     window.__decide=function(m,att){const box=document.getElementById('botbox');let h='';try{h=mailBodyHtml(m);}catch(e){return 'wyjatek: '+e.message;}box.innerHTML=h;
       const bs=[...box.querySelectorAll('button[onclick]')].filter(x=>!x.disabled);if(!bs.length)return 'brak przycisków';
       const act=bs.filter(x=>{const o=x.getAttribute('onclick');return !/^\s*(ui\.[a-zA-Z]+=[^;]+;)*\s*go\(/.test(o)&&!/openCard\(|openPop\(/.test(o);});
@@ -57,7 +71,7 @@ const FILE='file://'+path.resolve(__dirname,'..','index.html');
       {const tp=lgTeams(0).flatMap(x=>x.players.filter(p=>!p.jr));o.pensjaEks=Math.round(tp.reduce((a,p)=>a+(p.wage||0),0)/tp.length/1e3);const st=lgTeams(0).map(x=>teamStrength(x)).sort((a,b)=>b-a);o.silaRozrzut=st[0]-st[st.length-1];
        const lf=(S().lgFinal||{})[0];o.mistrzEks=lf?TEAMS[lf[0]].short:(SAVE.history&&SAVE.history.length&&SAVE.history[SAVE.history.length-1].lg===0?TEAMS[SAVE.history[SAVE.history.length-1].champ].short:'?');
        o.mojeMiejsce=SAVE.history&&SAVE.history.length?SAVE.history[SAVE.history.length-1].place+'/'+LG_N[SAVE.history[SAVE.history.length-1].lg]:'-';o.mlodzi=P.filter(p=>!p.retired&&p.age<=21&&p.tm>=0).length;o.gwiazdy=P.filter(p=>!p.retired&&rating(p)>=85).length;o.gw80=P.filter(p=>!p.retired&&rating(p)>=80).length;o.top5sila=Math.round(TEAMS.map(x=>teamStrength(x)).sort((a,b)=>b-a).slice(0,5).reduce((a,b)=>a+b,0)/5);}
-      {const fp=SAVE.fin.prev||{};o.fin=Object.fromEntries(Object.entries(fp).map(([k,v])=>[k,Math.round(v/1e3)]));o.mojePensje=Math.round(wageBill()/1e3);o.pre=SAVE.fin.pre;o.cupSuc=SAVE.cupSuc;o.preMail=(mailBox().find(m=>/Wpływy przed/.test(m.t))||{b:{}}).b.x;o.mojaSila=teamStrength(myTeam());o.ligaSila=lgTeams(myTeam().lg).map(x=>teamStrength(x)).sort((a,b)=>b-a).join(',');}
+      {const fp=SAVE.fin.prev||{};o.fin=Object.fromEntries(Object.entries(fp).map(([k,v])=>[k,Math.round(v/1e3)]));o.mojePensje=Math.round(wageBill()/1e3);o.pre=SAVE.fin.pre;o.rynek={k:window.__mk.buys,wyd:Math.round(window.__mk.spent/1e3),prz:window.__mk.renew,zw:window.__mk.rel,err:window.__mk.err,ost:window.__mk.log.slice(-4)};o.cupSuc=SAVE.cupSuc;o.preMail=(mailBox().find(m=>/Wpływy przed/.test(m.t))||{b:{}}).b.x;o.mojaSila=teamStrength(myTeam());o.ligaSila=lgTeams(myTeam().lg).map(x=>teamStrength(x)).sort((a,b)=>b-a).join(',');}
       o.poczta=(SAVE.mail||[]).length;o.news=(SAVE.news||[]).length;o.klucze=Object.keys(SAVE).length;
       const big=Object.entries(SAVE).map(([k,v])=>[k,JSON.stringify(v||'').length]).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,n])=>k+':'+Math.round(n/1e3)+'k');o.najwieksze=big.join(' ');
       return o;};
@@ -79,6 +93,7 @@ const FILE='file://'+path.resolve(__dirname,'..','index.html');
     const r=await pg.evaluate(()=>{try{const e=nextEvent();if(e&&e.d<=today()&&myNext()){simNext();const m=ui.match;ui.match=null;ui.view=null;ui.pm=null;render();return 'mecz';}
       const s=S();const ph=s.phase,n0=s.n;
       try{const sp=SPN();for(const cat of Object.keys(sp.off||{})){const L=sp.off[cat]||[];if(!L.length)continue;const has=(sp.act||[]).filter(c=>c.cat===cat).length;if(has>=(cat==='small'?3:1))continue;const o=L.slice().sort((a,b)=>b.m-a.m)[0];signSponsor(cat,o.id);}ui.spMsg=null;}catch(e){}
+      try{window.__market();}catch(e){}
       if(blkPending().length)return 'blokada';nextDay();if(S().n!==n0)return 'sezon';return 'dzien';}catch(e){return 'wyjatek: '+e.message;}});
     if(r==='mecz')matches++;if(r==='sezon'){seasons++;console.log(`  sezon ${seasons} zakończony (${((Date.now()-t0)/1000).toFixed(0)} s, dni ${days}, mecze ${matches})`);const w=await pg.evaluate(()=>window.__world());(global.__W=global.__W||[]).push(w);console.log('    świat: '+JSON.stringify(w));}
     if(r.startsWith('wyjatek'))rec('wyjatek-petli',r,st.d);

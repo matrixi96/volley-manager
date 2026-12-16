@@ -169,7 +169,11 @@ var ST_C=null;// pamięć podręczna składów na czas przerwy między sezonami
 function isStarter(p){if(p.tm<0)return false;if(ST_C){let s=ST_C[p.tm];if(!s)s=ST_C[p.tm]=new Set(Object.values(autoLineup(TEAMS[p.tm])));return s.has(p.id);}const lu=autoLineup(TEAMS[p.tm]);return Object.values(lu).includes(p.id);}
 function askingPrice(p){return Math.round(pValue(p)*(isStarter(p)?1.35:1.05)/10000)*10000;}
 function canSellAI(p){if(p.loan)return false;const t=TEAMS[p.tm];return posCount(t,p.pos)-1>=POS_MIN[p.pos]&&t.players.length-1>=SQUAD_MIN;}
-function wageNeeded(p){if(p.tm===SAVE.team)return round5k(wageDemand(p)*negF()*(1+(p.raiseReq||0)));const my=SAVE.ai[SAVE.team].rep;const cur=p.tm>=0?SAVE.ai[p.tm].rep:0;const ld=p.tm>=0?Math.max(0,myLg()-lgOf(p.tm)):0;return round5k(wageDemand(p)*(p.tm<0?0.9:cur>my+10?1.15:1)*(1+0.35*ld)*negF());}
+// wolny zawodnik, który poziomem pasuje do wyższej ligi, chce wyraźnie więcej za grę niżej (jak przy transferze z wyższej ligi)
+let FA_LV=null;function faLd(p){const d=today();if(!FA_LV||FA_LV.d!==d){const c=tmCountry(SAVE.team);const L=allLgs().filter(l=>lgCountry(l)===c).sort((a,b)=>a-b);
+    FA_LV={d,L:L.map(l=>{const T=lgTeams(l);return [l,T.length?T.reduce((a,t)=>a+teamStrength(t),0)/T.length:0];})};}
+  const r=rating(p);const fit=FA_LV.L.find(([l,a])=>r>=a-2);const fl=fit?fit[0]:myLg();return Math.max(0,myLg()-fl);}
+function wageNeeded(p){if(p.tm===SAVE.team)return round5k(wageDemand(p)*negF()*(1+(p.raiseReq||0)));const my=SAVE.ai[SAVE.team].rep;const cur=p.tm>=0?SAVE.ai[p.tm].rep:0;const ld=p.tm>=0?Math.max(0,myLg()-lgOf(p.tm)):faLd(p);return round5k(wageDemand(p)*(p.tm<0?0.9:cur>my+10?1.15:1)*(1+0.35*ld)*negF());}
 function contractEndFor(years){const s=S();return (s.phase==='off'?s.n-1:s.n)+years;}
 function movePlayer(p,tm){if(ST_C){delete ST_C[p.tm];delete ST_C[tm];}p.tm=tm;if(tm>=0&&typeof S==='function'&&S())p.jn=S().n;if(tm>=0)assignNum(p,tm);syncTeams();}
 function tradeMsg(ok,t){ui.tmsg={ok,t};render();}
@@ -186,11 +190,11 @@ function makeOffer(pid,fee,wage,years){if(SAVE.trBan)return tradeMsg(false,'Zarz
   const from=p.tm;
   if(from>=0){money(-fee,'Transfery');SAVE.ai[from].bud+=fee;finLog(`Zakup: ${p.first} ${p.last} (${TEAMS[from].short})`,-fee);}
   achEv('sign');if(from>=0){achEv('buy');achMax('buyFee',fee);if(p.age<=21)achEv('buyYoung');if(lgOf(from)<myLg())achMax('buyUp',1);}else achEv('free');
-  movePlayer(p,SAVE.team);p.wage=round5k(wage);p.ce=contractEndFor(years);
+  movePlayer(p,SAVE.team);p.wage=round5k(wage);p.ce=contractEndFor(years);p.joinD=today();
   news(`✍️ ${p.first} ${p.last} dołącza do zespołu${from>=0?` z ${TEAMS[from].name} za ${fmt(fee)}`:' jako wolny zawodnik'}.`);
   ui.card=null;save();tradeMsg(true,`${p.first} ${p.last} podpisał kontrakt do ${ceDate(p.ce)}!`);
 }
-function findBuyers(pid){const p=PLAYERS[pid].p;const r=rating(p);const out=[];
+function findBuyers(pid){const p=PLAYERS[pid].p;const r=rating(p);const out=[];if(p.joinD&&daysBetween(p.joinD,today())<180)return out;// świeżo pozyskany zawodnik: kluby czekają pół roku, zanim złożą ofertę
   for(const t of TEAMS){if(t.idx===SAVE.team||t.players.length>=17)continue;
     const best=t.players.filter(x=>x.pos===p.pos).map(x=>rating(x)).sort((a,b)=>b-a);
     const need=best.length<POS_STD[p.pos]||r>(best[1]||0);if(!need)continue;
