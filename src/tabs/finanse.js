@@ -230,7 +230,7 @@ function finName(){const s=SAVE.staff&&SAVE.staff.fin;return s?`${s.first} ${s.l
 // sponsorzy: podpisane umowy albo (gdy są wolne miejsca) typowa wartość ofert, które klub może podpisać
 function spPotential(){try{const q=spQuality();const sig=spMonthly();const free=Math.max(1,Math.round(spOfferN()*3));const avgSh=0.2*0.2+0.12*0.09+0.33*0.045+0.35*0.016;let t=sig+free*SP_BASE*avgSh*q*LG_ECO[myLg()]*0.85;if(!spUsed('tit'))t+=SP_BASE*0.38*q*LG_ECO[myLg()]*0.85;return t*12;}catch(e){return sponsorAmt();}}
 function revForecast(){try{const md=matchday(1,null,null,true);const kh=ECO().karS&&ECO().karS.season===S().n?ECO().karS.inc:0;
-  return Math.max(sponsorAmt(),spPotential())+tvRound()*nRounds()+md.tot*Math.ceil(nRounds()/2)+shopIncome(myInfra().sklep)*12+kh;}catch(e){return 3000000;}}
+  return Math.max(sponsorAmt(),spPotential())+tvYear()+cityGrant()+md.tot*Math.ceil(nRounds()/2)+shopIncome(myInfra().sklep)*12+kh;}catch(e){return 3000000;}}
 // bez dyrektora zarząd planuje ostrożnie (85% prognozy); dobry dyrektor do 100%
 function budAcc(){const fs=finSk();return fs?0.9+fs/20*0.1:0.85;}
 function budSplit(){return Object.assign({},BUD_DEF,SAVE.budSplit||{});}
@@ -482,7 +482,7 @@ function finMonths(){const f=SAVE.fin;finCur();const H=(f.hist||[]).slice();H.pu
 const sumO=o=>Object.values(o||{}).reduce((a,b)=>a+b,0);
 // ---- prognoza ----
 function finProj(){const pay=payroll(),sp=sponsorAmt();const stp=staffPay(),mnt=maintenance()*12,shp=shopIncome(myInfra().sklep)*12;const md=matchday(1,null,null,true);const kh=ECO().karS&&ECO().karS.season===S().n?ECO().karS.inc:0;const lo=SAVE.fin.loan?SAVE.fin.loan.mo*12:0;
-  return {inc:sp+tvRound()*nRounds()+md.tot*Math.ceil(nRounds()/2)+shp+kh,exp:pay+stp+mnt+lo,pay,stp,mnt,lo};}
+  return {inc:sp+tvYear()+cityGrant()+md.tot*Math.ceil(nRounds()/2)+shp+kh,exp:pay+stp+mnt+lo,pay,stp,mnt,lo};}
 function monthsLeftSeason(){const s=S();const end=`${seasonYear(s.n)+1}-06-30`;const d=today();if(d>end)return 0;const [y1,m1]=d.split('-').map(Number),[y2,m2]=end.split('-').map(Number);return Math.max(0,(y2-y1)*12+(m2-m1)+1);}
 // ---- kredyt bankowy ----
 function loanRate(mo){const st=finStatus()[0];return 0.055+(st==='Ostrożny'?0.01:st==='Niepewny'?0.02:st==='Zadłużony'?0.035:0)+(mo>=48?0.01:mo>=36?0.005:0);}

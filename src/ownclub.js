@@ -145,6 +145,7 @@ function ownClubView(){const o=ocDraft();const c=ui.pendingCoach;
    <li>nową drużynę juniorów U20</li>
    <li>wszystkie obiekty na poziomie 1, mały sztab (3 słabych specjalistów)</li>
    <li>budżet od inwestora: ${fmt(OC_BUDGET)}, renoma 15/100</li>
+   <li>${LANG==='en'?`steady monthly income: a city grant of about ${fmt(cityGrantFor(ocLg(),true))} a year (+50% for the first 2 seasons under the new-club support programme) and TV rights of about ${fmt(Math.round(TV_ROUND*(LG_ECO[ocLg()]??1)/1000)*1000*22)} a year`:`stałe wpływy co miesiąc: dotacja miasta ok. ${fmt(cityGrantFor(ocLg(),true))} rocznie (przez pierwsze 2 sezony +50% w programie wsparcia nowego klubu) i prawa TV ok. ${fmt(Math.round(TV_ROUND*(LG_ECO[ocLg()]??1)/1000)*1000*22)} rocznie`}</li>
    <li>jesteś założycielem, więc zarząd Cię nie zwolni</li></ul></div>
   <div class="row"><span class="sp"></span><button class="btn" onclick="foundClub()">🏗️ Załóż klub i zacznij grę</button></div></div>`;}
 const OC_YOUNG=-1,OC_STAR=12,OC_BUDGET=800000;
@@ -161,7 +162,7 @@ function foundClub(){const o=ocDraft();const c=ui.pendingCoach;
   const lg0=ocLg(),nat0=ocC();const avg=leagueAvg(lg0);
   // nowa kadra
   W().players=W().players.filter(p=>p.tm!==ti);
-  SAVE.custom={idx:ti,name:o.name,short:o.short,color:o.color,city:o.city||'',replaced:oldName,crest:o.crest||0};applyCustom();
+  SAVE.custom={idx:ti,name:o.name,short:o.short,color:o.color,city:o.city||'',replaced:oldName,crest:o.crest||0,n0:S()?S().n:1};applyCustom();
   const plan=['R','R','A','A','P','P','P','P','S','S','S','S','L','L'];const si=plan.indexOf(o.star);plan.splice(si,1);
   const squad=[];
   const star=genTarget(o.star,avg+OC_STAR,26+Math.floor(R()*4),nat0);squad.push(star);star.star=true;
