@@ -1,5 +1,5 @@
 // Golden Set — service worker (gra działa offline po pierwszym otwarciu)
-const CACHE='volley-manager-v300';
+const CACHE='volley-manager-v301';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 // kasuje tylko stare wersje własnej pamięci — inne strony pod matrixi96.github.io mają swoje
