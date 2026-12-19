@@ -12,3 +12,11 @@ ptBudgets=function(){const b=BUD();if(!b)return '';const L=budLeft();const trTot
 function offerMailSync(){try{const live=new Set((SAVE.inbox||[]).map(o=>o.pid+'|'+o.tm));for(const m of mailBox())if(m.act&&m.b&&m.b.type==='offer'&&!live.has(m.b.pid+'|'+m.b.tm))m.act=0;}catch(e){}}
 {const _oc=offerCounter;offerCounter=function(){const r=_oc.apply(this,arguments);offerMailSync();return r;};}
 {const _nd2=nextDay;nextDay=function(){const r=_nd2.apply(this,arguments);offerMailSync();return r;};}
+
+// v300: przeliczenie umów sponsorskich z wcześniejszych wersji (stawki sponsorów ×1,6, w niższych ligach dodatkowo wg spEco)
+function spMigr(){try{if(SAVE.team==null||SAVE.spX2||typeof SPN!=='function')return;const f=(420/260)*spEco()/(LG_ECO[myLg()]||1);const sp=SPN();
+  const rd=x=>{const v=x*f;return v>=10000?Math.round(v/1000)*1000:Math.max(500,Math.round(v/100)*100);};for(const c of sp.act||[])c.m=rd(c.m||300);for(const k of Object.keys(sp.off||{}))for(const o of sp.off[k]||[])o.m=rd(o.m||300);SAVE.spX2=1;}catch(e){console.error(e);}}
+{const _nd3=nextDay;nextDay=function(){spMigr();return _nd3.apply(this,arguments);};}
+{const _pt=pickTeam;pickTeam=function(){const r=_pt.apply(this,arguments);if(SAVE)SAVE.spX2=1;return r;};}
+{const _fc=foundClub;foundClub=function(){const r=_fc.apply(this,arguments);if(SAVE)SAVE.spX2=1;return r;};}
+{const _rd=render;render=function(){if(SAVE&&SAVE.team!=null&&!SAVE.spX2)spMigr();return _rd.apply(this,arguments);};}

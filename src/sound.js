@@ -73,7 +73,8 @@ function sndPh(ph,label){const Q=SND.q;if(!Q||Q.ended)return;const st=Q.steps;
     Q.plan=[[l,0]].concat(st.map((x,i)=>[i+1<st.length?T[i+1]:d,i+1]));let last=performance.now();
     const h=setInterval(()=>{const now=performance.now();if(SND.q!==Q||Q.ended){clearInterval(h);return;}if(!Q.m.paused)Q.el+=(now-last)/1000;last=now;
       while(Q.next<Q.plan.length&&Q.plan[Q.next][0]<=Q.el){const [t,ci]=Q.plan[Q.next++];const c=Q.cs&&Q.cs[ci];
-        if(ci===st.length){Q.ended=1;clearInterval(h);sndPhShow(Q.lastPh,1);if(c&&c[1])sndHit(c[1],c[2]);if(Q.fin)Q.fin();return;}
+        // koniec osi czasu dźwięku: wynik (opis, gwizdek, kibice) dopiero gdy moduł 3D faktycznie skończy akcję (sndDone) — zegar dźwięku bywa szybszy niż obraz
+        if(ci===st.length){clearInterval(h);return;}
         if(c&&c[1])sndHit(c[1],c[2]);if(ci===3)sndAmbLevel(1.8,1.2);}},20);SND.timers.push(h);return;}
   // korekta zegara: opis kroku k pojawia się dokładnie na jego początku
   for(let k=Q.k+1;k<st.length;k++){if(st[k].ph===ph){Q.k=k;if(Math.abs(Q.el-Q.T[k])<1.5)Q.el=Q.T[k];break;}}}

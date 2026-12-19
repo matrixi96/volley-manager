@@ -119,7 +119,7 @@ function news(t){SAVE.news=SAVE.news||[];SAVE.news.unshift({d:SAVE._now||today()
 function money(amt,cat){const f=SAVE.fin;f.bal+=amt;f.sea[cat]=(f.sea[cat]||0)+amt;if(typeof budBook==='function')budBook(amt,cat);}
 function finLog(t,a){const f=SAVE.fin;f.log.unshift({d:today(),t,a});f.log=f.log.slice(0,80);}
 function payroll(){const me=SAVE.team;return myTeam().players.reduce((s,p)=>s+(p.wage||0)*(p.loan?p.loan.share:1),0)+(typeof myLoansOut==='function'?myLoansOut().reduce((s,p)=>s+(p.wage||0)*(1-p.loan.share),0):0);}
-const TV_ROUND=67500;// v249: Ekstraliga ok. 1,75 mln zł za sezon (26 kolejek)
+const TV_ROUND=40000;// v300: Ekstraliga ok. 1,04 mln zł za sezon — sponsorzy, nie telewizja, są głównym przychodem (wcześniej 67 500)// v249: Ekstraliga ok. 1,75 mln zł za sezon (26 kolejek)
 function tvRound(){return Math.round(TV_ROUND*LG_ECO[myLg()]/1000)*1000;}
 
 // ---- trening / rozwój / kontuzje ----
@@ -155,11 +155,11 @@ function roundTick(kind,home,att,opp){
     if(hasT(p,'amb')&&p.unh===4)news(`📢 ${p.first} ${p.last} (ambitny) chce więcej grać. Jeśli nadal będzie siedział na ławce, straci humor.`);}
   ROUND_PLAYED=new Set();
   const s=S();
-  if((kind==='cup'||kind==='euro')&&home){const t=payMatchday(kind==='euro'?1.4:0.8,att,opp);finLog(`${kind==='euro'?'Puchary europejskie':'Puchar kraju'}: mecz u siebie (${t.att} widzów)`,t.tot);}
+  if((kind==='cup'||kind==='euro')&&home){const t=payMatchday(kind==='euro'?1.4:0.8,att,opp,kind==='euro'?'Puchary europejskie':(typeof cupName==='function'?cupName(myCountry()):'Puchar kraju'));finLog(`${kind==='euro'?'Puchary europejskie':'Puchar kraju'}: mecz u siebie (${t.att} widzów)`,t.tot);}
   if(kind==='liga'){
     let t=null;if(home)t=payMatchday(1,att,opp);
     finLog(`Kolejka ${s.round}: prawa TV${t?`, mecz u siebie (${t.att} widzów: bilety, jedzenie, parking)`:''}`,tvRound()+(t?t.tot:0));}
-  if(kind==='po'&&home){const t=payMatchday(1.5,att,opp);finLog(`Play-off: mecz u siebie (${t.att} widzów: bilety, jedzenie, parking)`,t.tot);}
+  if(kind==='po'&&home){const t=payMatchday(1.5,att,opp,'Play-off');finLog(`Play-off: mecz u siebie (${t.att} widzów: bilety, jedzenie, parking)`,t.tot);}
 }
 
 // ---- transfery ----

@@ -1,7 +1,9 @@
 // ================= SPONSORZY =================
 // SAVE.spons={act:[{id,cat,n,col,m,left,start,months}],off:{cat:[{id,n,col,m}]},ref:'RRRR-MM',nid}
 const SP_CAT=[['tit','Tytularny',0.38,'Nazwa klubu w szyldzie ligi, największe pieniądze. Zawsze dokładnie jeden.'],['main','Główny',0.2,'Logo na przodzie koszulek i na parkiecie.'],['tech','Techniczny',0.09,'Stroje i sprzęt: oprócz pieniędzy trochę mniej kontuzji.'],['mid','Średni',0.045,'Bandy reklamowe, rękawy koszulek.'],['small','Mały',0.016,'Lokalne firmy: drobne, ale pewne pieniądze.']];
-const SP_BASE=260000;
+const SP_BASE=420000;// v300: sponsorzy to główne źródło przychodów klubu (wcześniej 260 tys.)
+// w niższych ligach lokalni sponsorzy są stosunkowo ważniejsi niż prawa TV: 2. Liga 28%, 1. Liga ok. 50% stawek Ekstraligi
+function spEco(){const e=LG_ECO[myLg()]??1;return e+(1-e)*0.1;}
 const SP_A=['Vistula','Baltic','Polon','Mazovia','Warta','Odra','Tatra','Silesia','Amber','Kronos','Orbita','Nova','Delta','Atlas','Horyzont','Sokół','Żubr','Magnum','Karpaty','Bursztyn','Pomorze','Wawel','Narew','Kujawy','Jantar','Lechia','Mewa','Sudety'];
 const SP_B=['Energia','Logistics','Bank','Telecom','Foods','Ubezpieczenia','Motors','Steel','Pharma','Tech','Group','Budownictwo','Media','Travel','Wody','Chem','Software','Paliwa','Agro','Meble','Okna','Dom','Finanse','Transport'];
 const SP_T1=['Spike','Vertex','Arvo','Kinetic','Jump','Libero','Ace','Net','Block','Smash','Volta','Rally'],SP_T2=['Sport','Pro','Wear','Athletics','Gear','Team'];
@@ -28,7 +30,9 @@ function spName(cat){if(cat==='tech')return SP_T1[Math.floor(R()*SP_T1.length)]+
 function spDurMul(mo){return 1.05-0.01*(mo-1);}
 function spMonthsRoll(t){const opts=t>=4?[6,12,12,18,24]:t>=3?[6,9,12,12,18]:[3,6,6,9,12];return opts[Math.floor(R()*opts.length)];}
 function spOffer(cat,crowd){const s=SPN();const sh=SP_CAT.find(x=>x[0]===cat)[2];const t=spTierRoll();const mo=cat==='tit'||cat==='main'?Math.max(12,spMonthsRoll(t)):spMonthsRoll(t);// tytularny i główny: umowa min. 12 miesięcy
-  const m=Math.round(SP_BASE*sh*SP_TIER[t]*LG_ECO[myLg()]*(0.85+R()*0.3)*crowd*(1+(typeof finSk==='function'?finSk():0)/20*0.05)*spDurMul(mo)/1000)*1000;
+  const raw=SP_BASE*sh*SP_TIER[t]*spEco()*(0.85+R()*0.3)*crowd*(1+(typeof finSk==='function'?finSk():0)/20*0.05)*spDurMul(mo);
+  // małe kwoty zaokrąglamy do 100 zł (wcześniej do 1000 zł — lokalna firma w 2. Lidze potrafiła wyjść na 0 zł), minimum 500 zł miesięcznie
+  const m=raw>=10000?Math.round(raw/1000)*1000:Math.max(500,Math.round(raw/100)*100);
   return {id:'sp'+(s.nid++),cat,n:spName(cat),col:SP_COL[Math.floor(R()*SP_COL.length)],m,mo,t};}
 function genSpOffers(){const s=SPN();s.off={};for(const [k] of SP_CAT)s.off[k]=[];
   const tit=s.act.find(c=>c.cat==='tit');const nt=tit?(tit.left<=2?2:R()<0.4?1:0):2+(R()<0.5?1:0);for(let i=0;i<nt;i++)s.off.tit.push(spOffer('tit',1));
@@ -138,11 +142,11 @@ function matchday(k,att,opp,est,ov){const e=ECO(),inf=myInfra(),rep=SAVE.ai[SAVE
   const gl=[];let gas=0;const sm=0.7+0.1*inf.gastro;
   for(const [key,n,lv,ref,cost,rate] of GAS_PR){if(inf.gastro<lv)continue;const pr=ov.gas&&ov.gas[key]!=null?ov.gas[key]:e.gas[key];const q=Math.round(T*rate*sm*clamp(Math.pow(ref/Math.max(1,pr),1.6),0.05,2.5)*(est?1:0.88+R()*0.24));const pf=q*(pr-cost);gl.push({key,n,q,pr,pf});gas+=pf;}
   return {att,vAtt,gAtt,cars,T,tickets,vip,guests,parking,gas,gl,tot:tickets+vip+guests+parking+gas};}
-function payMatchday(k,att,opp){const r=matchday(k,att,opp,false);money(r.tickets+r.vip+r.guests,'Bilety');money(r.gas,'Gastronomia');money(r.parking,'Parking');
-  const e=ECO();const inf=myInfra();const rec={d:today(),opp,kind:k===1?'Liga':k>1?'Play-off':'Sparing',att:r.att,cap:HALA_CAP[inf.hala-1],h:k===1?karHolders().tot:0,vAtt:r.vAtt,gAtt:r.gAtt,cars:r.cars,
+function payMatchday(k,att,opp,kn){const r=matchday(k,att,opp,false);money(r.tickets+r.vip+r.guests,'Bilety');money(r.gas,'Gastronomia');money(r.parking,'Parking');
+  const e=ECO();const inf=myInfra();const rec={d:today(),opp,kind:kn||(k===1?'Liga':k>1?'Play-off':'Sparing'),att:r.att,cap:HALA_CAP[inf.hala-1],h:k===1?karHolders().tot:0,vAtt:r.vAtt,gAtt:r.gAtt,cars:r.cars,
     tickets:r.tickets,vip:r.vip,guests:r.guests,gas:r.gas,parking:r.parking,tot:r.tot,tix:e.tix,park:e.park,gl:r.gl.map(x=>({n:x.n,q:x.q,pr:x.pr,pf:x.pf}))};
-  e.last=rec;e.mdLog=e.mdLog||[];const prev=e.mdLog[0]||null;e.mdLog.unshift(rec);e.mdLog=e.mdLog.slice(0,60);
-  if(typeof sendMail==='function'){const dlt=prev?rec.tot-prev.tot:null;sendMail({cat:'fin',from:'Księgowość klubu',t:`Dzień meczowy: ${TEAMS[opp]?TEAMS[opp].name:'mecz u siebie'}`,s:`${rec.att.toLocaleString('pl-PL')} widzów · przychód ${fmt(rec.tot)}${dlt!=null?` (${dlt>=0?'+':''}${fmt(dlt)} wobec poprzedniego meczu)`:''}`,b:{type:'md',rec,prev},lab:'Podsumowanie dnia meczowego'});}
+  e.last=rec;e.mdLog=e.mdLog||[];const prev=e.mdLog.find(x=>x.kind===rec.kind)||null;e.mdLog.unshift(rec);e.mdLog=e.mdLog.slice(0,60);
+  if(typeof sendMail==='function'){const dlt=prev?rec.tot-prev.tot:null;sendMail({cat:'fin',from:'Księgowość klubu',t:`Dzień meczowy: ${TEAMS[opp]?TEAMS[opp].name:'mecz u siebie'}`,s:`${rec.att.toLocaleString('pl-PL')} widzów · przychód ${fmt(rec.tot)}${dlt!=null?` (${dlt>=0?'+':''}${fmt(dlt)} wobec poprzedniego meczu tego rodzaju)`:''}`,b:{type:'md',rec,prev},lab:'Podsumowanie dnia meczowego'});}
   return r;}
 function mdDelta(a,b,money){if(b==null)return '<span class="mut">–</span>';const d=a-b;if(!d)return '<span class="mut">bez zmian</span>';const p=b?Math.round(d/b*100):null;return `<span class="${d>0?'good':'bad'}">${d>0?'▲ +':'▼ '}${money?fmtFull(d):d.toLocaleString('pl-PL')}${p!=null&&isFinite(p)?` (${d>0?'+':''}${p}%)`:''}</span>`;}
 function mdFinMailHtml(b){const r=b.rec,p=b.prev;const v=(x,m)=>m?fmtFull(x):(x||0).toLocaleString('pl-PL');
@@ -157,9 +161,9 @@ function mdFinMailHtml(b){const r=b.rec,p=b.prev;const v=(x,m)=>m?fmtFull(x):(x|
    ${notes.length?`<p class="small mut">${notes.join(' · ')}</p>`:''}`;}
 function mdTableCard(){const L=(ECO().mdLog||[]);if(!L.length)return `<div class="card"><h2>Podsumowanie dnia meczowego</h2><p class="small mut">Tabela wypełni się po pierwszym meczu u siebie.</p></div>`;
   const sum=L.reduce((a,r)=>a+r.tot,0);
-  return `<div class="card"><h2>Podsumowanie dnia meczowego</h2><p class="small mut">Każdy mecz u siebie: widzowie i przychody. Ostatnia kolumna porównuje z poprzednim meczem u siebie. Szczegóły każdego meczu są w Poczcie.</p>
+  return `<div class="card"><h2>Podsumowanie dnia meczowego</h2><p class="small mut">Każdy mecz u siebie: widzowie i przychody. Ostatnia kolumna porównuje z poprzednim meczem u siebie tego samego rodzaju (liga z ligą, sparing ze sparingiem). W meczach ligowych posiadacze karnetów nie kupują biletów, dlatego bilety ligowe dają mniej niż sparing przy tej samej frekwencji. Szczegóły każdego meczu są w Poczcie.</p>
    <div class="tw"><table class="mdt"><thead><tr><th class="l">Data</th><th class="l">Rywal</th><th>Widzowie</th><th>Bilety</th><th>Loża VIP</th><th>Goście</th><th>Gastronomia</th><th>Parking</th><th>Razem</th><th>vs poprzedni</th></tr></thead><tbody>
-   ${L.map((r,i)=>{const p=L[i+1];return `<tr><td class="l">${fmtDMY(r.d)}</td><td class="l">${r.opp!=null&&TEAMS[r.opp]?tDot(r.opp)+esc(TEAMS[r.opp].name):'—'} <small class="mut">${esc(r.kind)}</small></td><td>${r.att.toLocaleString('pl-PL')} <small class="mut">${Math.round(r.att/r.cap*100)}%</small></td><td>${fmtFull(r.tickets)}</td><td>${r.vip?fmtFull(r.vip):'–'}</td><td>${r.guests?fmtFull(r.guests):'–'}</td><td>${fmtFull(r.gas)}</td><td>${fmtFull(r.parking)}</td><td><b class="good">${fmtFull(r.tot)}</b></td><td class="small">${mdDelta(r.tot,p?p.tot:null,true)}</td></tr>`;}).join('')}
+   ${L.map((r,i)=>{const p=L.slice(i+1).find(x=>x.kind===r.kind);return `<tr><td class="l">${fmtDMY(r.d)}</td><td class="l">${r.opp!=null&&TEAMS[r.opp]?tDot(r.opp)+esc(TEAMS[r.opp].name):'—'} <small class="mut">${esc(r.kind)}</small></td><td>${r.att.toLocaleString('pl-PL')} <small class="mut">${Math.round(r.att/r.cap*100)}%</small></td><td>${fmtFull(r.tickets)}${r.h?`<br><small class="mut">${r.h.toLocaleString('pl-PL')} z karnetem</small>`:''}</td><td>${r.vip?fmtFull(r.vip):'–'}</td><td>${r.guests?fmtFull(r.guests):'–'}</td><td>${fmtFull(r.gas)}</td><td>${fmtFull(r.parking)}</td><td><b class="good">${fmtFull(r.tot)}</b></td><td class="small">${mdDelta(r.tot,p?p.tot:null,true)}</td></tr>`;}).join('')}
    <tr><td class="l" colspan="8"><b>Razem (${L.length} ${L.length===1?'mecz':L.length<5?'mecze':'meczów'})</b></td><td><b class="good">${fmtFull(sum)}</b></td><td class="small mut">średnio ${fmtFull(Math.round(sum/L.length))}</td></tr></tbody></table></div></div>`;}
 // ---- najlepsze ceny (podpowiedzi) ----
 function bestOf(lo,hi,step,f){let b=lo,bv=-1e18;for(let p=lo;p<=hi;p+=step){const v=f(p);if(v>bv){bv=v;b=p;}}return b;}
@@ -228,7 +232,7 @@ function finSk(){return SAVE.staff&&SAVE.staff.fin?SAVE.staff.fin.skill:0;}
 function finName(){const s=SAVE.staff&&SAVE.staff.fin;return s?`${s.first} ${s.last}`:null;}
 // prognoza rocznych przychodów (sponsorzy, TV, dzień meczowy, sklep, karnety)
 // sponsorzy: podpisane umowy albo (gdy są wolne miejsca) typowa wartość ofert, które klub może podpisać
-function spPotential(){try{const q=spQuality();const sig=spMonthly();const free=Math.max(1,Math.round(spOfferN()*3));const avgSh=0.2*0.2+0.12*0.09+0.33*0.045+0.35*0.016;let t=sig+free*SP_BASE*avgSh*q*LG_ECO[myLg()]*0.85;if(!spUsed('tit'))t+=SP_BASE*0.38*q*LG_ECO[myLg()]*0.85;return t*12;}catch(e){return sponsorAmt();}}
+function spPotential(){try{const q=spQuality();const sig=spMonthly();const free=Math.max(1,Math.round(spOfferN()*3));const avgSh=0.2*0.2+0.12*0.09+0.33*0.045+0.35*0.016;let t=sig+free*SP_BASE*avgSh*q*spEco()*0.85;if(!spUsed('tit'))t+=SP_BASE*0.38*q*spEco()*0.85;return t*12;}catch(e){return sponsorAmt();}}
 function revForecast(){try{const md=matchday(1,null,null,true);const kh=ECO().karS&&ECO().karS.season===S().n?ECO().karS.inc:0;
   return Math.max(sponsorAmt(),spPotential())+tvYear()+cityGrant()+md.tot*Math.ceil(nRounds()/2)+shopIncome(myInfra().sklep)*12+kh;}catch(e){return 3000000;}}
 // bez dyrektora zarząd planuje ostrożnie (85% prognozy); dobry dyrektor do 100%
@@ -325,7 +329,7 @@ function budgetCard(){const b=BUD();if(!b)return '';const L=budLeft();const sp=b
 // sponsor podpisany w trakcie sezonu: jego raty do końca sezonu (czerwiec) zasilają budżety według podziału
 function spMonthsLeft(mo){const d=SAVE._now||today();const y=+d.slice(0,4),m=+d.slice(5,7);const end=m<=6?6-m:18-m;return Math.max(0,Math.min(mo,end+1));}
 // budżet zakładał typową umowę na każdym wolnym miejscu; podpis zmienia budżety o różnicę między umową a tym założeniem
-function spExp(cat){const c=SP_CAT.find(x=>x[0]===cat);return c?SP_BASE*c[2]*spQuality()*LG_ECO[myLg()]*0.85:0;}
+function spExp(cat){const c=SP_CAT.find(x=>x[0]===cat);return c?SP_BASE*c[2]*spQuality()*spEco()*0.85:0;}
 // plan zarządu zakładał już część przychodu od nowych sponsorów (prognoza); nowe umowy najpierw „wypełniają” to założenie, nadwyżka zwiększa budżety — nigdy na minus
 function spPlanNew(b){if(b.spNew==null){let pot=0;try{pot=Math.max(0,spPotential()-sponsorAmt());}catch(e){}b.spNew=Math.round(pot*budAcc());b.spGot=0;}return b.spNew;}
 function spBudDelta(cat,m,mo){const b=BUD();if(!b)return 0;const v=m*spMonthsLeft(mo)*budAcc();const pl=spPlanNew(b);const g=b.spGot||0;return Math.max(0,g+v-pl)-Math.max(0,g-pl);}

@@ -227,7 +227,8 @@ function talkDo(pid,k,t){const P=PLAYERS[pid];if(!P)return;const p=P.p;if(talkLe
   if(out==='b'&&hasT(p,'kap')){p.unh=(p.unh||0)+1;fx.push('psuje atmosferę w szatni');}
   p.talkD=today();const m1=p.mor,f1=fmOf(p);
   const res={pid,k,t,line,out,m0,m1,f0,f1,fx,why:sc.why};ui.talkRes=res;
-  sendMail({cat:'druz',from:`${p.first} ${p.last}`,t:`Rozmowa: ${TALK_K.find(x=>x[0]===k)[1].toLowerCase()} (${p.last})`,s:`„${line}”`,b:{type:'talk',res},ic:'💬'});
+  // wynik rozmowy widać od razu w oknie rozmowy — wiadomość tylko wtedy, gdy jest z czym wrócić (np. otwarcie negocjacji)
+  if(res.neg)sendMail({cat:'druz',from:`${p.first} ${p.last}`,t:`Rozmowa: ${TALK_K.find(x=>x[0]===k)[1].toLowerCase()} (${p.last})`,s:`„${line}”`,b:{type:'talk',res},ic:'💬'});
   save();render();}
 function talkOpen(pid){ui.talk=pid;ui.talkK=ui.talkK||'praise';ui.talkT=ui.talkT==null?1:ui.talkT;ui.talkRes=null;ui.pop=null;render();}
 function talkFx(r){const md=Math.round(r.m1-r.m0),fd=Math.round((r.f1-r.f0)*10)/10;

@@ -88,7 +88,8 @@ Object.assign(TALK_LINES,{
   if(k==='cext'){if(q>0){fx.push('gotowy do rozmów — otwórz negocjacje');p.negOk=today();}else fx.push('na razie nie chce rozmawiać o przedłużeniu');}
   if(out==='b'&&hasT(p,'kap')){p.unh=(p.unh||0)+1;fx.push('psuje atmosferę w szatni');}
   p.talkD=today();const res={pid,k,t,line,out,m0,m1:p.mor,f0,f1:fmOf(p),fx,why:sc.why,neg:k==='cext'&&q>0};ui.talkRes=res;
-  sendMail({cat:'druz',from:`${p.first} ${p.last}`,t:`Rozmowa: ${TALK_K.find(x=>x[0]===k)[1].toLowerCase()} (${p.last})`,s:`„${line}”`,b:{type:'talk',res},ic:'💬'});save();render();};}
+  // wynik rozmowy widać od razu w oknie rozmowy — wiadomość tylko wtedy, gdy jest z czym wrócić (np. otwarcie negocjacji)
+  if(res.neg)sendMail({cat:'druz',from:`${p.first} ${p.last}`,t:`Rozmowa: ${TALK_K.find(x=>x[0]===k)[1].toLowerCase()} (${p.last})`,s:`„${line}”`,b:{type:'talk',res},ic:'💬'});save();render();};}
 talkModal=function(){if(typeof ui.talk!=='string')return '';// ui.talk=true to przemowa w meczu, nie rozmowa z zawodnikiem
   const P=PLAYERS[ui.talk];if(!P){ui.talk=null;return '';}const p=P.p;ensTraits(p);const r=wkRating(p);const g=seaGrade(p);const left=talkLeft(p);const res=ui.talkRes;
   const head=`<div class="row" style="gap:12px"><span>${pFace(p,60)}</span><div><h2 style="margin:0">${esc(p.first)} ${esc(p.last)}</h2><div class="small mut">${pTag(p.pos)} ${p.age} l. · charakter: ${p.tr.map(k=>TRAITS[k][0].toLowerCase()).join(', ')}</div></div><span class="sp"></span><button class="ghost" onclick="ui.talk=null;ui.talkRes=null;render()">✕</button></div>
