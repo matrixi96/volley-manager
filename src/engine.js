@@ -250,7 +250,7 @@ function rally(m,ex){
   if(zt===5&&recs.length>=2){const so=recs.slice().sort((a,b)=>ry(a)-ry(b));const k=R()*(so.length-1)|0;seam=[so[k],so[k+1]];}
   if(zt===4){const fr=recs.filter(x=>isFront(x.zone));if(fr.length)recs=fr.concat(recs.filter(x=>!isFront(x.zone)&&x.role==='L'));}
   const zw=x=>ty0!=null?1/(0.35+Math.abs(ry(x)-ty0)):zt===4?(isFront(x.zone)?3:1):1;
-  const rec=(seam?pickW(seam,x=>x.role==='L'?1.3:1):pickW(recs,x=>(x.role==='L'?1.4:1)*zw(x)*(tS0==='target'&&x.p.id===sS.tmp.id?4:1)*(tgt&&x.p.id===tgt?4.5:1)*(safeTgt&&x.p.id===safeTgt&&!tgt?4.5:1)*(sD.tactics.shield&&x.p.id===sD.tactics.shield&&x.role==='P'?0.5:1)*(MENT?1+Math.max(0,-(x.p.cf||0))*(tc.shk&&!tgt?2.2*obeyF(server)*(0.6+eff(server,'zag')/20*0.6):!tgt&&!zt?0.3*readF(server):0):1))).p;act.push(rec.id);
+  const rec=(seam?pickW(seam,x=>x.role==='L'?1.3:1):pickW(recs,x=>(x.role==='L'?1.4:1)*zw(x)*(sD.tactics.rcv?rcvW(sD,x,rz):1)*(tS0==='target'&&x.p.id===sS.tmp.id?4:1)*(tgt&&x.p.id===tgt?4.5:1)*(safeTgt&&x.p.id===safeTgt&&!tgt?4.5:1)*(sD.tactics.shield&&x.p.id===sD.tactics.shield&&x.role==='P'?0.5:1)*(MENT?1+Math.max(0,-(x.p.cf||0))*(tc.shk&&!tgt?2.2*obeyF(server)*(0.6+eff(server,'zag')/20*0.6):!tgt&&!zt?0.3*readF(server):0):1))).p;act.push(rec.id);
   const rn=(eff(rec,'prz')*0.7+eff(rec,'tod')*0.2+eff(rec,'zwi')*0.1)/20+bn(sD)+mb(rec,m,D)+(tD0==='rec'?0.05:0)+(MENT?(rec.cf||0)*0.011:0);
   // strefa 1: rozgrywający z drugiej linii musi obiec przyjmującego; skrót: przyjmujący ustawieni głęboko (szczególnie na mocną zagrywkę)
   const sBack=rz!=null&&!isFront(rz);
