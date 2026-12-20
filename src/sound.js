@@ -79,10 +79,11 @@ function sndPh(ph,label){const Q=SND.q;if(!Q||Q.ended)return;const st=Q.steps;
       if(c3!=null){if(c3+0.05<prev){clearInterval(h);return;}prev=c3;Q.el=c3;}else if(!Q.m.paused)Q.el+=(now-last)/1000;last=now;
       while(Q.next<Q.plan.length&&Q.plan[Q.next][0]<=Q.el){const [t,ci]=Q.plan[Q.next++];
         if(ci===st.length){clearInterval(h);sndLand(Q);return;}
-        const c=Q.cs&&Q.cs[ci];if(c&&c[1])sndHit(c[1],c[2]);if(ci===3)sndAmbLevel(1.8,1.2);}},15);SND.timers.push(h);}}
+        try{const c=Q.cs&&Q.cs[ci];if(c&&c[1])sndHit(c[1],c[2]);if(ci===3)sndAmbLevel(1.8,1.2);}catch(e){console.error(e);}}},15);SND.timers.push(h);}}
 // wynik akcji w 3D: gwizdek, kibice, opis i wynik na tablicy — w chwili, gdy piłka spada (a nie 1,8 s później, na końcu radości zawodników)
-function sndLand(Q){if(!Q||Q.ended)return;Q.ended=1;sndPhShow(Q.lastPh,1);const c=Q.cs&&Q.cs[Q.cs.length-1];if(c&&c[1])sndHit(c[1],c[2]);if(Q.fin)Q.fin();SND.lastEnd=performance.now();
-  sndTopNow(Q.m);}
+function sndLand(Q){if(!Q||Q.ended)return;Q.ended=1;SND.lastEnd=performance.now();
+  try{sndTopNow(Q.m);}catch(e){console.error(e);}try{sndPhShow(Q.lastPh,1);}catch(e){console.error(e);}
+  try{const c=Q.cs&&Q.cs[Q.cs.length-1];if(c&&c[1])sndHit(c[1],c[2]);}catch(e){console.error(e);}try{if(Q.fin)Q.fin();}catch(e){console.error(e);}}
 // tablica wyników nad boiskiem: od razu po lądowaniu (bez pełnego render — nie przerywa animacji 3D ani opisu akcji)
 function sndTopNow(m){try{if(m&&m.animating&&m._pre&&ui.match===m){m._pre=null;const el=document.querySelector('.fmtop');if(el&&typeof fmTop==='function'){const d=document.createElement('div');d.innerHTML=fmTop(m);if(d.firstElementChild)el.replaceWith(d.firstElementChild);}}}catch(e){console.error(e);}}
 // odliczanie do lądowania: przy każdym nowym opisie fazy (początek kroku k) ustawiamy czas = suma długości kroków od k do końca
