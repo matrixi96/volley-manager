@@ -257,13 +257,14 @@ function hallAnim(m,pre,ev,done){
   if(v3dOn()&&V3D.mod){v3dPlay(m,pre,ev,steps,label,sf,done);return;}
   let k=0;const phEl=()=>document.getElementById('mph');
   const run=()=>{if(!document.getElementById('mcv')){done();return;}
-    if(k>=steps.length){if(phEl()&&steps.length)phEl().textContent=steps[steps.length-1].ph;drawHall(m,scene,ball,{t:label,w:ev.winner});const wEnd=()=>m.paused?setTimeout(wEnd,100):done();setTimeout(wEnd,ui.speed>=1600?750:560);return;}
+    if(k>=steps.length){if(phEl()&&steps.length)phEl().textContent=steps[steps.length-1].ph;try{if(typeof sndFin2d==='function')sndFin2d();}catch(e){}drawHall(m,scene,ball,{t:label,w:ev.winner});const wEnd=()=>m.paused?setTimeout(wEnd,100):done();setTimeout(wEnd,ui.speed>=1600?750:560);return;}
+    if(k===0){try{if(typeof sndEv2d==='function')sndEv2d(0);}catch(e){}}
     const st=steps[k++];const from={...ball};const fromP={};for(const o of scene)fromP[o.id]=[o.x,o.y];const tgt={};for(const mv of st.moves)tgt[mv.id]=mv;
-    if(phEl()&&k<steps.length)phEl().textContent=st.ph;let el=0,last=null;
+    if(phEl()&&k<steps.length&&st.ph!==steps[steps.length-1].ph)phEl().textContent=st.ph;let el=0,last=null;
     const fr=now=>{if(last!=null&&!m.paused)el+=now-last;last=now;const t=Math.min(1,el/st.dur),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
       ball={x:from.x+(st.to.x-from.x)*t,y:from.y+(st.to.y-from.y)*t,h:from.h+(st.to.h-from.h)*t+st.peak*4*t*(1-t)};
       for(const o of scene){const mv=tgt[o.id];if(!mv){o.j=0;continue;}const f=fromP[o.id];o.x=f[0]+(mv.x-f[0])*e;o.y=f[1]+(mv.y-f[1])*e;o.j=mv.j?Math.sin(Math.PI*Math.min(1,t*1.15))*mv.j:0;}
-      if(t>=1&&st.touch)ui._touch={id:st.touch.id,n:st.touch.n,t0:performance.now()};drawHall(m,scene,ball,null);if(t<1)requestAnimationFrame(fr);else run();};
+      if(t>=1&&st.touch)ui._touch={id:st.touch.id,n:st.touch.n,t0:performance.now()};if(t>=1){try{if(typeof sndEv2d==='function')sndEv2d(k);}catch(e){}}drawHall(m,scene,ball,null);if(t<1)requestAnimationFrame(fr);else run();};
     requestAnimationFrame(fr);};
   {const dl=typeof sndServeWhistle==='function'?sndServeWhistle(m):0;if(dl)setTimeout(run,dl);else run();}
 }
