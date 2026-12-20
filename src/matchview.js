@@ -167,7 +167,7 @@ function hallAnim(m,pre,ev,done){
     if(s.k==='rec'||s.k==='ace'){const rs=s.s,ss=1-rs;baseDef(ss,moves);
       const st=side(rs).find(x=>x.role==='R');if(st&&(!o||st.id!==o.id))moves.push(mvTo(st,8.2,5.8));
       for(const b of side(rs)){if(b===o||b===st||b.role==='L'||!isFrontZ(b.zone))continue;const lx=b.i===0?cx(b):18-cx(b),ly=b.i===0?cy(b):9-cy(b);if(lx<6.8)continue;
-        const nx=b.role==='S'?6.5+R()*0.3:5.8+R()*0.4,ny=b.role==='S'?ly:ly<3?0.8+R()*0.4:ly>6?7.8+R()*0.4:ly;moves.push(mvTo(b,nx,ny));}
+        const nx=b.role==='S'?6.5+R()*0.3:5.8+R()*0.4,ny=b.role==='S'?clamp(ly,3.4,5.6):ly<3?0.8+R()*0.4:ly>6?7.8+R()*0.4:ly;moves.push(mvTo(b,nx,ny));}
       // skrót: przyjmujący wychodzi do przodu (ok. 2,5 m od siatki)
       let ox=cx(o),oy=cy(o);if(s.z==='short'){[ox,oy]=gl(o.i,6.0+R()*1.2,(o.i===0?cy(o):9-cy(o))+(R()-0.5)*1.6);moves.push({id:o.id,x:ox,y:oy});}
       else if(!(s.k==='ace'&&!s.sh)){// zagrywka rzadko trafia idealnie w przyjmującego: krok w bok, do przodu albo do tyłu
