@@ -95,12 +95,51 @@ function isForeign(p,team){return pNat(p)!==LG_C[SAVE.lg[team.idx]];}
 function forMoment(team,others,mids,lib){const f=p=>p&&isForeign(p,team)?1:0;const base=others.reduce((a,p)=>a+f(p),0);const fm=mids.map(f),fl=lib?f(lib):0;
   let best=fm.reduce((a,b)=>a+b,0);if(lib)for(const x of fm)best=Math.max(best,x+fl);if(lib&&!mids.length)best=fl;return base+best;}
 function luForeign(team,lu){const P=k=>team.players.find(p=>p.id===lu[k]);return forMoment(team,['R','A','P1','P2'].map(P),['S1','S2'].map(P).filter(Boolean),P('L'));}
-function lineupFix(team,lu){const mx=tmMaxF(team);if(mx==null)return lu;lu=Object.assign({},lu);let guard=8;
-  while(luForeign(team,lu)>mx&&guard-->0){const used=new Set(Object.values(lu));const keys=LINEUP_KEYS.filter(([k])=>{const p=team.players.find(x=>x.id===lu[k]);return p&&isForeign(p,team);});
-    let best=null;for(const [k,,pos] of keys){const cur=team.players.find(x=>x.id===lu[k]);const c=team.players.filter(p=>!p.inj&&!used.has(p.id)&&!isForeign(p,team)).sort((a,b)=>lineupScore(b,pos)-lineupScore(a,pos))[0];
-      if(!c)continue;const loss=lineupScore(cur,pos)-lineupScore(c,pos);if(!best||loss<best.loss)best={k,c,loss};}
-    if(!best)break;lu[best.k]=best.c.id;}
+// asystent wybiera, których obcokrajowców odsunąć: sprawdza wszystkie kombinacje i wybiera tę, która najmniej osłabia skład
+// (wcześniej odsuwał po kolei „najtańszego” — potrafił zostawić libero z zagranicy, a na rozegranie wstawić atakującego)
+function lineupFix(team,lu){const mx=tmMaxF(team);if(mx==null)return lu;lu=Object.assign({},lu);if(luForeign(team,lu)<=mx)return lu;
+  const P=k=>team.players.find(x=>x.id===lu[k]);const fk=LINEUP_KEYS.filter(([k])=>{const p=P(k);return p&&isForeign(p,team);});
+  const used0=new Set(Object.values(lu));const dom=team.players.filter(p=>!p.inj&&!used0.has(p.id)&&!isForeign(p,team));
+  const cand={},cur={};for(const [k,,pos] of fk){cand[k]=dom.slice().sort((a,b)=>lineupScore(b,pos)-lineupScore(a,pos));cur[k]=lineupScore(P(k),pos);}
+  const n=fk.length;let best=null;
+  for(let m=1;m<(1<<n);m++){const keys=fk.filter((x,i)=>m>>i&1);
+    // ważniejsze miejsca (większa strata) wybierają zastępcę jako pierwsze
+    keys.sort((a,b)=>(cur[b[0]]-lineupScore(cand[b[0]][0]||P(b[0]),b[2]))-(cur[a[0]]-lineupScore(cand[a[0]][0]||P(a[0]),a[2])));
+    const t=Object.assign({},lu);const used=new Set();let loss=0,ok=true;
+    for(const [k,,pos] of keys){const c=cand[k].find(p=>!used.has(p.id));if(!c){ok=false;break;}used.add(c.id);t[k]=c.id;loss+=cur[k]-lineupScore(c,pos);}
+    if(!ok||luForeign(team,t)>mx)continue;if(!best||loss<best.loss-1e-9)best={t,loss};}
+  if(best)return best.t;
+  // brak rozwiązania zgodnego z limitem: jak dawniej, po kolei
+  let guard=8;while(luForeign(team,lu)>mx&&guard-->0){const used=new Set(Object.values(lu));const keys=LINEUP_KEYS.filter(([k])=>{const p=team.players.find(x=>x.id===lu[k]);return p&&isForeign(p,team);});
+    let b=null;for(const [k,,pos] of keys){const cp=team.players.find(x=>x.id===lu[k]);const c=team.players.filter(p=>!p.inj&&!used.has(p.id)&&!isForeign(p,team)).sort((a,b)=>lineupScore(b,pos)-lineupScore(a,pos))[0];
+      if(!c)continue;const loss=lineupScore(cp,pos)-lineupScore(c,pos);if(!b||loss<b.loss)b={k,c,loss};}
+    if(!b)break;lu[b.k]=b.c.id;}
   return lu;}
+// ---- ilu obcokrajowców klub komputera trzyma w kadrze (limit ligi na boisku + rezerwowi) ----
+function forCapL(l){const mx=lgCfg(l).maxF;if(mx==null)return Infinity;return mx+(LG_LV[l]===0?3:1);}
+function forCap(t){if(!t||t.idx==null||!SAVE.lg)return Infinity;const l=SAVE.lg[t.idx];return l==null||l<0?Infinity:forCapL(l);}
+function forN(t){return t.players.filter(p=>isForeign(p,t)).length;}
+// czy klub komputera może jeszcze wziąć tego zawodnika (Twój klub decyduje sam)
+function domAt(t,pos){return t.players.filter(p=>p.pos===pos&&!p.jr&&!isForeign(p,t)).length;}
+function forCan(t,p){if(!t||t.idx===SAVE.team||!p)return true;const c=forCap(t);if(c===Infinity||!isForeign(p,t))return true;
+  // obcokrajowca na pozycję bierze tylko klub, który ma już na niej zawodnika z kraju ligi (inaczej limit zmusza do gry kimś poza pozycją)
+  return forN(t)<c&&domAt(t,p.pos)>=1;}
+function forNeedHome(t,pos){const c=forCap(t);return c!==Infinity&&(forN(t)>=c-1||domAt(t,pos)===0);}
+// nowa gra: kadry w ligach z limitem dostają najwyżej tylu obcokrajowców, ilu klub może sensownie trzymać — nadmiarowi rezerwowi
+// stają się zawodnikami z kraju ligi (nowe imię i nazwisko; umiejętności bez zmian, więc siła drużyn się nie zmienia)
+function forWorldFix(){for(const t of TEAMS){if(!t||isYT(t.idx))continue;const c=forCap(t);if(c===Infinity)continue;const home=LG_C[SAVE.lg[t.idx]];let guard=20;
+  const nat=f=>{let h=7;for(const ch of String(f.id))h=(h*131+ch.charCodeAt(0))>>>0;const rnd=mulberry32(h);const used=new Set(t.players.map(p=>p.last));let nm=natName(home,rnd),k=0;while(used.has(nm[1])&&k++<8)nm=natName(home,rnd);f.nat=home;f.first=nm[0];f.last=nm[1];};
+  // każda pozycja ma co najmniej jednego zawodnika z kraju ligi
+  for(const pos of ['R','A','P','S','L'])if(domAt(t,pos)===0){const f=t.players.filter(p=>p.pos===pos&&isForeign(p,t)).sort((a,b)=>rating(a)-rating(b))[0];if(f)nat(f);}
+  while(forN(t)>c&&guard-->0){const st=new Set(Object.values(autoLineup(t)));const f=t.players.filter(p=>isForeign(p,t)).sort((a,b)=>(st.has(a.id)-st.has(b.id))||rating(a)-rating(b))[0];if(!f)break;
+    nat(f);}}}
+// po sezonie: klub z nadmiarem obcokrajowców nie przedłuża / rozwiązuje umowy z najmniej potrzebnymi (najwyżej 2 na lato)
+function forTrim(t){const c=forCap(t);if(c===Infinity||t.idx===SAVE.team)return 0;let k=0;
+  while(forN(t)>c&&k<2&&t.players.length>SQUAD_MIN){const st=new Set(Object.values(autoLineup(t)));const f=t.players.filter(p=>isForeign(p,t)&&!p.loan).sort((a,b)=>(st.has(a.id)-st.has(b.id))||rating(a)-rating(b))[0];
+    if(!f)break;f.tm=-1;f.wage=0;f.ce=0;k++;t.players=W().players.filter(x=>x.tm===t.idx&&!x.jr);}
+  // pozycja bez zawodnika z kraju ligi: klub dokupuje takiego zawodnika (gdy ma miejsce w kadrze)
+  for(const pos of ['R','A','P','S','L'])if(domAt(t,pos)===0&&t.players.some(p=>p.pos===pos)&&t.players.length<17&&typeof aiSign==='function'){aiSign(t,pos);k++;}
+  return k;}
 function sideForOK(s,outP,inP){const mx=tmMaxF(s.team);if(mx==null)return true;const sw=p=>p===outP?inP:p;
   const others=[],mids=[];for(const x of s.slots){const p=sw(x.p);if(x.role==='S')mids.push(p);else others.push(p);}
   return forMoment(s.team,others,mids,s.libero?sw(s.libero):null)<=mx;}

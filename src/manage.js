@@ -60,7 +60,7 @@ function ensureLeagues(){if(!SAVE.world)return false;ensNat();if(typeof trMigrat
 function lgRef(l){if(!SAVE.lgRef)SAVE.lgRef=[];if(SAVE.lgRef[l]==null)SAVE.lgRef[l]=Math.round(lgAvg(l)*10)/10;return SAVE.lgRef[l];}
 function lvRef(lv){const L=allLgs().filter(l=>LG_LV[l]===lv);return L.reduce((s,l)=>s+lgRef(l),0)/L.length;}
 function lgAvg(l){const ids=lgIds(l);let s=0,n=0;for(const i of ids){const t=TEAMS[i];if(!t||!t.players.length)continue;s+=teamStrength(t);n++;}return n?s/n:[80,67,58][LG_LV[l]||0];}
-function genAt(pos,target,age){let q=target/5;let p=null;for(let it=0;it<4;it++){if(p)W().nextId--;p=genPlayer(pos,q,age);const r=rating(p);if(Math.abs(r-target)<=1)break;q+=(target-r)/5;}return p;}
+function genAt(pos,target,age,nat){let q=target/5;let p=null;for(let it=0;it<4;it++){if(p)W().nextId--;p=genPlayer(pos,q,age,nat);const r=rating(p);if(Math.abs(r-target)<=1)break;q+=(target-r)/5;}return p;}
 const FA_MIX=[['vet',10],['spor',5],['tal',8],['sol',32]];const FA_SCALE=2.6;// rynek na cały świat (9 lig)
 function faMarket(){if(!BAL3)return;const n=S()?S().n:1;const L2=Math.min(...allLgs().map(lgRef));
   const fa=W().players.filter(p=>p.tm<0&&!p.jr);const have={};for(const p of fa)have[p.fk||'sol']=(have[p.fk||'sol']||0)+1;
@@ -80,7 +80,7 @@ function faSignAI(){if(!BAL3)return;const LA=allLgs().map(lgRef);const tops=LA.s
     // najwyższy poziom ligi, do którego pasuje (poziom odniesienia ligi, a nie numer)
     const idealRef=tops.find(x=>r>=x-4)||tops[tops.length-1];const bad=p.lsR&&p.lsR[0]<-0.25;const canDrop=bad||p.age>=30||(p.faW||0)>=1;
     const base=wageDemand(p)*(p.fk==='spor'?1.3:1)*(1-0.15*Math.min(2,p.faW||0));const bids=[];
-    for(const t of TEAMS){if(t.idx===SAVE.team||t.players.length>=16||(per[t.idx]||0)>=2)continue;const L=lgOf(t.idx);
+    for(const t of TEAMS){if(t.idx===SAVE.team||t.players.length>=16||(per[t.idx]||0)>=2||!forCan(t,p))continue;const L=lgOf(t.idx);
       const low=LA[L]<idealRef-1.5;if(LA[L]<idealRef-(canDrop?11:1.5))continue;// za nisko dla niego
       const best=t.players.filter(x=>x.pos===p.pos).map(x=>rating(x)).sort((a,b)=>b-a);
       const need=best.length<POS_STD[p.pos]||r>(best[Math.min(best.length-1,p.pos==='P'||p.pos==='S'?1:0)]||0)+1;if(!need)continue;
@@ -96,7 +96,7 @@ function faSignAI(){if(!BAL3)return;const LA=allLgs().map(lgRef);const tops=LA.s
   if(gone.size){W().players=W().players.filter(p=>!gone.has(p.id));SAVE.faGone=(SAVE.faGone||0)+gone.size;}syncTeams();}
 // gwiazda dłużej w jednym klubie chce nowego wyzwania: klub komputera ją sprzedaje temu, kto zapłaci (albo za granicę)
 function starsMove(){if(!BAL3)return;const n=S().n;for(const p of W().players.slice()){if(p.tm<0||p.tm===SAVE.team||p.jr||p.loan)continue;const r=rating(p);if(r<80||p.age>31)continue;if(n-(p.jn||1)<3||R()>=0.15)continue;
-    const from=p.tm;const fee=askingPrice(p);const bids=TEAMS.filter(t=>t.idx!==from&&t.idx!==SAVE.team&&t.players.length<16&&SAVE.ai[t.idx].bud>=fee&&teamWages(t.idx)+wageDemand(p)<=wageCap(t.idx)).map(t=>({t,v:SAVE.ai[t.idx].bud+R()*200000})).sort((a,b)=>b.v-a.v);
+    const from=p.tm;const fee=askingPrice(p);const bids=TEAMS.filter(t=>t.idx!==from&&t.idx!==SAVE.team&&t.players.length<16&&forCan(t,p)&&SAVE.ai[t.idx].bud>=fee&&teamWages(t.idx)+wageDemand(p)<=wageCap(t.idx)).map(t=>({t,v:SAVE.ai[t.idx].bud+R()*200000})).sort((a,b)=>b.v-a.v);
     if(bids.length){const t=bids[0].t;SAVE.ai[t.idx].bud-=fee;SAVE.ai[from].bud+=fee;movePlayer(p,t.idx);p.wage=wageDemand(p);news(`🔁 ${p.first} ${p.last} chciał nowego wyzwania: przechodzi z ${TEAMS[from].name} do ${t.name} za ${fmt(fee)}.`);}
     else{const fe=round5k(pValue(p)*0.8);SAVE.ai[from].bud+=fe;W().players=W().players.filter(x=>x.id!==p.id);news(`✈️ ${p.first} ${p.last} (${TEAMS[from].name}) szuka nowego wyzwania za granicą (${fmt(fe)}).`);}}
   syncTeams();}
@@ -113,7 +113,7 @@ function initWorld(){
   SAVE.fin={bal:round5k(1000000+rep*15000),log:[],sea:{},prev:null};
   SAVE.training={focus:'bal',int:1};
   SAVE.news=[];SAVE.inbox=[];
-  syncTeams();initClub();if(BAL3){faMarket();syncTeams();}
+  syncTeams();forWorldFix();initClub();if(BAL3){faMarket();syncTeams();}
 }
 function news(t){SAVE.news=SAVE.news||[];SAVE.news.unshift({d:SAVE._now||today(),t});SAVE.news=SAVE.news.slice(0,40);try{if(typeof mailFromNews==='function')mailFromNews(t);}catch(e){}}
 function money(amt,cat){const f=SAVE.fin;f.bal+=amt;f.sea[cat]=(f.sea[cat]||0)+amt;if(typeof budBook==='function')budBook(amt,cat);}
@@ -194,7 +194,7 @@ function makeOffer(pid,fee,wage,years){if(SAVE.trBan)return tradeMsg(false,'Zarz
   ui.card=null;save();tradeMsg(true,`${p.first} ${p.last} podpisał kontrakt do ${ceDate(p.ce)}!`);
 }
 function findBuyers(pid){const p=PLAYERS[pid].p;const r=rating(p);const out=[];if(p.joinD&&daysBetween(p.joinD,today())<180)return out;// świeżo pozyskany zawodnik: kluby czekają pół roku, zanim złożą ofertę
-  for(const t of TEAMS){if(t.idx===SAVE.team||t.players.length>=17)continue;
+  for(const t of TEAMS){if(t.idx===SAVE.team||t.players.length>=17||!forCan(t,p))continue;
     const best=t.players.filter(x=>x.pos===p.pos).map(x=>rating(x)).sort((a,b)=>b-a);
     const need=best.length<POS_STD[p.pos]||r>(best[1]||0);if(!need)continue;
     const fee=Math.round(pValue(p)*(0.8+R()*0.3)*(0.95+cA('neg')/200)/10000)*10000;if(SAVE.ai[t.idx].bud<fee)continue;out.push({tm:t.idx,fee});}
@@ -228,9 +228,9 @@ function myFillSign(t,pos){const rs=t.players.map(p=>rating(p)).sort((a,b)=>b-a)
   p.tm=t.idx;assignNum(p,t.idx);p.wage=wageDemand(p);p.ce=S().n+1;p.jd=today();t.players=W().players.filter(x=>x.tm===t.idx&&!x.jr);
   news(`✍️ ${p.first} ${p.last} (${POS_NAMES[pos]}, ocena ${rating(p)}) dołącza jako wolny zawodnik — klub uzupełnił kadrę do minimum (kontrakt na rok, ${fmt(p.wage)}/rok).`);return p;}
 function aiSign(t,pos){
-  const fa=W().players.filter(p=>p.tm<0&&p.pos===pos&&!p.inj).map(p=>[p,rating(p)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  const fa=W().players.filter(p=>p.tm<0&&p.pos===pos&&!p.inj&&forCan(t,p)).map(p=>[p,rating(p)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
   const tS=teamStrength(t);let p=fa.find(x=>rating(x)<=tS+4)||fa[0];if(ST_C)delete ST_C[t.idx];
-  if(!p){p=genPlayer(pos,teamQ(t)-2.5+R(),21+Math.floor(R()*10));initPlayerMeta(p,S().n,true);W().players.push(p);}
+  if(!p){p=genPlayer(pos,teamQ(t)-2.5+R(),21+Math.floor(R()*10),forNeedHome(t,pos)?tmCountry(t.idx):undefined);initPlayerMeta(p,S().n,true);W().players.push(p);}
   p.tm=t.idx;assignNum(p,t.idx);p.wage=wageDemand(p);p.ce=S().n+Math.floor(R()*2);
   t.players=W().players.filter(x=>x.tm===t.idx&&!x.jr);return p;}
 function aiOffseason(){
@@ -239,7 +239,7 @@ function aiOffseason(){
   for(const t of TEAMS)if(isYT(t.idx))for(const p of t.players)if(p.age>21){p.tm=-1;p.wage=0;p.ce=0;}
   for(const t of TEAMS){if(t.idx===SAVE.team)continue;
     for(const p of t.players){if(p.ce<n){const over=teamWages(t.idx)>wageCap(t.idx);const keep=R()<(isStarter(p)?0.85:0.55)*(over?0.6:1)&&p.age<34;if(keep){p.wage=wageDemand(p);p.ce=n+Math.floor(R()*3);}else{p.tm=-1;p.wage=0;p.ce=0;}}}}
-  syncTeams();ST_C={};
+  syncTeams();for(const t of TEAMS)if(t.idx!==SAVE.team&&!isYT(t.idx))forTrim(t);syncTeams();ST_C={};
   try{
   if(BAL3)faSignAI();
   const order=TEAMS.filter(t=>t.idx!==SAVE.team).sort(()=>R()-0.5);
@@ -247,8 +247,8 @@ function aiOffseason(){
     const pr=SAVE.ai[t.idx].promo;delete SAVE.ai[t.idx].promo;
     for(let tr=0;tr<(pr?6:1);tr++)if(pr||R()<0.4){const pos=pr?['R','A','P','P','S','S','L'][tr%7]:['R','A','P','P','S','S','L'][Math.floor(R()*7)];
       const cur=t.players.filter(x=>x.pos===pos).map(x=>rating(x)).sort((a,b)=>b-a);
-      const c=pr?W().players.filter(p=>p.tm>=0&&p.tm!==t.idx&&p.tm!==SAVE.team&&p.pos===pos&&canSellAI(p)&&(!isStarter(p)||lgRef(lgOf(p.tm))<lgRef(lgOf(t.idx))-3)&&rating(p)>(cur[0]||0)-2&&askingPrice(p)<=SAVE.ai[t.idx].bud*0.6).sort((a,b)=>rating(b)-rating(a))[0]
-        :W().players.filter(p=>p.tm>=0&&p.tm!==t.idx&&p.tm!==SAVE.team&&p.pos===pos&&!isStarter(p)&&canSellAI(p)&&rating(p)>(cur[1]||0)).sort((a,b)=>rating(b)-rating(a))[0];
+      const c=pr?W().players.filter(p=>p.tm>=0&&p.tm!==t.idx&&p.tm!==SAVE.team&&p.pos===pos&&canSellAI(p)&&forCan(t,p)&&(!isStarter(p)||lgRef(lgOf(p.tm))<lgRef(lgOf(t.idx))-3)&&rating(p)>(cur[0]||0)-2&&askingPrice(p)<=SAVE.ai[t.idx].bud*0.6).sort((a,b)=>rating(b)-rating(a))[0]
+        :W().players.filter(p=>p.tm>=0&&p.tm!==t.idx&&p.tm!==SAVE.team&&p.pos===pos&&!isStarter(p)&&canSellAI(p)&&forCan(t,p)&&rating(p)>(cur[1]||0)).sort((a,b)=>rating(b)-rating(a))[0];
       if(c&&BAL2&&teamWages(t.idx)+wageDemand(c)>wageCap(t.idx))continue;
       if(c){const fee=askingPrice(c);if(SAVE.ai[t.idx].bud>=fee){const from=c.tm;SAVE.ai[t.idx].bud-=fee;SAVE.ai[from].bud+=fee;movePlayer(c,t.idx);c.wage=wageDemand(c);c.ce=n+1+Math.floor(R()*2);
         if(tmCountry(t.idx)===tmCountry(SAVE.team)||tmCountry(from)===tmCountry(SAVE.team))news(`🔁 Transfer: ${c.first} ${c.last} przechodzi z ${TEAMS[from].name} do ${t.name} za ${fmt(fee)}.`);}}}
@@ -269,7 +269,7 @@ function wageCap(ti){const a=SAVE.ai&&SAVE.ai[ti];if(a&&a.wg&&a.wgLg===lgOf(ti))
 function starsAbroad(){const n=S().n;const out=[];for(const p of W().players){if(p.tm<0||p.tm===SAVE.team||p.jr||p.loan)continue;const r=rating(p);if(r<(FIX_DYN&&SAVE.lastChamps&&SAVE.lastChamps.includes(p.tm)?79:82)||p.age>31)continue;
     const champ=FIX_DYN&&SAVE.lastChamps&&SAVE.lastChamps.includes(p.tm);const ch=0.12+(r-82)*0.03+(champ?0.18:0);if(R()<ch){const ti=p.tm;const fee=round5k(pValue(p)*0.8);const L=lgOf(ti);
       // najpierw klub z mocniejszej ligi w grze (inny kraj), który ma pieniądze i miejsce w budżecie płacowym
-      const dest=TEAMS.filter(t=>t.idx!==SAVE.team&&t.idx!==ti&&lgCountry(lgOf(t.idx))!==lgCountry(L)&&lgRef(lgOf(t.idx))>=lgRef(L)+2&&SAVE.ai[t.idx].bud>=fee&&teamWages(t.idx)+wageDemand(p)<=wageCap(t.idx)*1.05&&t.players.length<16).sort((a,b)=>SAVE.ai[b.idx].rep-SAVE.ai[a.idx].rep)[0];
+      const dest=TEAMS.filter(t=>t.idx!==SAVE.team&&t.idx!==ti&&forCan(t,p)&&lgCountry(lgOf(t.idx))!==lgCountry(L)&&lgRef(lgOf(t.idx))>=lgRef(L)+2&&SAVE.ai[t.idx].bud>=fee&&teamWages(t.idx)+wageDemand(p)<=wageCap(t.idx)*1.05&&t.players.length<16).sort((a,b)=>SAVE.ai[b.idx].rep-SAVE.ai[a.idx].rep)[0];
       const loud=lgCountry(L)===tmCountry(SAVE.team)||r>=86;
       if(dest){SAVE.ai[dest.idx].bud-=fee;SAVE.ai[ti].bud+=fee;movePlayer(p,dest.idx);p.wage=wageDemand(p);p.ce=n+1+Math.floor(R()*2);if(loud)news(`✈️ ${p.first} ${p.last} (${TEAMS[ti].name}) przechodzi do ${dest.name} (${lgFull(lgOf(dest.idx))}) za ${fmt(fee)}.`);continue;}
       if(LG_LV[L]===0&&lgRef(L)>=Math.max(...allLgs().map(lgRef))-1&&R()<0.5)continue;// z najmocniejszej ligi rzadziej się wyjeżdża
@@ -401,7 +401,7 @@ function injName(days){const g=INJ_NAMES.find(x=>days<=x[0])[1];return g[Math.fl
 // beniaminek: wzmacnia najsłabsze pozycje podstawowej szóstki zawodnikami na poziomie nowej ligi (rynek wolnych zawodników, a gdy go brak — zawodnicy spoza gry)
 function promoBoost(t){const L=lgOf(t.idx);const ref=lgRef(L);const a=SAVE.ai[t.idx];
   for(let k=0;k<3;k++){const lu=autoLineup(t);const st=LINEUP_KEYS.map(([key,,pos])=>({pos,p:t.players.find(x=>x.id===lu[key])})).filter(x=>x.p).sort((x,y)=>rating(x.p)-rating(y.p));const w=st[0];if(!w||rating(w.p)>=ref-1)break;
-    let c=W().players.filter(p=>p.tm<0&&!p.jr&&!p.inj&&p.pos===w.pos&&rating(p)>=rating(w.p)+3).sort((x,y)=>rating(y)-rating(x))[0];
-    if(!c){c=genAt(w.pos,ref-1+R()*3,24+Math.floor(R()*6));c.tm=-1;c.wage=0;c.ce=0;initPlayerMeta(c,S().n,true);W().players.push(c);}
+    let c=W().players.filter(p=>p.tm<0&&!p.jr&&!p.inj&&p.pos===w.pos&&forCan(t,p)&&rating(p)>=rating(w.p)+3).sort((x,y)=>rating(y)-rating(x))[0];
+    if(!c){c=genAt(w.pos,ref-1+R()*3,24+Math.floor(R()*6),forNeedHome(t,w.pos)?tmCountry(t.idx):undefined);c.tm=-1;c.wage=0;c.ce=0;initPlayerMeta(c,S().n,true);W().players.push(c);}
     const wd=wageDemand(c);if(teamWages(t.idx)+wd>wageCap(t.idx)*1.1)break;movePlayer(c,t.idx);c.wage=round5k(wd);c.ce=S().n+1+Math.floor(R()*2);a.bud=Math.max(0,a.bud-wd*0.3);
     if(t.players.length>16){const out=t.players.filter(x=>x.pos===w.pos&&x.id!==c.id).sort((x,y)=>rating(x)-rating(y))[0];if(out){out.tm=-1;out.wage=0;}}syncTeams();}}

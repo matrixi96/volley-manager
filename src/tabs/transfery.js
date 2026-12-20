@@ -394,7 +394,7 @@ function loansReturn(){for(const p of W().players){if(!p.loan)continue;const L=p
 // kluby komputera wypożyczają młodych rezerwowych do słabszych drużyn z tego samego kraju, żeby grali
 function aiLoans(){const n=S().n;let k=0;for(const t of TEAMS){if(t.idx===SAVE.team||isYT(t.idx))continue;
   for(const p of t.players.slice()){if(onLoan(p)||p.age>23||isStarter(p)||R()>0.25)continue;const r=rating(p);
-    const dest=TEAMS.filter(x=>x.idx!==SAVE.team&&x.idx!==t.idx&&!isYT(x.idx)&&tmCountry(x.idx)===tmCountry(t.idx)&&lgRef(lgOf(x.idx))<lgRef(lgOf(t.idx))&&x.players.length<16&&
+    const dest=TEAMS.filter(x=>x.idx!==SAVE.team&&x.idx!==t.idx&&!isYT(x.idx)&&tmCountry(x.idx)===tmCountry(t.idx)&&forCan(x,p)&&lgRef(lgOf(x.idx))<lgRef(lgOf(t.idx))&&x.players.length<16&&
       (x.players.filter(y=>y.pos===p.pos).map(y=>rating(y)).sort((a,b)=>b-a)[1]||0)<r+2).sort(()=>R()-0.5)[0];
     if(!dest||t.players.length-1<SQUAD_MIN||!canSellAI(p))continue;p.loan={from:t.idx,share:0.5,n,fee:0,jn0:p.jn};movePlayer(p,dest.idx);k++;}}return k;}
 function loanBadge(p){if(!p.loan)return '';const L=p.loan;return p.tm===L.from?'':`<span class="lnb" title="Wypożyczony z ${esc(TEAMS[L.from].name)} do końca sezonu">🔁 ${esc(TEAMS[L.from].short)}</span>`;}

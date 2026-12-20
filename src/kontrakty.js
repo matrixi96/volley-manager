@@ -38,7 +38,7 @@ function clTrophyCheck(){const co=coach();if(!co||SAVE.team==null)return;const T
   if(sum){money(-sum,'Premie');finLog(KTL(`Premie za trofeum z kontraktów (${c} zaw.)`,`Trophy bonuses (${c} players)`),-sum);news(KTL(`💰 Wypłacono premie za trofeum z kontraktów: ${fmt(sum)}.`,`💰 Trophy bonuses paid: ${fmt(sum)}.`));}}
 // ---- kwota wykupu: bogatszy klub może zapłacić i zabrać zawodnika (tylko w oknie transferowym) ----
 function clReleaseCheck(d){if(SAVE.team==null||!windowOpen())return;for(const p of myTeam().players.slice()){const rc=p.cl&&p.cl.rc;if(!rc||p.loan||R()>0.012)continue;
-  const r=rating(p);const L=TEAMS.filter(t=>t.idx!==SAVE.team&&!isYT(t.idx)&&SAVE.ai[t.idx]&&SAVE.ai[t.idx].bud>=rc&&t.players.length<16&&lgGap(lgOf(t.idx),myLg())<=0&&(t.players.filter(x=>x.pos===p.pos).map(x=>rating(x)).sort((a,b)=>b-a)[0]||0)<r+2);
+  const r=rating(p);const L=TEAMS.filter(t=>t.idx!==SAVE.team&&!isYT(t.idx)&&SAVE.ai[t.idx]&&SAVE.ai[t.idx].bud>=rc&&t.players.length<16&&forCan(t,p)&&lgGap(lgOf(t.idx),myLg())<=0&&(t.players.filter(x=>x.pos===p.pos).map(x=>rating(x)).sort((a,b)=>b-a)[0]||0)<r+2);
   if(!L.length||myTeam().players.length-1<SQUAD_MIN)continue;const t=L[Math.floor(R()*L.length)];
   money(rc,'Transfery');SAVE.ai[t.idx].bud-=rc;finLog(KTL(`Klauzula wykupu: ${p.first} ${p.last} (${t.short})`,`Release clause: ${p.first} ${p.last} (${t.short})`),rc);clSellOn(p,rc);
   movePlayer(p,t.idx);p.wage=Math.max(p.wage,wageDemand(p));p.ce=contractEndFor(2+Math.floor(R()*2));delete p.cl;delete p.tl;

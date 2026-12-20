@@ -212,7 +212,7 @@ function applyLeagueMoves(old){if(!old||!old.moves||!old.moves.length)return;SAV
     // spadkowicz: 1–2 najlepszych zawodników odchodzi do klubów wyższej ligi
     if(!mv.up){const t=TEAMS[mv.i];const best=t.players.slice().sort((x,y)=>rating(y)-rating(x)).slice(0,1+(R()<0.5?1:0));
       for(const p of best){const dest=lgIds(mv.from).filter(i=>i!==SAVE.team&&!old.moves.some(m=>m.i===i)).sort(()=>R()-0.5)[0];if(dest==null)continue;
-        const fee=Math.round(askingPrice(p)*0.7/5000)*5000;if(SAVE.ai[dest].bud<fee)continue;SAVE.ai[dest].bud-=fee;a.bud+=fee;movePlayer(p,dest);p.wage=wageDemand(p);p.ce=old.n+2+Math.floor(R()*2);
+        const fee=Math.round(askingPrice(p)*0.7/5000)*5000;if(SAVE.ai[dest].bud<fee||!forCan(TEAMS[dest],p))continue;SAVE.ai[dest].bud-=fee;a.bud+=fee;movePlayer(p,dest);p.wage=wageDemand(p);p.ce=old.n+2+Math.floor(R()*2);
         news(`🔁 Po spadku ${t.name}: ${p.first} ${p.last} przechodzi do ${TEAMS[dest].name} za ${fmt(fee)}.`);}}}
   syncTeams();}
 function nextSeason(){if(SAVE.fired)return;offseason();coachOffseason();ui.tab='mecz';render();}

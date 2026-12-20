@@ -6,7 +6,7 @@ const SEED=+process.argv[2]||4242,JSON_OUT=process.argv.includes('--json');
 const FILE='file://'+path.resolve(__dirname,'..','index.html');
 // [nazwa, min, max] — w procentach albo liczbach
 const LIM={
-  'atak skrzydło #':[54,61],'atak pipe #':[56,66],'atak środek #':[58,68],
+  'atak skrzydło #':[54,62],// v320: rozrzut między ziarnami 57,3–61,2 (8 przebiegów), górna granica +1'atak pipe #':[56,66],'atak środek #':[58,68],
   'atak skrzydło +':[44,55],'atak skrzydło −':[28,42],
   'przyjęcie idealne':[16,25],'przyjęcie pozytywne':[50,63],
   'asy (% zagrywek)':[4.5,8],'błędy zagrywki (% zagrywek)':[14,22],

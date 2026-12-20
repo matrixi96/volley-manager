@@ -12,7 +12,7 @@ function thStarsUp(l,d){if(!LG_LV[l])return;const c=lgCountry(l);const tops=allL
   const n=Math.min(5,1+Math.floor(d));let k=0;const n0=S().n;
   const cands=W().players.filter(p=>p.tm>=0&&p.tm!==SAVE.team&&!p.jr&&!p.loan&&!p.inj&&p.age<=30&&lgOf(p.tm)===l&&rating(p)>=ref-3).sort((a,b)=>rating(b)-rating(a));
   for(const p of cands){if(k>=n)break;const from=p.tm;if(TEAMS[from].players.length<=SQUAD_MIN+1)continue;const fee=round5k(askingPrice(p));
-    const dest=lgIds(top).map(i=>TEAMS[i]).filter(t=>t.idx!==SAVE.team&&SAVE.ai[t.idx]&&SAVE.ai[t.idx].bud>=fee&&t.players.length<16&&teamWages(t.idx)+wageDemand(p)<=wageCap(t.idx)*1.1)
+    const dest=lgIds(top).map(i=>TEAMS[i]).filter(t=>t.idx!==SAVE.team&&SAVE.ai[t.idx]&&SAVE.ai[t.idx].bud>=fee&&t.players.length<16&&forCan(t,p)&&teamWages(t.idx)+wageDemand(p)<=wageCap(t.idx)*1.1)
       .sort((a,b)=>teamStrength(a)-teamStrength(b))[0];if(!dest)continue;
     SAVE.ai[dest.idx].bud-=fee;SAVE.ai[from].bud+=fee;movePlayer(p,dest.idx);p.wage=wageDemand(p);p.ce=n0+1+Math.floor(R()*2);k++;
     if(lgCountry(l)===tmCountry(SAVE.team))news(`🔁 Transfer: ${p.first} ${p.last} przechodzi z ${TEAMS[from].name} do ${dest.name} za ${fmt(fee)}.`);}}

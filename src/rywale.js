@@ -6,7 +6,7 @@ function rvDom(){if(SAVE.team==null||LG_LV[myLg()]!==0)return 0;const h=(SAVE.co
 function rvPosNeeds(t){const lu=autoLineup(t);const out=[];for(const [k,,pos] of LINEUP_KEYS){const p=t.players.find(x=>x.id===lu[k]);out.push({pos,r:p?rating(p,pos):0,id:p&&p.id});}return out.sort((a,b)=>a.r-b.r);}
 function rvBuy(t,a,cash,mine){const n=S().n;const need=rvPosNeeds(t);
   for(const nd of need.slice(0,3)){const min=nd.r+2;
-    const cands=W().players.filter(p=>p.pos===nd.pos&&p.tm!==t.idx&&p.tm!==SAVE.team&&!p.jr&&!p.loan&&!p.retired&&!p.inj&&p.age<=31&&(p.tm<0||!isYT(p.tm))&&rating(p)>=min);
+    const cands=W().players.filter(p=>p.pos===nd.pos&&p.tm!==t.idx&&p.tm!==SAVE.team&&!p.jr&&!p.loan&&!p.retired&&!p.inj&&p.age<=31&&(p.tm<0||!isYT(p.tm))&&rating(p)>=min&&forCan(t,p));
     let best=null;for(const p of cands){const fee=p.tm<0?0:askingPrice(p);if(fee>cash)continue;const wd=wageDemand(p);if(teamWages(t.idx)+wd>wageCap(t.idx)*1.05)continue;
       const sc=rating(p)*1e7-fee-wd;if(!best||sc>best.sc)best={p,fee,wd,sc};}
     if(!best)continue;const {p,fee,wd}=best;const from=p.tm;
