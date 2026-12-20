@@ -45,7 +45,7 @@ function stNegModal(){const n=ui.stNeg;if(!n)return '';const c=stFind(n.id);if(!
    <div class="row wrap" style="gap:8px"><button onclick="stNegOffer()">${stL('Złóż ofertę','Make offer')}</button><button class="ghost" onclick="stNegOffer(1)">${stL('Przyjmij żądanie','Accept demand')} (${fmt(dem)})</button><span class="sp"></span><button class="link" onclick="stNegClose()">${stL('Anuluj','Cancel')}</button></div></div></div>`;}
 // wyszukiwarka personelu
 function stSF(){return ui.stSF=ui.stSF||{r:'',sk:0,w:0,nat:'',sort:'sk'};}
-function stSet(k,v){stSF()[k]=v;render();}
+function stfSet(k,v){stSF()[k]=v;render();}
 function stSearchHtml(){const f=stSF();const home=tmCountry(SAVE.team);let l=stMkt().slice();
   if(f.r)l=l.filter(c=>c.role===f.r);if(f.sk)l=l.filter(c=>c.skill>=f.sk);if(f.w)l=l.filter(c=>stDem(c)<=f.w);
   if(f.nat==='home')l=l.filter(c=>c.nat===home);else if(f.nat==='for')l=l.filter(c=>c.nat!==home);
@@ -55,11 +55,11 @@ function stSearchHtml(){const f=stSF();const home=tmCountry(SAVE.team);let l=stM
   return `<div class="card"><div class="row wrap"><h2 style="margin:0">🔎 ${stL('Szukaj personelu','Staff search')}</h2><span class="sp"></span><button class="link" onclick="ui.stSrch=0;render()">${stL('Zamknij','Close')}</button></div>
    <p class="small mut">${stL('Rynek specjalistów odświeża się co miesiąc. Tu sam wybierasz, z kim rozmawiać — także o pensji. Zagraniczni specjaliści chcą trochę więcej.','The specialist market refreshes every month. Here you choose who to talk to — including about wages. Foreign specialists ask a bit more.')}</p>
    <div class="row wrap stflt">
-    <label>${stL('Stanowisko','Role')} <select onchange="stSet('r',this.value)">${opt('',stL('wszystkie','all'),f.r)}${STAFF_ROLES.map(([r])=>opt(r,stRoleN(r),f.r)).join('')}</select></label>
-    <label>${stL('Jakość min.','Min quality')} <select onchange="stSet('sk',+this.value)">${[0,8,10,12,14,16].map(v=>opt(v,v?v+'+':stL('dowolna','any'),f.sk)).join('')}</select></label>
-    <label>${stL('Pensja maks.','Max wage')} <select onchange="stSet('w',+this.value)">${wages.map(v=>opt(v,v?fmt(v):stL('dowolna','any'),f.w)).join('')}</select></label>
-    <label>${stL('Kraj','Country')} <select onchange="stSet('nat',this.value)">${opt('',stL('wszystkie','all'),f.nat)}${opt('home',natFl(home)+' '+stL('krajowi','domestic'),f.nat)}${opt('for',stL('zagraniczni','foreign'),f.nat)}</select></label>
-    <label>${stL('Sortuj','Sort')} <select onchange="stSet('sort',this.value)">${opt('sk',stL('jakość','quality'),f.sort)}${opt('w',stL('pensja','wage'),f.sort)}${opt('age',stL('wiek','age'),f.sort)}</select></label></div>
+    <label>${stL('Stanowisko','Role')} <select onchange="stfSet('r',this.value)">${opt('',stL('wszystkie','all'),f.r)}${STAFF_ROLES.map(([r])=>opt(r,stRoleN(r),f.r)).join('')}</select></label>
+    <label>${stL('Jakość min.','Min quality')} <select onchange="stfSet('sk',+this.value)">${[0,8,10,12,14,16].map(v=>opt(v,v?v+'+':stL('dowolna','any'),f.sk)).join('')}</select></label>
+    <label>${stL('Pensja maks.','Max wage')} <select onchange="stfSet('w',+this.value)">${wages.map(v=>opt(v,v?fmt(v):stL('dowolna','any'),f.w)).join('')}</select></label>
+    <label>${stL('Kraj','Country')} <select onchange="stfSet('nat',this.value)">${opt('',stL('wszystkie','all'),f.nat)}${opt('home',natFl(home)+' '+stL('krajowi','domestic'),f.nat)}${opt('for',stL('zagraniczni','foreign'),f.nat)}</select></label>
+    <label>${stL('Sortuj','Sort')} <select onchange="stfSet('sort',this.value)">${opt('sk',stL('jakość','quality'),f.sort)}${opt('w',stL('pensja','wage'),f.sort)}${opt('age',stL('wiek','age'),f.sort)}</select></label></div>
    <div class="tw"><table class="tbl small"><tr><th>${stL('Jakość','Qual.')}</th><th></th><th>${stL('Specjalista','Specialist')}</th><th>${stL('Stanowisko','Role')}</th><th>${stL('Wiek','Age')}</th><th>${stL('Żądanie','Asking')}</th><th></th></tr>
    ${l.map(c=>{const cur=SAVE.staff[c.role];return `<tr class="${c.no||c.out?'mut':''}"><td><span class="sk ${aCls(c.skill)}">${c.skill}</span></td><td>${sFace(c,28)}</td><td>${natFl(c.nat)} ${esc(c.first)} ${esc(c.last)}</td><td>${stRoleN(c.role)}${cur?` <small class="mut">(${stL('obecny','current')} ${cur.skill})</small>`:` <small class="bad">${stL('wakat','vacant')}</small>`}</td><td>${c.age}</td><td>${fmt(stDem(c))}</td>
     <td>${c.no?`<small class="mut">${stL('niezainteresowany','not interested')}</small>`:c.out?`<small class="mut">${stL('zerwał rozmowy','broke off talks')}</small>`:`<button class="ghost" onclick="stNegOpen('${c.id}','main')">${cur?stL('Negocjuj (zastąp)','Negotiate (replace)'):stL('Negocjuj','Negotiate')}</button>${c.role==='sk'&&cur?` <button class="ghost" onclick="stNegOpen('${c.id}','extra')">+ ${stL('skaut','scout')}</button>`:''}`}</td></tr>`;}).join('')||`<tr><td colspan="7" class="mut">${stL('Nikt nie spełnia kryteriów. Poluzuj filtry.','Nobody matches. Loosen the filters.')}</td></tr>`}</table></div></div>`;}

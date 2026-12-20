@@ -443,7 +443,7 @@ autoLineup=function(team){const u=new Set(),lu={};
 {const _td=trainDay;trainDay=function(d,md){const t=myTeam();if(!t)return _td.apply(this,arguments);const away=t.players.filter(p=>ntAway(p));if(!away.length)return _td.apply(this,arguments);
   const all=t.players;t.players=all.filter(p=>!away.includes(p));try{return _td.apply(this,arguments);}finally{t.players=all;}};}
 // --- codziennie: powroty z kadry (niższa świeżość, wyższa forma), obecność na obozie ---
-function ntDaily(d){if(SAVE.team==null||!S())return;const t=myTeam();if(!t)return;const now=new Set(t.players.filter(p=>ntAway(p)).map(p=>p.id));const prev=new Set(SAVE.ntAwPrev||[]);
+function ntBackDaily(d){if(SAVE.team==null||!S())return;const t=myTeam();if(!t)return;const now=new Set(t.players.filter(p=>ntAway(p)).map(p=>p.id));const prev=new Set(SAVE.ntAwPrev||[]);
   for(const id of prev)if(!now.has(id)){const P=PLAYERS[id];if(!P||P.p.tm!==SAVE.team)continue;const p=P.p;p.fr=Math.min(frOf(p),66+Math.round(R()*10));if(typeof formAdd==='function')formAdd(p,4);
     news(`🎌 ${p.first} ${p.last} wraca ze zgrupowania reprezentacji (${natN(pNat(p))}) — dobra forma meczowa, ale świeżość tylko ${p.fr}%.`);}
   for(const id of now)if(!prev.has(id)){const P=PLAYERS[id];if(P)news(`🎌 ${P.p.first} ${P.p.last} wyjeżdża na zgrupowanie reprezentacji (${natN(pNat(P.p))}).`);}
@@ -451,7 +451,7 @@ function ntDaily(d){if(SAVE.team==null||!S())return;const t=myTeam();if(!t)retur
   const c=typeof campOf==='function'&&campOf();if(c&&c.start&&!c.done&&d>=c.start&&d<=c.until){c.pres=c.pres||{};for(const p of t.players)if(!p.inj&&!ntAway(p))c.pres[p.id]=(c.pres[p.id]||0)+1;}
   // zaplanowany wyjazd na obóz (po powrocie kadrowiczów)
   if(c&&!c.start&&c.plan&&d>=c.plan){const C=CAMPS.find(x=>x[0]===c.k);c.start=d;c.until=addDays(d,C[4]);achEv&&achEv('camp');news(`🚌 Drużyna wyjeżdża na obóz: ${C[1]} (${C[2]}). Powrót ${fmtDMY(c.until)}.`);}}
-{const _md=mailDaily;mailDaily=function(d){try{ntDaily(d);}catch(e){console.error(e);}try{campMailCheck();}catch(e){console.error(e);}return _md.apply(this,arguments);};}
+{const _md=mailDaily;mailDaily=function(d){try{ntBackDaily(d);}catch(e){console.error(e);}try{campMailCheck();}catch(e){console.error(e);}return _md.apply(this,arguments);};}
 // obóz: efekty tylko dla obecnych przez co najmniej połowę obozu
 {const _cd=campDay;campDay=function(d){const c=campOf();if(!c||c.done||!c.until||d<c.until||!c.pres)return _cd.apply(this,arguments);const t=myTeam();const C=CAMPS.find(x=>x[0]===c.k);
   const miss=t.players.filter(p=>!p.inj&&(c.pres[p.id]||0)<C[4]/2);if(!miss.length)return _cd.apply(this,arguments);

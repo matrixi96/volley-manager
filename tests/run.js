@@ -46,6 +46,9 @@ const LIM={
   for(const k in LIM){const v=r[k],[lo,hi]=LIM[k];const ok=v!=null&&v>=lo&&v<=hi;if(!ok)fails.push(k);rows.push(`${ok?'OK   ':'BŁĄD '} ${k}: ${v}  (cel ${lo}–${hi})`);}
   if(r._sezon.faza!=='end'||r._sezon.bledy.length){fails.push('sezon');rows.push('BŁĄD  sezon: faza '+r._sezon.faza+' '+r._sezon.bledy.join('|'));}else rows.push(`OK    sezon rozegrany (${(r._sezon.ms/1000).toFixed(1)} s)`);
   if(r._nowySezon!=='ok'){fails.push('nowy sezon');rows.push('BŁĄD  przejście do nowego sezonu: '+r._nowySezon);}else rows.push('OK    przejście do nowego sezonu');
+  // zapis gry: trafia do pamięci i nie odświeża ekranu (odświeżenie w trakcie akcji pokazywało wynik przed zagrywką)
+  {const z=await pg.evaluate(()=>{let rc=0;const _r=render;render=function(){rc++;return _r.apply(this,arguments);};SAVE.__zt=Date.now();try{save();}finally{render=_r;}return {rc,ok:!!(ST.c[KEY]&&ST.c[KEY].includes('"__zt":'+SAVE.__zt))};});
+   if(z.rc||!z.ok){fails.push('zapis');rows.push(`BŁĄD  zapis gry: odświeżeń ekranu ${z.rc}, zapisane ${z.ok}`);}else rows.push('OK    zapis gry trafia do pamięci bez odświeżania ekranu');}
   if(errs.length){fails.push('js');rows.push('BŁĄD  błędy JS: '+errs.slice(0,3).join(' | '));}else rows.push('OK    brak błędów JS');
   if(JSON_OUT)console.log(JSON.stringify(r));else console.log(rows.join('\n'));
   console.log(fails.length?`\n${fails.length} niezaliczone`:'\nWszystko zaliczone');
