@@ -441,7 +441,9 @@ autoLineup=function(team){const u=new Set(),lu={};
   for(const p of away)p._ntInj=p.inj,p.inj=1;try{return _lf.apply(this,arguments);}finally{for(const p of away){p.inj=p._ntInj;delete p._ntInj;}}};}
 // --- trening: nieobecni nie trenują w klubie ---
 {const _td=trainDay;trainDay=function(d,md){const t=myTeam();if(!t)return _td.apply(this,arguments);const away=t.players.filter(p=>ntAway(p));if(!away.length)return _td.apply(this,arguments);
-  const all=t.players;t.players=all.filter(p=>!away.includes(p));try{return _td.apply(this,arguments);}finally{t.players=all;}};}
+  const all=t.players;const lu0=SAVE.lineup;t.players=all.filter(p=>!away.includes(p));try{return _td.apply(this,arguments);}finally{t.players=all;
+    // na czas treningu zawodnicy z kadry narodowej znikają z listy — skład wyjściowy nie może się przez to przestawić na stałe
+    if(SAVE.lineup!==lu0&&validLineup(t,lu0))SAVE.lineup=lu0;}};}
 // --- codziennie: powroty z kadry (niższa świeżość, wyższa forma), obecność na obozie ---
 function ntBackDaily(d){if(SAVE.team==null||!S())return;const t=myTeam();if(!t)return;const now=new Set(t.players.filter(p=>ntAway(p)).map(p=>p.id));const prev=new Set(SAVE.ntAwPrev||[]);
   for(const id of prev)if(!now.has(id)){const P=PLAYERS[id];if(!P||P.p.tm!==SAVE.team)continue;const p=P.p;p.fr=Math.min(frOf(p),66+Math.round(R()*10));if(typeof formAdd==='function')formAdd(p,4);
