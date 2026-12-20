@@ -8,3 +8,15 @@ function stashCurrent(){const i=stashSlot();if(!i)return 0;SAVE.slot=i;try{persi
 {const _lo=loadObj;loadObj=function(o){const r=_lo.apply(this,arguments);if(ui.loadSlotN){SAVE.slot=ui.loadSlotN;ui.loadSlotN=null;try{save();}catch(e){}}return r;};}
 // nowa kariera zaczyna bez przypisanego slotu
 {const _r=resetTeams;resetTeams=function(){const r=_r.apply(this,arguments);if(SAVE&&SAVE.team==null)delete SAVE.slot;return r;};}
+// ---- usuwanie zapisów (menu główne → Wczytaj grę oraz Ustawienia → Zapis gry): dwa kliknięcia, bez cofania ----
+// usunięcie slotu bieżącej kariery nie kasuje samej kariery — zostaje w zapisie automatycznym, tylko bez przypisanego slotu
+function smDel(i){const k='smdel'+i;if(ui.confirm!==k){ui.confirm=k;ui.msg=null;render();return;}ui.confirm=null;
+  try{stDel(slotKey(i));}catch(e){console.error(e);}
+  if(SAVE&&SAVE.slot===i){delete SAVE.slot;try{save();}catch(e){}}
+  ui.msg=_t('Usunięto zapis ze slotu {0}.',i);render();}
+// bieżąca kariera z zapisu automatycznego (gdy ma też kopię w slocie, kopia zostaje)
+function smCurRow(){if(!smHasSave())return '';const sl=SAVE.slot&&slotInfo(SAVE.slot)?SAVE.slot:0;const on=ui.confirm==='smdelcur';
+  return `<div class="smslot smcur"><span><b>${_t('Bieżąca kariera (zapis automatyczny)')}</b><small>${descSave(SAVE)}${sl?' · '+_t('kopia w slocie {0} zostanie',sl):''}</small></span><span class="smacts"><button class="smbtn sm smdel ${on?'on':''}" onclick="smDelCur()">${on?_t('Na pewno usunąć?'):_t('Usuń')}</button></span></div>`;}
+function smDelCur(){if(ui.confirm!=='smdelcur'){ui.confirm='smdelcur';ui.msg=null;render();return;}ui.confirm=null;clearTimeout(timer);
+  SAVE={};resetTeams();ui.match=null;save();ui.msg=_t('Usunięto bieżącą karierę.');render();}
+{const _d=delSlot;delSlot=function(i){const sure=ui.confirm==='del'+i;const r=_d.apply(this,arguments);if(sure&&SAVE&&SAVE.slot===i){delete SAVE.slot;try{save();}catch(e){}}return r;};}

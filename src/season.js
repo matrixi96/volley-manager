@@ -148,7 +148,7 @@ function finishSeason(){
   bgFinishAll();try{jrOtherFinish();}catch(e){}try{cupFinishAll();}catch(e){console.error(e);}
   SAVE.lastCupCh={};if(s.cups)for(const c in s.cups)SAVE.lastCupCh[c]=s.cups[c].champ;s.lgFinal={};s.lgFinal[myLg()]=s.final;if(s.oth)for(const k in s.oth)if(s.oth[k].final)s.lgFinal[k]=s.oth[k].final;
   for(const k in s.lgFinal){const [b0,st]=LG_REP[k];s.lgFinal[k].forEach((ti,pl)=>{const a=SAVE.ai[ti];const kw=BAL2?0.15:0.25;a.rep=Math.round(clamp(a.rep*(1-kw)+(b0-pl*st)*kw,5,100));});
-    if(+k!==myLg())news(`🏆 ${TEAMS[s.lgFinal[k][0]].name} wygrywa ${lgFull(+k)} w sezonie ${sLabel(s.n)}.`);}
+    if(+k!==myLg()&&(LG_LV[+k]===0||lgCountry(+k)===myCountry()))news(`🏆 ${TEAMS[s.lgFinal[k][0]].name} wygrywa ${lgFull(+k)} w sezonie ${sLabel(s.n)}.`);}
   if(BAL3)for(const k in s.lgFinal){const ch=s.lgFinal[k][0];for(const p of TEAMS[ch].players){if(rating(p)<78)continue;const up=0.03+R()*0.07;
       if(ch===SAVE.team){p.raiseReq=Math.round(up*100)/100;}else p.wage=round5k(p.wage*(1+up));}
     if(ch===SAVE.team&&typeof sendMail==='function')sendMail({cat:'trans',from:'Agenci zawodników',t:'Mistrzowie oczekują podwyżek',s:'Po tytule najlepsi zawodnicy będą chcieli 3–10% więcej przy przedłużaniu kontraktów.',lab:'Kontrakty'});}
@@ -164,8 +164,17 @@ function finishSeason(){
 function bgInit(s){s.oth={};for(const l of allLgs()){if(l===myLg())continue;const ids=lgIds(l);if(ids.length<4)continue;const first=makeFixtures(ids.length).map(rd=>rd.map(([h,a])=>[ids[h],ids[a]]));
   s.oth[l]={lg:l,ids,rounds:first.concat(first.map(rd=>rd.map(([h,a])=>[a,h]))),results:[],po:null,seed:null,final:null};}}
 // stary zapis przeniesiony w trakcie sezonu: zbuduj pozostałe ligi i nadrób rozegrane kolejki i dni play-off
-function ensureBg(){const s=SAVE&&SAVE.season;if(!s||s.oth||!SAVE.lg||!s.rounds||s.phase==='end')return;bgInit(s);const n=Math.min((s.results||[]).length,s.rounds.length);for(let r=0;r<n;r++)bgRound(r);if(s.po)for(let d=0;d<(s.po.day||0);d++)bgPoDay();}
+function ensureBg(){try{bgAddMissing();}catch(e){console.error(e);}const s=SAVE&&SAVE.season;if(!s||s.oth||!SAVE.lg||!s.rounds||s.phase==='end')return;bgInit(s);const n=Math.min((s.results||[]).length,s.rounds.length);for(let r=0;r<n;r++)bgRound(r);if(s.po)for(let d=0;d<(s.po.day||0);d++)bgPoDay();}
 function bgTable(L){return tableFrom(L.results,L.ids);}
+// zapis sprzed dodania nowych krajów, w trakcie sezonu: ich ligi dołączają do lig w tle i nadrabiają rozegrane kolejki
+// (szybki wynik z siły drużyn, żeby wczytanie nie trwało długo); pozostałe ligi zostają nietknięte
+function bgAddMissing(){const s=SAVE&&SAVE.season;if(!s||!s.oth||!SAVE.lg||!s.rounds||s.phase==='end')return 0;const add=[];
+  for(const l of allLgs()){if(l===myLg()||s.oth[l])continue;const ids=lgIds(l);if(ids.length<4)continue;const first=makeFixtures(ids.length).map(rd=>rd.map(([h,a])=>[ids[h],ids[a]]));
+    s.oth[l]={lg:l,ids,rounds:first.concat(first.map(rd=>rd.map(([h,a])=>[a,h]))),results:[],po:null,seed:null,final:null};add.push(s.oth[l]);}
+  if(!add.length)return 0;const inPo=s.phase==='po'||!!s.po;const n=inPo?1e9:Math.min((s.results||[]).length,s.rounds.length);
+  for(const L of add){for(let r=0;r<n&&r<L.rounds.length;r++)L.results.push(L.rounds[r].map(([h,a])=>{const g=quickFixture(h,a);g.d=(s.rdates&&s.rdates[r])||today();return g;}));
+    if(L.results.length===L.rounds.length&&!L.po)bgStartPo(L);if(inPo&&s.po)for(let d=0;d<(s.po.day||0)&&!L.final;d++)bgPoDayL(L,true);}
+  return add.length;}
 function bgRound(r){const s=S();if(!s.oth)return;for(const k in s.oth){const L=s.oth[k];if(L.results.length>r||!L.rounds[r])continue;
   L.results.push(L.rounds[r].map(([h,a])=>{const g=quickLg(lgOf(h))?quickFixture(h,a):simFixture(h,a,true);g.d=today();return g;}));if(L.results.length===L.rounds.length&&!L.po)bgStartPo(L);}}
 function bgSer(L,st,a,b,need){const hi=L.seed.indexOf(a)<L.seed.indexOf(b)?a:b,lo=hi===a?b:a;return {id:st+'-'+hi+'-'+lo,st,hi,lo,need,w:[0,0],games:[]};}
@@ -176,8 +185,9 @@ function bgAdvance(L){if(bgActive(L).length)return;const po=L.po,r=i=>L.seed.ind
   if(po.stage==='QF'){const w=po.series.filter(x=>x.st==='QF').map(seriesWinner).sort((a,b)=>r(a)-r(b));po.series.push(bgSer(L,'SF',w[0],w[3],c.sf),bgSer(L,'SF',w[1],w[2],c.sf));po.stage='SF';}
   else if(po.stage==='SF'){const sf=po.series.filter(x=>x.st==='SF');po.series.push(bgSer(L,'F',seriesWinner(sf[0]),seriesWinner(sf[1]),c.f));if(c.b)po.series.push(bgSer(L,'B',seriesLoser(sf[0]),seriesLoser(sf[1]),c.b));po.stage='FB';}
   else if(po.stage==='FB'){L.final=poFinal(po,L.seed,lgCfg(lg));if(lgCfg(lg).playout)playout(L.final,lg);po.stage='done';}}
-function bgPoDay(){const s=S();if(!s.oth)return;for(const k in s.oth){const L=s.oth[k];if(!L.po||L.final)continue;
-  for(const sr of bgActive(L)){const h=seriesHome(sr);const o=h===sr.hi?sr.lo:sr.hi;const g=quickLg(lgOf(h))?quickFixture(h,o):simFixture(h,o,true);g.d=today();addGame(sr,g);}L.po.day++;bgAdvance(L);}}
+function bgPoDay(){const s=S();if(!s.oth)return;for(const k in s.oth)bgPoDayL(s.oth[k]);}
+function bgPoDayL(L,fast){if(!L.po||L.final)return;
+  for(const sr of bgActive(L)){const h=seriesHome(sr);const o=h===sr.hi?sr.lo:sr.hi;const g=fast||quickLg(lgOf(h))?quickFixture(h,o):simFixture(h,o,true);g.d=today();addGame(sr,g);}L.po.day++;bgAdvance(L);}
 function bgFinishAll(){const s=S();if(!s.oth)return;for(const k in s.oth){const L=s.oth[k];while(L.results.length<L.rounds.length)bgRound(L.results.length);if(!L.po)bgStartPo(L);}
   for(let g=0;g<40&&Object.values(s.oth).some(L=>!L.final);g++)bgPoDay();}
 // awanse i spadki: 2 w górę (finaliści play-off niższej ligi), 2 w dół (miejsca 11–12 wyższej ligi)
@@ -253,7 +263,7 @@ function seasonView(){
   const f=s.final,my=f.indexOf(SAVE.team)+1;
   out+=`<div class="card post ${my===1?'won':''}"><h2>${my===1?(myLg()===0?'🏆 MISTRZOSTWO POLSKI!':'🏆 Mistrzostwo '+LG_N[myLg()].replace('Liga','Ligi')+'!'):my<=3?'🥉 Medal!'.replace('🥉',my===2?'🥈':'🥉'):'Koniec sezonu'}</h2>${(()=>{const mv=(s.moves||[]).find(x=>x.i===SAVE.team);return mv?`<p class="${mv.up?'good':'bad'}" style="font-size:18px"><b>${mv.up?'⬆️ AWANS do '+(mv.to===0?'Ekstraligi':'1. Ligi')+'!':'⬇️ Spadek do '+(mv.to===1?'1. Ligi':'2. Ligi')}</b></p>`:'';})()}
    <p>${esc(myTeam().name)} kończy sezon ${sLabel(s.n)} na <b>${my}. miejscu</b>.${s.eval?` Cel zarządu (${goalTxt(s.eval.goal,myLg())}): ${s.eval.met?'<b class="good">wykonany ✓</b>':'<b class="bad">niewykonany ✗</b>'} · reputacja trenera ${s.eval.dr>=0?'+':''}${s.eval.dr}.`:''}</p>${awardsHtml()}${SAVE.offers&&SAVE.offers.length?`<div class="card"><h3>📨 Oferty pracy dla Ciebie</h3>${offersList(false)}</div>`:''}<p class="small mut">Okno transferowe otworzy się 1 czerwca (${typeof daysBetween==='function'?daysBetween(today(),`${2026+s.n}-06-01`)+' dni':''}). Do tego czasu dni mijają normalnie — „Dalej”.</p></div>
-   <div class="card"><h2>Klasyfikacja końcowa · ${LG_N[myLg()]}</h2>${f.map((t,i)=>`<div class="res ${t===SAVE.team?'me':''}"><b>${i+1}.</b> ${i<3?['🥇','🥈','🥉'][i]:''} ${tDot(t)}${tName(t)}${(myLg()>0&&i<2)?' <span class="good small">awans ⬆</span>':''}${(myLg()<2&&i>=10)?' <span class="bad small">spadek ⬇</span>':''}</div>`).join('')}</div>`;
+   <div class="card"><h2>Klasyfikacja końcowa · ${LG_N[myLg()]}</h2>${f.map((t,i)=>`<div class="res ${t===SAVE.team?'me':''}"><b>${i+1}.</b> ${i<3?['🥇','🥈','🥉'][i]:''} ${tDot(t)}${tName(t)}${(()=>{const mv=(s.moves||[]).find(x=>x.i===t);return mv?(mv.up?' <span class="good small">awans ⬆</span>':' <span class="bad small">spadek ⬇</span>'):'';})()}</div>`).join('')}</div>`;
   if(SAVE.history&&SAVE.history.length>1)out+=`<div class="card"><h2>Historia</h2>${SAVE.history.map(h=>`<div class="res">Sezon ${sLabel(h.n)}: ${tName(h.team)}${h.lg!=null?' ('+LG_N[h.lg]+')':''} — ${h.place}. miejsce${h.mv===true?' · awans ⬆':h.mv===false?' · spadek ⬇':''} (po fazie zasadniczej ${h.league}.) · mistrz: ${tName(h.champ)}</div>`).join('')}</div>`;
   return headB+out+bracketHtml();
 }

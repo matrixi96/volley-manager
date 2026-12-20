@@ -1,13 +1,16 @@
-// ===== Puchary europejskie (tylko kluby z 4 lig gry): Liga Mistrzów i Puchar CEV =====
+// ===== Puchary europejskie (kluby z europejskich krajów gry): Liga Mistrzów i Puchar CEV =====
+// miejsca w pucharach według rankingu CEV (sezon 2026/27): Włochy i Polska po 3 w Lidze Mistrzów, Niemcy i Turcja po 2, Francja i Belgia po 1;
+// Japonia, Brazylia i Iran nie grają w pucharach europejskich
+const EU_CL={IT:3,PL:3,DE:2,TR:2,FR:1,BE:1},EU_CEV={IT:3,PL:3,DE:2,TR:2,FR:2,BE:2,CZ:2};
 // Liga Mistrzów: 12 drużyn (po 3 z najwyższej ligi każdego kraju), 3 grupy po 4 (mecz i rewanż), do ćwierćfinału: zwycięzcy i drugie miejsca grup + 2 najlepsze trzecie;
 // ćwierćfinały mecz i rewanż (złoty set przy 1:1 w meczach), turniej finałowy czterech drużyn w maju.
 // Puchar CEV: 16 drużyn (po 4 z kraju: zdobywca pucharu krajowego i kolejne drużyny z tabeli), 1/8, ćwierćfinał, półfinał i finał — mecz i rewanż ze złotym setem.
 const EU_PRIZE={cl:{in:300000,win:50000,QF:200000,FF:400000,F:300000,champ:1000000},cev:{in:100000,win:25000,R8:60000,QF:100000,SF:150000,champ:400000}};
 function euroWeeks(s){const out=[];for(let i=0;i<s.rdates.length-1;i++){const d=s.rdates[i];if(dow(d)!==6)continue;if(daysBetween(d,s.rdates[i+1])<7)continue;const md=d.slice(5);if((md>='12-14'&&md<='12-31')||md<='01-04')continue;out.push(d);}return out;}
 function euroQual(){const lf=SAVE.lastFinal||{},cc=SAVE.lastCupCh||{};const cl=[],cev=[];
-  for(const c of CTRY){const L=COUNTRIES[c].lgs[0];const mem=lgIds(L).filter(i=>!isYT(i));const prev=(lf[L]||[]).filter(i=>mem.includes(i));
+  for(const c of CTRY){if(!EU_CL[c]&&!EU_CEV[c])continue;const nCl=EU_CL[c]||0,nCev=EU_CEV[c]||0;const L=COUNTRIES[c].lgs[0];const mem=lgIds(L).filter(i=>!isYT(i));const prev=(lf[L]||[]).filter(i=>mem.includes(i));
     const order=prev.concat(mem.filter(i=>!prev.includes(i)).sort((a,b)=>teamStrength(TEAMS[b])-teamStrength(TEAMS[a])));
-    cl.push(...order.slice(0,3));const ce=[];const cw=cc[c];if(cw!=null&&!cl.includes(cw)&&!isYT(cw))ce.push(cw);for(const i of order.slice(3))if(ce.length<4&&!ce.includes(i))ce.push(i);cev.push(...ce);}
+    cl.push(...order.slice(0,nCl));const ce=[];const cw=cc[c];if(nCev&&cw!=null&&!cl.includes(cw)&&!isYT(cw))ce.push(cw);for(const i of order.slice(nCl))if(ce.length<nCev&&!ce.includes(i))ce.push(i);cev.push(...ce);}
   return {cl,cev};}
 function tie2(a,b,d1,d2){return {a,b,d:[d1,d2],legs:[null,null],gs:null};}
 function euroInit(s){const W=euroWeeks(s);if(W.length<6)return;const pick=(k,n)=>{const r=[];for(let j=0;j<n;j++)r.push(W[Math.min(W.length-1,Math.round((k+j)*(W.length-1)/9))]);return r;};

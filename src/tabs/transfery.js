@@ -57,7 +57,7 @@ function negSign(){const n=NG();if(!n||!n.ok||!n.terms)return;const p=PLAYERS[n.
     news(`✍️ ${p.first} ${p.last} przedłużył kontrakt do ${ceDate(p.ce)} (${fmt(t.w)}/rok).`);ui.neg=null;save();return tradeMsg(true,`${p.last} przedłużył kontrakt do ${ceDate(p.ce)}.`);}
   if(!windowOpen())return tradeMsg(false,'Okno transferowe się zamknęło.');
   if(typeof budCan==='function'){const e=budCan('tr',(from>=0?n.fee:0)+(t.b||0));if(e)return tradeMsg(false,e);budWageOver(t.w);}
-  achEv('sign');try{if(typeof socTransfer==='function')socTransfer(p);}catch(e){}if(from>=0){achEv('buy');achMax('buyFee',n.fee);if(p.age<=21)achEv('buyYoung');if(lgOf(from)<myLg())achMax('buyUp',1);}else achEv('free');
+  achEv('sign');try{if(typeof socTransfer==='function')socTransfer(p);}catch(e){}if(from>=0){achEv('buy');achMax('buyFee',n.fee);if(p.age<=21)achEv('buyYoung');if(lgGap(myLg(),lgOf(from))>0)achMax('buyUp',1);}else achEv('free');
   if(from>=0){money(-n.fee,'Transfery');SAVE.ai[from].bud+=n.fee;finLog(`Zakup: ${p.first} ${p.last} (${TEAMS[from].short})`,-n.fee);}
   if(t.b){money(-t.b,'Transfery');finLog(`Premia za podpis: ${p.first} ${p.last}`,-t.b);}
   movePlayer(p,SAVE.team);if(t.r)roleSet(p,t.r);p.wage=t.w;p.ce=contractEndFor(t.y);delete p.tl;
@@ -490,9 +490,9 @@ function gradeOf(p){const my=myPosR(p.pos);const best=my[0]||0,second=my[1]||0;c
   const wd=willD(p);if(wd<-10){pen+=3;lim=lim||'Raczej nie przyjdzie: Twój klub jest dla niego za słaby.';}
   const s=Math.max(r-best+2,(r-second)*0.5,potB)-pen;const g=s>=4?'A':s>=1.5?'B':s>=-1?'C':s>=-4?'D':'E';
   return {g,v:g<='B'?'Podpisz':g==='C'?'Rozważ':'Odpuść',cls:g<='B'?'good':g==='C'?'warn':'bad',why:lim?lim:r>=best+2?'Wzmocni pierwszą szóstkę.':r>=second+1?'Dobry zmiennik, podniesie poziom ławki.':potB>=2?'Młody — za 1–2 sezony może grać w pierwszej szóstce.':'Nie jest lepszy od naszych zawodników na tej pozycji.'};}
-function willD(p){const my=SAVE.ai[SAVE.team].rep,his=p.tm>=0&&SAVE.ai[p.tm]?SAVE.ai[p.tm].rep:30;let d=my-his;if(p.tm>=0&&TEAMS[p.tm]&&pSat(p,TEAMS[p.tm]).v<45)d+=15;if(p.tm<0)d+=10;if((hasT(p,'amb')||hasT(p,'suk'))&&p.tm>=0&&LG_LV[myLg()]<=LG_LV[lgOf(p.tm)])d+=5;if(hasT(p,'loj')&&p.tm>=0)d-=10;if(p.tm>=0)d-=Math.max(0,myLg()-lgOf(p.tm))*12;else d-=faLd(p)*12;return d;}
+function willD(p){const my=SAVE.ai[SAVE.team].rep,his=p.tm>=0&&SAVE.ai[p.tm]?SAVE.ai[p.tm].rep:30;let d=my-his;if(p.tm>=0&&TEAMS[p.tm]&&pSat(p,TEAMS[p.tm]).v<45)d+=15;if(p.tm<0)d+=10;if((hasT(p,'amb')||hasT(p,'suk'))&&p.tm>=0&&LG_LV[myLg()]<=LG_LV[lgOf(p.tm)])d+=5;if(hasT(p,'loj')&&p.tm>=0)d-=10;if(p.tm>=0)d-=Math.max(0,lgGap(myLg(),lgOf(p.tm)))*12;else d-=faLd(p)*12;return d;}
 function asgFee(p){return p.tm<0?0:Math.round(askingPrice(p)*(1.05-cA('neg')/200)/10000)*10000;}
-function wantsMove(p){if(knowOf(p)<40)return ['nie wiadomo','mut'];const my=SAVE.ai[SAVE.team].rep,his=p.tm>=0&&SAVE.ai[p.tm]?SAVE.ai[p.tm].rep:30;let d=my-his;if(p.tm>=0&&TEAMS[p.tm]&&pSat(p,TEAMS[p.tm]).v<45)d+=15;if(p.tm<0)d+=10;if((hasT(p,'amb')||hasT(p,'suk'))&&p.tm>=0&&LG_LV[myLg()]<=LG_LV[lgOf(p.tm)])d+=5;if(hasT(p,'loj')&&p.tm>=0)d-=10;if(p.tm>=0)d-=Math.max(0,myLg()-lgOf(p.tm))*12;else d-=faLd(p)*12;
+function wantsMove(p){if(knowOf(p)<40)return ['nie wiadomo','mut'];const my=SAVE.ai[SAVE.team].rep,his=p.tm>=0&&SAVE.ai[p.tm]?SAVE.ai[p.tm].rep:30;let d=my-his;if(p.tm>=0&&TEAMS[p.tm]&&pSat(p,TEAMS[p.tm]).v<45)d+=15;if(p.tm<0)d+=10;if((hasT(p,'amb')||hasT(p,'suk'))&&p.tm>=0&&LG_LV[myLg()]<=LG_LV[lgOf(p.tm)])d+=5;if(hasT(p,'loj')&&p.tm>=0)d-=10;if(p.tm>=0)d-=Math.max(0,lgGap(myLg(),lgOf(p.tm)))*12;else d-=faLd(p)*12;
   return d>=5?['chętnie przyjdzie','good']:d>=-10?['trzeba go przekonać','warn']:['raczej nie chce','bad'];}
 function gradeChip(g){const c={A:'#22c55e',B:'#84cc16',C:'#eab308',D:'#f97316',E:'#ef4444'}[g.g];return `<span class="screc" style="background:${c};color:#111;font-weight:700">${g.g}</span>`;}
 // ---- przydziały ----

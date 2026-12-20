@@ -173,7 +173,7 @@ function canSellAI(p){if(p.loan)return false;const t=TEAMS[p.tm];return posCount
 let FA_LV=null;function faLd(p){const d=today();if(!FA_LV||FA_LV.d!==d){const c=tmCountry(SAVE.team);const L=allLgs().filter(l=>lgCountry(l)===c).sort((a,b)=>a-b);
     FA_LV={d,L:L.map(l=>{const T=lgTeams(l);return [l,T.length?T.reduce((a,t)=>a+teamStrength(t),0)/T.length:0];})};}
   const r=rating(p);const fit=FA_LV.L.find(([l,a])=>r>=a-2);const fl=fit?fit[0]:myLg();return Math.max(0,myLg()-fl);}
-function wageNeeded(p){if(p.tm===SAVE.team)return round5k(wageDemand(p)*negF()*(1+(p.raiseReq||0)));const my=SAVE.ai[SAVE.team].rep;const cur=p.tm>=0?SAVE.ai[p.tm].rep:0;const ld=p.tm>=0?Math.max(0,myLg()-lgOf(p.tm)):faLd(p);return round5k(wageDemand(p)*(p.tm<0?0.9:cur>my+10?1.15:1)*(1+0.35*ld)*negF());}
+function wageNeeded(p){if(p.tm===SAVE.team)return round5k(wageDemand(p)*negF()*(1+(p.raiseReq||0)));const my=SAVE.ai[SAVE.team].rep;const cur=p.tm>=0?SAVE.ai[p.tm].rep:0;const ld=p.tm>=0?Math.max(0,lgGap(myLg(),lgOf(p.tm))):faLd(p);return round5k(wageDemand(p)*(p.tm<0?0.9:cur>my+10?1.15:1)*(1+0.35*ld)*negF());}
 function contractEndFor(years){const s=S();return (s.phase==='off'?s.n-1:s.n)+years;}
 function movePlayer(p,tm){if(ST_C){delete ST_C[p.tm];delete ST_C[tm];}p.tm=tm;if(tm>=0&&typeof S==='function'&&S())p.jn=S().n;if(tm>=0)assignNum(p,tm);syncTeams();}
 function tradeMsg(ok,t){ui.tmsg={ok,t};render();}
@@ -188,7 +188,7 @@ function makeOffer(pid,fee,wage,years){if(SAVE.trBan)return tradeMsg(false,'Zarz
   const need=wageNeeded(p);if(wage<need)return tradeMsg(false,`${p.first} ${p.last} odrzuca warunki. Chce co najmniej ${fmt(need)} rocznie.`);
   const from=p.tm;
   if(from>=0){money(-fee,'Transfery');SAVE.ai[from].bud+=fee;finLog(`Zakup: ${p.first} ${p.last} (${TEAMS[from].short})`,-fee);}
-  achEv('sign');if(from>=0){achEv('buy');achMax('buyFee',fee);if(p.age<=21)achEv('buyYoung');if(lgOf(from)<myLg())achMax('buyUp',1);}else achEv('free');
+  achEv('sign');if(from>=0){achEv('buy');achMax('buyFee',fee);if(p.age<=21)achEv('buyYoung');if(lgGap(myLg(),lgOf(from))>0)achMax('buyUp',1);}else achEv('free');
   movePlayer(p,SAVE.team);p.wage=round5k(wage);p.ce=contractEndFor(years);p.joinD=today();
   news(`✍️ ${p.first} ${p.last} dołącza do zespołu${from>=0?` z ${TEAMS[from].name} za ${fmt(fee)}`:' jako wolny zawodnik'}.`);
   ui.card=null;save();tradeMsg(true,`${p.first} ${p.last} podpisał kontrakt do ${ceDate(p.ce)}!`);
@@ -262,7 +262,7 @@ function aiOffseason(){
   syncTeams();
 }
 // limit płac klubu (zależny od ligi) – bogaty klub nie skupuje wszystkich gwiazd
-const WAGE_CAP=[5000000,1950000,850000,3100000,1100000,7100000,2600000,5600000,2000000];
+const WAGE_CAP=[5000000,1950000,850000,3100000,1100000,7100000,2600000,5600000,2000000,5000000,1400000,3000000,900000,2800000,900000,2200000,700000,2400000,700000,1800000,600000];
 function teamWages(ti){return TEAMS[ti].players.reduce((a,p)=>a+(p.wage||0)*(p.loan&&p.tm===ti?p.loan.share:1),0);}
 function wageCap(ti){const a=SAVE.ai&&SAVE.ai[ti];if(a&&a.wg&&a.wgLg===lgOf(ti))return a.wg;return WAGE_CAP[lgOf(ti)]||WAGE_CAP[2];}
 // gwiazdy komputera odchodzą do lig zagranicznych (klub dostaje odstępne)

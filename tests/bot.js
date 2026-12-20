@@ -7,9 +7,8 @@ let chromium;try{({chromium}=require('playwright'));}catch(e){({chromium}=requir
 const SC=process.argv[2]||'slaby',N=+process.argv[3]||1,SEED=+process.argv[4]||11;
 const FILE='file://'+path.resolve(__dirname,'..','index.html');
 (async()=>{
-  const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome'});const pg=await b.newPage({viewport:{width:1440,height:900}});
+  const G=await require('./pcpage').open();const pg=G.pg;const b={close:G.close};
   const jsErr=[];pg.on('pageerror',e=>jsErr.push(e.message+' @'+String(e.stack||'').split('\n')[1]));
-  await pg.goto(FILE);await pg.waitForFunction(()=>window.vmReady,null,{timeout:15000});
   const setup=await pg.evaluate(([sc,seed])=>{let a=seed;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
     window.BLK_OFF=false;ui.start=false;
     const coach={first:'Bot',last:'Testowy',exp:'zaw',rep:sc==='mocny'?95:40,attrs:{tak:12,tre:12,mlo:12,neg:12,mot:12,opa:12,det:12,aut:12},face:'c1',hist:[],trophies:[],seasons:0,dob:'1985-03-03'};
@@ -79,6 +78,13 @@ const FILE='file://'+path.resolve(__dirname,'..','index.html');
   console.log(`Scenariusz ${SC}: ${setup.team} (${setup.lg}), start ${setup.data}`);
   const V={},log=[];const t0=Date.now();
   const rec=(k,x,d)=>{const o=V[k]||(V[k]={n:0,first:d,ex:[]});o.n++;if(o.ex.length<4&&!o.ex.includes(x))o.ex.push(x);};
+  await pg.evaluate(()=>{window.__lgStats=function(){const s=S();if(!s||!s.ps)return null;const L=myLg();const ids=new Set(lgTeams(L).map(t=>t.idx));let sets=0,games=0;for(const rd of s.results||[])for(const g of rd){if(!ids.has(g.h))continue;games++;sets+=(g.sets||[]).length;}
+    const T={blk:0,ace:0,kill:0,att:0,attErr:0,srvErr:0};const M={blk:0,ace:0,kill:0,att:0,attErr:0};for(const t of lgTeams(L))for(const p of t.players){const r=s.ps[p.id];if(!r)continue;for(const k in T)T[k]+=r[k]||0;if(t.idx===SAVE.team)for(const k in M)M[k]+=r[k]||0;}
+    let w=0,l=0,ms=0;for(const rd of s.results||[])for(const g of rd){if(g.h!==SAVE.team&&g.a!==SAVE.team)continue;const me=g.h===SAVE.team?0:1;if(g.sw[me]===3)w++;else l++;ms+=(g.sets||[]).length;}
+    const tb=(()=>{try{const tb=leagueTable();return tb.findIndex(x=>x.i===SAVE.team)+1;}catch(e){return null;}})();const P=(a,b)=>b?Math.round(a/b*1000)/10:0;const per=(a,b)=>b?Math.round(a/b*100)/100:0;
+    return {liga:LG_N[L],mecze:games,bloki_na_set_druzyna:per(T.blk,sets*2),asy_na_set:per(T.ace,sets*2),skutecznosc_ataku:P(T.kill,T.att),bledy_ataku:P(T.attErr,T.att),
+      my:{miejsce:tb,bilans:w+'-'+l,bloki_na_set:per(M.blk,ms),asy_na_set:per(M.ace,ms),skutecznosc_ataku:P(M.kill,M.att)}};};});
+  let lastLg=null;
   let seasons=0,lastD='',same=0,days=0,matches=0,decisions=0,stuck=0;
   while(seasons<N&&days<N*420+60){
     const st=await pg.evaluate(()=>{const s=S();return {d:today(),ph:s.phase,n:s.n,fired:!!SAVE.fired};});
@@ -95,7 +101,7 @@ const FILE='file://'+path.resolve(__dirname,'..','index.html');
       try{const sp=SPN();for(const cat of Object.keys(sp.off||{})){const L=sp.off[cat]||[];if(!L.length)continue;const has=(sp.act||[]).filter(c=>c.cat===cat).length;if(has>=(cat==='small'?3:1))continue;const o=L.slice().sort((a,b)=>b.m-a.m)[0];signSponsor(cat,o.id);}ui.spMsg=null;}catch(e){}
       try{window.__market();}catch(e){}
       if(blkPending().length)return 'blokada';nextDay();if(S().n!==n0)return 'sezon';return 'dzien';}catch(e){return 'wyjatek: '+e.message;}});
-    if(r==='mecz')matches++;if(r==='sezon'){seasons++;console.log(`  sezon ${seasons} zakończony (${((Date.now()-t0)/1000).toFixed(0)} s, dni ${days}, mecze ${matches})`);const w=await pg.evaluate(()=>window.__world());(global.__W=global.__W||[]).push(w);console.log('    świat: '+JSON.stringify(w));}
+    if(r==='mecz'){matches++;try{lastLg=await pg.evaluate(()=>window.__lgStats());}catch(e){}}if(r==='sezon'){seasons++;console.log(`  sezon ${seasons} zakończony (${((Date.now()-t0)/1000).toFixed(0)} s, dni ${days}, mecze ${matches})`);console.log('    mecze ligi: '+JSON.stringify(lastLg));const w=await pg.evaluate(()=>window.__world());try{const ms=await pg.evaluate(()=>{const B=mailBox();const by={};for(const m of B){const k=(m.cat||'?')+'|'+String(m.from||'?').replace(/\d+/g,'#').slice(0,26)+'|'+String(m.t||'').replace(/\d+/g,'#').slice(0,34);by[k]=(by[k]||0)+1;}return {n:B.length,nowe:B.filter(m=>!m.r).length,top:Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,25)};});console.log('    poczta: '+JSON.stringify(ms));}catch(e){}(global.__W=global.__W||[]).push(w);console.log('    świat: '+JSON.stringify(w));}
     if(r.startsWith('wyjatek'))rec('wyjatek-petli',r,st.d);
     const d2=await pg.evaluate(()=>today());if(r==='dzien'||r==='sezon'){const dd=await pg.evaluate(([a,b])=>daysBetween(a,b),[st.d,d2]);if(dd>1)rec('skok-daty',`${st.d} → ${d2} (${dd} dni, faza ${st.ph})`,st.d);}if(d2===st.d&&r!=='mecz'&&r!=='sezon'){same++;if(same>=5){rec('gra-stoi',`data ${d2} nie zmienia się (${r}, faza ${st.ph})`,st.d);await pg.evaluate(()=>{const s=S();if(s.phase==='spar')skipSpar();else advanceTo(addDays(today(),1));});same=0;}}else same=0;
     days++;}

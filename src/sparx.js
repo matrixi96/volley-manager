@@ -18,7 +18,7 @@ function sparCancel(k){const s=S();sparHm();if(k<s.spar.res.length)return;if(!sp
   news(`📋 Odwołano sparing z ${TEAMS[op].name}.`);ui.confirm=null;save();render();}
 // --- zaproszenia ---
 function sparAcceptP(op,home){const me=teamStrength(myTeam()),th=teamStrength(TEAMS[op]);const repM=(SAVE.ai[SAVE.team]||{}).rep||30,repT=(SAVE.ai[op]||{}).rep||30;
-  let p=0.78;if(th-me>6)p-=0.25;if(th-me>12)p-=0.2;if(repT-repM>20)p-=0.15;if(lgOf(op)<myLg())p-=0.1;if(!home)p+=0.1;if(lgOf(op)>myLg())p+=0.1;
+  let p=0.78;if(th-me>6)p-=0.25;if(th-me>12)p-=0.2;if(repT-repM>20)p-=0.15;const gp=lgGap(myLg(),lgOf(op));if(gp>0)p-=0.1;if(!home)p+=0.1;if(gp<0)p+=0.1;
   const s=S();const n=s.spar.opps.filter(x=>x===op).length;p-=0.3*n;return clamp(p,0.05,0.95);}
 function sparInvite(op,d,home,quiet){const s=S();op=+op;if(!sparCanPlan()||!TEAMS[op]||op===SAVE.team)return;if(!d||sparTaken(d)||d<sparFirst()||d>sparLast()){if(!quiet){ui.sparMsg={ok:0,t:'Ten termin jest już zajęty albo niedostępny.'};render();}return;}
   s.spar.inv=s.spar.inv||[];s.spar.nid=(s.spar.nid||0)+1;s.spar.inv.push({id:s.spar.nid,op,d,home:!!home,st:'wait',ans:s.phase==='off'?today():addDays(today(),R()<0.6?1:2),by:quiet?'asy':'me'});if(s.phase==='off'){try{sparDaily(today());}catch(e){}}
@@ -39,7 +39,7 @@ function sparDaily(d){const s=S();if(!s||!s.spar||!sparCanPlan())return;const in
   if(dlg('spar'))sparAuto();}
 function sparAuto(){const s=S();const a=sparFirst(),b=sparLast();if(a>b)return;const pend=(s.spar.inv||[]).filter(x=>x.st==='wait').length;if(nSpar()+pend>=10)return;const busy=s.sdates.slice(s.spar.res.length,nSpar()).concat((s.spar.inv||[]).filter(x=>x.st==='wait').map(x=>x.d)).sort();
   let d=a;const me=teamStrength(myTeam());let sent=0;
-  while(d<=b&&sent<2&&nSpar()+pend+sent<10){const near=busy.some(x=>Math.abs(daysBetween(x,d))<4);if(!near&&!sparTaken(d)){const pool=TEAMS.filter(t=>t&&t.idx!==SAVE.team&&t.idx>=0&&!isYT(t.idx)&&Math.abs(lgOf(t.idx)-myLg())<=1&&!s.spar.opps.includes(t.idx)&&!(s.spar.inv||[]).some(x=>x.op===t.idx&&x.st==='wait'))
+  while(d<=b&&sent<2&&nSpar()+pend+sent<10){const near=busy.some(x=>Math.abs(daysBetween(x,d))<4);if(!near&&!sparTaken(d)){const pool=TEAMS.filter(t=>t&&t.idx!==SAVE.team&&t.idx>=0&&!isYT(t.idx)&&lgCountry(lgOf(t.idx))===lgCountry(myLg())&&Math.abs(LG_LV[lgOf(t.idx)]-LG_LV[myLg()])<=1&&!s.spar.opps.includes(t.idx)&&!(s.spar.inv||[]).some(x=>x.op===t.idx&&x.st==='wait'))
       .sort((x,y)=>Math.abs(teamStrength(x)-me)-Math.abs(teamStrength(y)-me)).slice(0,8);const op=pool[Math.floor(R()*pool.length)];if(op){sparInvite(op.idx,d,R()<0.5,true);busy.push(d);sent++;}}d=addDays(d,1);}}
 function sparInvAnswer(mid,yes){const m=mailBox().find(x=>x.id===mid);if(!m||!m.b)return;const b=m.b;m.act=0;
   if(yes){if(sparTaken(b.d)||b.d<sparFirst()||b.d>sparLast()){ui.mailMsg='Ten termin jest już zajęty — nie można przyjąć.';}else{sparInsert(b.op,b.d,b.home);news(`📋 Przyjęto zaproszenie na sparing z ${TEAMS[b.op].name} (${fmtShort(b.d)}).`);}}

@@ -338,7 +338,7 @@ function spBudAdd(m,mo,cat){const b=BUD();if(!b)return;const add=spBudDelta(cat,
 function spBudTxt(m,mo,cat){const sp=budFree();const add=spBudDelta(cat,m,mo);const cash=m*spMonthsLeft(mo);const b=BUD();const pl=b?spPlanNew(b):0;const left=Math.max(0,pl-((b&&b.spGot)||0));
   return `<span class="good">+${fmt(cash)}</span> <span class="mut">do kasy w tym sezonie</span><br>`+(add>=5000?`<span class="mut">budżety: transfery +${fmt(round5k(add*sp.tr))} · pensje +${fmt(round5k(add*sp.wg))}</span>`:`<span class="mut" title="Zarząd wliczył do planu jeszcze ok. ${fmt(left)} od nowych sponsorów — budżety wzrosną, gdy wpływy przekroczą tę kwotę.">budżety bez zmian — ten przychód był już w planie</span>`);}
 // ===== Kluby komputera: te same zasady — przychody, budżety (transferowy, płacowy, operacyjny), dyrektor finansowy, social media =====
-const AI_REV_LG=[5200000,2400000,1150000,2900000,950000,6200000,2100000,5900000,1500000];
+const AI_REV_LG=[5200000,2400000,1150000,2900000,950000,6200000,2100000,5900000,1500000,5000000,1300000,3000000,850000,2700000,850000,2100000,700000,2300000,700000,1700000,600000];
 function aiStaffSk(ti,k){const a=SAVE.ai[ti];if(!a.st)a.st={};if(a.st[k]==null)a.st[k]=R()<0.25+a.rep/200?Math.round(clamp(aiStaff(ti)+(R()*6-3),3,18)):0;return a.st[k];}
 function aiFol(ti){const a=SAVE.ai[ti];if(a.fol==null){const lm=SOC_LG_REF[lgOf(ti)]/25000;a.fol=Math.round((3000+a.rep*a.rep*6)*lm*(0.85+R()*0.3));a.sty=['pro','luz','kib'][Math.floor(R()*3)];}return a.fol;}
 function folRatio(ti){return ti===SAVE.team&&SAVE.soc?socRatio():aiFol(ti)/(SOC_LG_REF[lgOf(ti)]||5000);}
@@ -373,7 +373,7 @@ function wageShare(){const rev=Math.max(1,revForecast()-fixedYear());return wage
   if(w>budWgShare()+0.03)return h+`<div class="card tmsg no"><b>⚠ Pensje to ${Math.round(w*100)}% przychodów</b> — bezpieczny poziom to ok. ${Math.round(budWgShare()*100)}%. Zarząd nie zgodzi się na kolejne podwyżki, dopóki kontrakty nie spadną. Dobre sposoby: nie przedłużaj drogich kontraktów rezerwowych, sprzedaj zawodnika, zdobądź sponsorów albo awansuj (wyższe przychody).</div>`;}catch(e){}return h;};}
 
 // ===== Social media klubu: obserwujący, feed, styl komunikacji, akcje, kryzysy, specjalista =====
-const SOC_LG_REF=[25000,9000,3500,14000,3000,32000,8000,30000,5000];// typowa liczba obserwujących klubu w lidze
+const SOC_LG_REF=[25000,9000,3500,14000,3000,32000,8000,30000,5000,40000,6000,35000,5000,12000,3000,8000,2500,20000,3000,6000,2000];// typowa liczba obserwujących klubu w lidze
 const SOC_STY={pro:['Profesjonalny','Rzeczowe komunikaty i zdjęcia z meczów. Bezpiecznie, ale wolniejszy wzrost.',1,0.4,0],
   luz:['Luźny / memy','Memy, żarty, wyzwania. Szybki wzrost, ale większe ryzyko wpadki.',1.5,1.7,0],
   kib:['Kibicowski','Klub blisko trybun: relacje kibiców, konkursy. Lepsza frekwencja i nastroje na trybunach.',1.15,0.8,0.02]};

@@ -53,3 +53,7 @@ if(LANG==='en'&&typeof CanvasRenderingContext2D!=='undefined'){const P=CanvasRen
 // okna dialogowe
 if(LANG==='en'){for(const f of ['alert','confirm','prompt']){const o=window[f];if(typeof o==='function')window[f]=function(t){if(typeof t==='string')arguments[0]=i18nStr(t);return o.apply(window,arguments);};}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',i18nStart);else i18nStart();
+// kraje i puchary krajowe
+Object.assign(EN_DICT,{'Polska':'Poland','Niemcy':'Germany','Włochy':'Italy','Turcja':'Turkey','Japonia':'Japan','Brazylia':'Brazil','Francja':'France','Belgia':'Belgium','Czechy':'Czechia',
+ 'Puchar Polski':'Polish Cup','Puchar Niemiec':'German Cup','Puchar Włoch':'Italian Cup','Puchar Turcji':'Turkish Cup','Puchar Cesarza':'Emperor\'s Cup','Puchar Brazylii':'Brazilian Cup','Puchar Francji':'French Cup','Puchar Belgii':'Belgian Cup','Puchar Iranu':'Iranian Cup','Puchar Czech':'Czech Cup',
+ 'Ten puchar ruszy od nowego sezonu.':'This cup starts next season.'});
