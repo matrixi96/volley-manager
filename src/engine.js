@@ -278,7 +278,8 @@ function rally(m,ex){
   }
   seq.push({k:'floor',s:D});return {winner:S,type:'kill',act,seq,text:log.join(' → ')};
 }
-var KB=0.56;const DFOC=[null,'sharp','corner','roll','dump'];
+// EXP — bkb: baza bloku, bsq: dodatkowy blok po słabym rozegraniu, sqa: wpływ wystawy (przyjęcia) na atak, ks: wpływ siły ataku na skończenie
+var KB=0.59;var EXP={bkb:0.23,sqa:0.44,bsq:0.5,ks:0.85};const DFOC=[null,'sharp','corner','roll','dump'];
 // ---- zagrania: umiejętności specjalne (naturalne z atrybutów albo wytrenowane — p.zgL) ----
 const ZG={sharp:['Ostry skos','Częściej i skuteczniej atakuje ostrym skosem pod linię 3 m.','A'],corner:['Atak w róg','Częściej i skuteczniej trafia w róg boiska po prostej.','A'],roll:['Plasowanie za blok','Zamiast krótkiej kiwki plasuje piłkę za blok, w głąb boiska.','A'],dump:['Kiwka rozgrywającego','Rozgrywający częściej i skuteczniej przerzuca drugą piłkę na stronę rywala.','R'],srvLine:['Zagrywka w linię','Celna zagrywka przy liniach: więcej asów, trochę więcej autów.','Z']};
 function zgNat(p){const o=[];if(!p||p.pos==='L')return o;if(p.ata>=15&&p.czy>=13)o.push('sharp');if(p.ata>=16&&p.sil>=14)o.push('corner');if(p.kiw>=15&&p.czy>=12)o.push('roll');if(p.pos==='R'&&p.czy>=15&&p.kiw>=11)o.push('dump');if(p.zag>=16)o.push('srvLine');return o;}
@@ -457,7 +458,7 @@ function attackPhase(m,A,q,by,log,act,pd){
     d.st.dig++;cfUp(d,m,0.2);act.push(d.id);seq.push({k:'dig',id:d.id,s:1-A,tip:1,sh:shp});log.push(setTxt,`kiwka, podbija ${nm(d)}${cover?' (asekuracja za blokiem)':''}`);rec('tip','dig');
     return {done:false,next:1-A,q:R()<0.45+dc*0.35?2:1,by:d};
   }
-  const an=0.1+eff(a,'ata')/20*0.4+eff(a,'sil')/20*0.08+eff(a,'sko')/20*0.22+(a.h-197)/100+sq*0.42+(sq>0.8?(att.role==='P'&&!fr?PIPE_B:!quick&&wing!=='M'?WING_B:0):0)+bn(side)-(fr?0:0.06)+(quick&&sq>0.7?(QUICK_B+(a.szy-12)/20*0.08)*(0.4+ch):0)+mb(a,m,A)+(!fr&&side.tactics.shield&&side.libero?-0.03:0)+(AT===1?0.035:AT===2?-0.015:0)-(swp?SWP:0)-(fb&&fb.rp&&a.id===fb.rec?0.03:0)+(behind?((typeof pairChem==='function'&&real?pairChem(setter,a):ch)-0.6)*0.18:0);
+  const an=0.1+eff(a,'ata')/20*0.4+eff(a,'sil')/20*0.08+eff(a,'sko')/20*0.22+(a.h-197)/100+sq*EXP.sqa+(sq>0.8?(att.role==='P'&&!fr?PIPE_B:!quick&&wing!=='M'?WING_B:0):0)+bn(side)-(fr?0:0.06)+(quick&&sq>0.7?(QUICK_B+(a.szy-12)/20*0.08)*(0.4+ch):0)+mb(a,m,A)+(!fr&&side.tactics.shield&&side.libero?-0.03:0)+(AT===1?0.035:AT===2?-0.015:0)-(swp?SWP:0)-(fb&&fb.rp&&a.id===fb.rec?0.03:0)+(behind?((typeof pairChem==='function'&&real?pairChem(setter,a):ch)-0.6)*0.18:0);
   const nb=solo?1.3:quick?(mCom?2.0:midLate?0.9:1.4):triple?3.0:sq<0.4?2.8:2.2;
   const bs=blockers.reduce((s,x)=>s+(eff(x.p,'blo')*0.55+eff(x.p,'czy')*0.2+eff(x.p,'sko')*0.15+eff(x.p,'szy')*0.1)/20+(x.p.h-197)/120,0)/blockers.length*(0.75+nb*0.12)+bn(opp);
   const errP=(0.075+(1-sq)*0.08+(0.75-eff(a,'ata')/20)*0.08)*kc(a,m)*(AT===1?1.15:AT===2?0.92:1)*(tool?1.1:1)*(SH_ERR[shp]||1);
@@ -478,7 +479,7 @@ function attackPhase(m,A,q,by,log,act,pd){
   if(mCom&&quick)mult*=2.0;// środkowy w ciemno: krótka wpada prosto w blok
   if(late||swp)mult*=LTB;// mniej opcji ataku albo atak poza pozycją: blok rywala ma łatwiej
   if(AT===1)mult*=1.05;if(tool)mult*=0.8;
-  const blockP=clamp((0.17+(bs-an+0.17)*0.3)*mult,0.02,0.45);
+  const blockP=clamp((EXP.bkb+(bs-an+0.17)*0.3+Math.max(0,0.72-sq)*EXP.bsq)*mult,0.02,0.45);
   if(R()<blockP){
     const b=pickW(blockers,x=>eff(x.p,'blo')+eff(x.p,'czy')*0.3+(x.role==='S'?4:0)).p;act.push(b.id);seq.push({k:'blk',id:b.id,s:1-A});
     if(R()<BKD){
@@ -502,7 +503,7 @@ function attackPhase(m,A,q,by,log,act,pd){
   if(quick&&DFOC[opp.tactics.dFoc||0]==='dump')adj+=0.02;
   adj+=SH_KILL[shp]||0;if((shp==='sharp'&&zS)||(shp==='corner'&&zC))adj+=0.025;
   {const dFk=DFOC[opp.tactics.dFoc||0];if(dFk&&dFk!=='dump')adj+=shp===dFk?-0.09:0.012;}
-  const killP=clamp(KB+(MENT?0.034:0)+(an-0.95)*0.6-(dn-0.7)*0.3-(bs-0.8)*0.2+adj,0.15,0.86);
+  const killP=clamp(KB+(MENT?0.034:0)+(an-0.95)*EXP.ks-(dn-0.7)*0.3-(bs-0.8)*0.2+adj,0.15,0.86);
   // część skończonych ataków to piłki po bloku (ręce blokującego → aut)
   const kr=R();if(kr<killP&&blockers.length&&!quick&&R()<clamp(0.05+toolSk*0.05,0.04,0.13)*bf)return blockOut(m,A,a,blockers,log,seq,setTxt,rec,dir);
   if(kr<killP&&MENT){const fg=((d.wal||10)*0.6+(d.zaa||10)*0.4-11)/20;if(R()<clamp(0.025+fg*0.08,0.005,0.06)){d.st.dig++;d.st.sav++;cfUp(d,m,0.5);act.push(d.id);seq.push({k:'dig',id:d.id,s:1-A});log.push(setTxt,`${nm(d)} ratuje piłkę nie do obrony!`);rec(dir,'dig');return {done:false,next:1-A,q:1,by:d};}}
