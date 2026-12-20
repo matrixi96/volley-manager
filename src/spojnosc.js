@@ -20,3 +20,24 @@ function spMigr(){try{if(SAVE.team==null||SAVE.spX2||typeof SPN!=='function')ret
 {const _pt=pickTeam;pickTeam=function(){const r=_pt.apply(this,arguments);if(SAVE)SAVE.spX2=1;return r;};}
 {const _fc=foundClub;foundClub=function(){const r=_fc.apply(this,arguments);if(SAVE)SAVE.spX2=1;return r;};}
 {const _rd=render;render=function(){if(SAVE&&SAVE.team!=null&&!SAVE.spX2)spMigr();return _rd.apply(this,arguments);};}
+// ================= URLOP PO ZAKOŃCZENIU SEZONU DRUŻYNY =================
+// Drużyna, która skończyła sezon (nie gra w play-off albo odpadła), idzie na urlop od razu — nie trenuje, aż do startu przygotowań (1 sierpnia).
+function mySeasonOver(){try{const s=S();if(!s||SAVE.team==null)return false;const me=SAVE.team;
+  if(s.phase==='end'||s.phase==='off')return true;if(s.phase!=='po'||!s.po)return false;
+  // czy moja drużyna jest w ogóle w play-off swojej ligi
+  const mine=s.po.series.filter(x=>x.hi===me||x.lo===me);if(!mine.length)return true;
+  const st=s.po.stage;const cur=mine.filter(x=>st==='FB'?(x.st==='F'||x.st==='B'):x.st===st);
+  if(cur.some(x=>!seriesDone(x)))return false;// gra teraz
+  if(cur.length&&st!=='FB'){const x=cur[0];if(seriesWinner(x)===me)return false;// awans dalej
+    if(st==='SF'&&lgCfg(myLg()).po.b)return false;}// mecz o brąz
+  if(!cur.length){// po etapie, w którym nas nie ma: odpadliśmy wcześniej
+    return true;}
+  return true;}catch(e){return false;}}
+{const _ta=trainingActive;trainingActive=function(d){if(!_ta.apply(this,arguments))return false;return !mySeasonOver();};}
+
+// wiadomości o transferach między innymi klubami: tylko w „Wiadomościach ze świata”, nie w poczcie (porządki w starych zapisach)
+function mailTrClean(){try{if(SAVE.team==null||!SAVE.mail||SAVE.mailTrCl)return;const me=TEAMS[SAVE.team]&&TEAMS[SAVE.team].name;SAVE.mail=SAVE.mail.filter(m=>!(m&&/^Wolny zawodnik .* podpisuje kontrakt z /.test(m.t||'')&&me&&!String(m.t).includes(me)));SAVE.mailTrCl=1;}catch(e){}}
+{const _rd2=render;render=function(){if(SAVE&&SAVE.team!=null&&!SAVE.mailTrCl)mailTrClean();return _rd2.apply(this,arguments);};}
+
+// Skład: po wejściu w zakładkę najpierw Kadra (skład wyjściowy jest drugą zakładką); linki „Sprawdź skład” otwierają skład wyjściowy
+{const _go=go;go=function(tab){try{if(tab==='sklad'&&ui.tab!=='sklad'){if(ui._sqLu){ui._sqLu=0;ui.sqTab=null;}else if(ui.sqTab==null)ui.sqTab='kadra';}}catch(e){}return _go.apply(this,arguments);};}

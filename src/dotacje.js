@@ -1,11 +1,10 @@
 // ================= WPŁYWY PRZED SEZONEM: PRAWA TV I DOTACJA MIASTA =================
 // Obie kwoty przychodzą jednorazowo przed rozpoczęciem nowego sezonu (1 czerwca, razem z nowym sezonem; nowy klub — od razu przy założeniu).
 // Prawa TV zależą od ligi. Dotacja miasta zależy od ligi, miejsca w poprzednim sezonie (awans/spadek) i sukcesów w pucharach.
-// Nowy klub przez pierwsze 2 sezony dostaje dotację +50% (program wsparcia nowego klubu).
 const DTL=(p,e)=>typeof LANG!=='undefined'&&LANG==='en'?e:p;
 function tvYear(){return tvRound()*nRounds();}
 function cityGrantFor(lg,isNew){const e=LG_ECO[lg]??1;let g=round5k(150000+750000*e);if(isNew)g=round5k(g*1.5);return g;}
-function cityGrantNew(){const c=SAVE.custom;return !!(c&&c.idx===SAVE.team&&S()&&S().n<=(c.n0??S().n)+1);}
+function cityGrantNew(){return false;}// v302: bez programu wsparcia nowego klubu
 // ---- sukcesy w pucharach (zapisywane na bieżąco, per sezon) ----
 function cupSuc(n){SAVE.cupSuc=SAVE.cupSuc||{};return SAVE.cupSuc[n]=SAVE.cupSuc[n]||{cupR:0,cupW:0,euR:0,euW:0};}
 {const _cr=cupRoundDone;cupRoundDone=function(c,C){try{if(c===myCountry()&&SAVE.team!=null){const rd=C.rounds[C.r];const t=rd&&rd.ties.find(x=>x.h===SAVE.team||x.a===SAVE.team);if(t&&t.res&&cupWinner(t)===SAVE.team)cupSuc(S().n).cupR++;}}catch(e){}

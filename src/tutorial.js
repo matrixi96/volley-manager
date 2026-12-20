@@ -72,5 +72,5 @@ function preCard(opI){let L=[];try{L=preTips(opI);}catch(e){console.error(e);}if
 // Skład: osobne zakładki „Skład wyjściowy” i „Kadra”, żeby ekran był krótszy (szczególnie na telefonie)
 {const _sqAll=squadView;squadView=function(){if(ui.sqTab==='dyn')return _sqAll();const h=_sqAll();
   const M1='<div class="card"><div class="row"><h2>Skład wyjściowy',M2='<div class="card"><div class="row"><h2>Kadra (';const i1=h.indexOf(M1),i2=h.indexOf(M2);if(i1<0||i2<0)return h;
-  const tabs=`<div class="card"><div class="row wrap" style="gap:6px"><button class="tabb ${!ui.sqTab?'on':''}" onclick="ui.sqTab=null;render()">Skład wyjściowy</button><button class="tabb ${ui.sqTab==='kadra'?'on':''}" onclick="ui.sqTab='kadra';render()">Kadra</button><button class="tabb" onclick="ui.sqTab='dyn';render()">Dynamika zespołu</button></div></div>`;
+  const tabs=`<div class="card"><div class="row wrap" style="gap:6px"><button class="tabb ${ui.sqTab==='kadra'?'on':''}" onclick="ui.sqTab='kadra';render()">Kadra</button><button class="tabb ${!ui.sqTab?'on':''}" onclick="ui.sqTab=null;render()">Skład wyjściowy</button><button class="tabb" onclick="ui.sqTab='dyn';render()">Dynamika zespołu</button></div></div>`;
   return tabs+(ui.sqTab==='kadra'?h.slice(i2):h.slice(i1,i2));};}
