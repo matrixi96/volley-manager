@@ -45,4 +45,12 @@ function mailTrClean(){try{if(SAVE.team==null||!SAVE.mail||SAVE.mailTrCl)return;
 // zawodnik, którego klub nie ma kim zastąpić: zamiast odmowy wyższa cena (+30%), a po transferze klub od razu szuka następcy
 {const _ap=askingPrice;askingPrice=function(p){const v=_ap.apply(this,arguments);try{if(p&&p.tm>=0&&p.tm!==SAVE.team&&!p.loan&&!canSellAI(p))return Math.round(v*1.3/10000)*10000;}catch(e){}return v;};}
 {const _mp=movePlayer;movePlayer=function(p,to){const from=p?p.tm:-1;const pos=p&&p.pos;const r=_mp.apply(this,arguments);
-  try{if(p&&to===SAVE.team&&from>=0&&from!==SAVE.team&&TEAMS[from]&&!isNT(from)){const t=TEAMS[from];t.players=W().players.filter(x=>x.tm===from&&!x.jr);if(posCount(t,pos)<(POS_MIN[pos]||1)||t.players.length<SQUAD_MIN)aiSign(t,pos);}}catch(e){console.error(e);}return r;};}
+  try{if(p&&to===SAVE.team&&from>=0&&from!==SAVE.team&&TEAMS[from]&&!isNT(from)){const t=TEAMS[from];t.players=W().players.filter(x=>x.tm===from&&!x.jr);if(posCount(t,pos)<(POS_MIN[pos]||1)||t.players.length<SQUAD_MIN||(posCount(t,pos)<(POS_STD[pos]||2)&&R()<0.6))aiSign(t,pos);}}catch(e){console.error(e);}return r;};}
+// ================= KLUBY DBAJĄ O ZMIENNIKÓW =================
+// Kluby komputerowe chcą mieć na każdej pozycji zmiennika (POS_STD: 2 rozgrywających, 2 atakujących, 4 przyjmujących, 4 środkowych, 2 libero).
+// Po sezonie uzupełniają braki od razu, a w trakcie okna transferowego raz w tygodniu szukają wolnych zawodników na brakujące pozycje.
+function aiDepthFill(t,genOk){let k=0;for(const pos of ['R','L','A','P','S']){let guard=4;while(guard-->0&&posCount(t,pos)<(POS_STD[pos]||2)&&t.players.length<17){
+    if(!genOk&&!W().players.some(p=>p.tm<0&&p.pos===pos&&!p.inj&&!p.retired))break;aiSign(t,pos);k++;}}return k;}
+{const _ao=aiOffseason;aiOffseason=function(){const r=_ao.apply(this,arguments);try{for(const t of TEAMS){if(!t||t.idx===SAVE.team||t.idx<0||isNT(t.idx)||isYT(t.idx))continue;aiDepthFill(t,true);}syncTeams();}catch(e){console.error(e);}return r;};}
+{const _nd4=nextDay;nextDay=function(){const r=_nd4.apply(this,arguments);try{if(SAVE.team!=null&&windowOpen()){const d=today();if(!SAVE.aiDepD||daysBetween(SAVE.aiDepD,d)>=7){SAVE.aiDepD=d;let n=0;
+    for(const t of TEAMS){if(!t||t.idx===SAVE.team||t.idx<0||isNT(t.idx)||isYT(t.idx))continue;if(R()<0.35)n+=aiDepthFill(t,false);}if(n)syncTeams();}}}catch(e){console.error(e);}return r;};}
