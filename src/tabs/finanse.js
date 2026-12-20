@@ -63,8 +63,9 @@ function addMonths(d,n){const [y,m]=d.split('-').map(Number);const t=new Date(Da
 function sponsorsMonth(d){const s=SPN();let inc=0;const ended=[],ending=[];s.brk=Math.round((s.brk||0)*0.75*100)/100;
   for(const c of s.act.slice()){if(c.left>0){inc+=c.m;c.left--;if(c.left===0)ending.push(c);}else{ended.push(c);s.act=s.act.filter(x=>x!==c);}}
   spQueue(d);// v251: oferty nie przychodzą wszystkie 1. dnia — rozkładają się na cały miesiąc
-  for(const c of ended)sendMail({cat:'spon',from:'Dział marketingu',t:`Wygasła umowa: ${c.n}`,s:`Umowa sponsorska (${SP_CAT.find(x=>x[0]===c.cat)[1].toLowerCase()}) wygasła. Sprawdź nowe oferty.`,b:{type:'spexp',c},act:1,lab:'Umowa wygasła'});
-  for(const c of ending)sendMail({cat:'spon',from:'Dział marketingu',t:`Ostatni miesiąc umowy: ${c.n}`,s:`Od 1. dnia przyszłego miesiąca umowa wygaśnie.`,b:{type:'spexp',c,soon:1},lab:'Koniec umowy'});
+  // v305: wygaśnięcie i ostatni miesiąc umowy sponsorskiej — bez wiadomości w poczcie (widać to w zakładce Sponsorzy)
+  if(0)for(const c of ended)sendMail({cat:'spon',from:'Dział marketingu',t:`Wygasła umowa: ${c.n}`,s:`Umowa sponsorska (${SP_CAT.find(x=>x[0]===c.cat)[1].toLowerCase()}) wygasła. Sprawdź nowe oferty.`,b:{type:'spexp',c},act:1,lab:'Umowa wygasła'});
+  if(0)for(const c of ending)sendMail({cat:'spon',from:'Dział marketingu',t:`Ostatni miesiąc umowy: ${c.n}`,s:`Od 1. dnia przyszłego miesiąca umowa wygaśnie.`,b:{type:'spexp',c,soon:1},lab:'Koniec umowy'});
   return {inc};}
 function initSponsors(){const s=SPN();if(s.init)return;s.init=1;genSpOffers();
   for(const k of ['tit','main','tech']){let o=s.off[k][0];if(!o)o=spOffer(k,1);const mo=k==='tech'?4:12;s.act.push({id:o.id,cat:k,n:o.n,col:o.col,m:o.m,left:mo-1,months:mo,start:today(),t:o.t});s.off[k]=s.off[k].filter(x=>x!==o);}

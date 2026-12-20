@@ -54,3 +54,7 @@ function aiDepthFill(t,genOk){let k=0;for(const pos of ['R','L','A','P','S']){le
 {const _ao=aiOffseason;aiOffseason=function(){const r=_ao.apply(this,arguments);try{for(const t of TEAMS){if(!t||t.idx===SAVE.team||t.idx<0||isNT(t.idx)||isYT(t.idx))continue;aiDepthFill(t,true);}syncTeams();}catch(e){console.error(e);}return r;};}
 {const _nd4=nextDay;nextDay=function(){const r=_nd4.apply(this,arguments);try{if(SAVE.team!=null&&windowOpen()){const d=today();if(!SAVE.aiDepD||daysBetween(SAVE.aiDepD,d)>=7){SAVE.aiDepD=d;let n=0;
     for(const t of TEAMS){if(!t||t.idx===SAVE.team||t.idx<0||isNT(t.idx)||isYT(t.idx))continue;if(R()<0.35)n+=aiDepthFill(t,false);}if(n)syncTeams();}}}catch(e){console.error(e);}return r;};}
+
+// porządki w starych zapisach: wiadomości o rozwiązaniu / wygaśnięciu umów sponsorskich znikają z poczty
+function mailSpClean(){try{if(SAVE.team==null||!SAVE.mail||SAVE.mailSpCl)return;SAVE.mail=SAVE.mail.filter(m=>!(m&&(/^Umowa ze sponsorem .* rozwiązana/.test(m.t||'')||(m.b&&m.b.type==='spexp'))));SAVE.mailSpCl=1;}catch(e){}}
+{const _rd3=render;render=function(){if(SAVE&&SAVE.team!=null&&!SAVE.mailSpCl)mailSpClean();return _rd3.apply(this,arguments);};}
