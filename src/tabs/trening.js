@@ -485,7 +485,7 @@ function campBook2(k){const s=S();const A=campAwayInfo();const when=ui.campWhen|
 function campMailCheck(){if(SAVE.team==null||!S()||typeof campCanBook!=='function')return;const s=S();if(!campCanBook()||campOf())return;SAVE.campMail=SAVE.campMail||{};if(SAVE.campMail[s.n])return;
   const from=`${kierName()} (kierownik drużyny)`;
   const m=sendMail({cat:'trening',from,t:'Obóz przygotowawczy — wybierz miejsce',s:'Wybierz obóz przed sezonem',b:{type:'camp'},act:1,lab:'Wymaga decyzji'});if(m)SAVE.campMail[s.n]=m.id;}
-{const _mb=mailBodyHtml;mailBodyHtml=function(m){if(m.b&&m.b.type==='camp')return campChooser();return _mb.apply(this,arguments);};}
+{const _mb=mailBodyHtml;mailBodyHtml=function(m){if(m.b&&m.b.type==='camp'&&!m.b.rows)return campChooser();return _mb.apply(this,arguments);};}
 function campOpenMail(){const id=SAVE.campMail&&SAVE.campMail[S().n];if(id){ui.mailSel=id;const m=mailBox().find(x=>x.id===id);if(m)m.r=1;}go('poczta');}
 // karta obozu nie jest już częścią zakładki Trening (wybór przychodzi pocztą)
 campCard=function(){return '';};

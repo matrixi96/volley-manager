@@ -55,7 +55,7 @@ function sndSteps(m,ev,steps,in3d){SND.animEv=ev;SND.after=null;SND.q=null;if(in
     else if(k==='dig')snd='bump';else if(k==='blk')snd='block';else if(k==='floor'||k==='out')snd='floor',g=k==='out'?0.6:1;else if(k==='net')snd='net';else if(k==='mix')snd='floor';
     if(!k&&i===steps.length-1)snd='floor';cs.push([t,snd,g]);});
   const home=m.ctx?m.sides.findIndex(x=>x.team&&x.team.idx===m.ctx.h):0;const homeWon=ev.winner===home;const cf=sndCrowdF(m);const big=ev.type==='ace'||ev.type==='block'||steps.length>7;
-  const fin=()=>{const af=SND.after;SND.after=null;if(af)setTimeout(af,700);sndWhistle(0.38);setTimeout(()=>{if(homeWon){sndCheer(cf*(big?1.4:1),big?40:18);}else{sndGroan(cf*0.8);sndCheer(cf*0.35,6);}sndAmbLevel(1,1.5);},160);};
+  const fin=()=>{const af=SND.after;SND.after=null;if(af)setTimeout(af,700);sndWhistle(0.38);SND.lastEnd=performance.now();setTimeout(()=>{if(homeWon){sndCheer(cf*(big?1.4:1),big?40:18);}else{sndGroan(cf*0.8);sndCheer(cf*0.35,6);}sndAmbLevel(1,1.5);},160);};
   const play=c=>{if(c&&c[1])sndHit(c[1],c[2]);};
   if(in3d){if(SND.q){SND.q.cs=cs;SND.q.fin=fin;}return;}// w 3D dźwięki wyzwalają zdarzenia animacji (sndPh / sndDone)
   const plan=cs.map(c=>[c[0],c[1],c[2]]);plan.push([t+80,'_fin',0]);let el=-(ui.speed>=1600?750:450),last=performance.now(),k=0;const swellAt=cs[3]?cs[3][0]:1e9;let sw=0;
@@ -63,7 +63,8 @@ function sndSteps(m,ev,steps,in3d){SND.animEv=ev;SND.after=null;SND.q=null;if(in
     while(k<plan.length&&plan[k][0]<=el){const c=plan[k++];if(c[1]==='_fin')fin();else play(c);}
     if(k>=plan.length||ui.match!==m){clearInterval(h);SND.timers=SND.timers.filter(x=>x!==h);}},20);SND.timers.push(h);}
 // gwizdek sędziego pozwalający na zagrywkę; zwraca opóźnienie (ms), o jakie animacja czeka na zagrywkę
-function sndServeWhistle(m){if(!sndOk('match'))return 0;sndWhistle(0.34);return ui.speed>=1600?750:450;}
+function sndServeWhistle(m){if(!sndOk('match'))return 0;const base=ui.speed>=1600?750:450;const gap=performance.now()-(SND.lastEnd||0);const need=1600;
+  if(gap<need){const w=need-gap;setTimeout(()=>sndWhistle(0.34),w);return base+w;}sndWhistle(0.34);return base;}
 // 3D: własny zegar zgodny z osią czasu modułu 3D (podrzut zagrywki l = 1,5 s z wyskoku / 1,3 s float / 0,4 s bez zagrywki,
 // potem kolejne kroki po max(0,18 s, dur)); start = pierwszy opis fazy, korekta przy każdej kolejnej zmianie opisu.
 // Gwizdek, kontakt z parkietem, kibice i opis wyniku pojawiają się dopiero, gdy piłka spada.
@@ -75,10 +76,22 @@ function sndPh(ph,label){const Q=SND.q;if(!Q||Q.ended)return;const st=Q.steps;
       while(Q.next<Q.plan.length&&Q.plan[Q.next][0]<=Q.el){const [t,ci]=Q.plan[Q.next++];const c=Q.cs&&Q.cs[ci];
         // koniec osi czasu dźwięku: wynik (opis, gwizdek, kibice) dopiero gdy moduł 3D faktycznie skończy akcję (sndDone) — zegar dźwięku bywa szybszy niż obraz
         if(ci===st.length){clearInterval(h);return;}
-        if(c&&c[1])sndHit(c[1],c[2]);if(ci===3)sndAmbLevel(1.8,1.2);}},20);SND.timers.push(h);return;}
+        if(c&&c[1])sndHit(c[1],c[2]);if(ci===3)sndAmbLevel(1.8,1.2);}},20);SND.timers.push(h);
+    {const k0=st.findIndex(x=>x.ph===ph);if(k0>=0){Q.k=k0;sndLandFrom(Q,k0);}}return;}
   // korekta zegara: opis kroku k pojawia się dokładnie na jego początku
-  for(let k=Q.k+1;k<st.length;k++){if(st[k].ph===ph){Q.k=k;if(Math.abs(Q.el-Q.T[k])<1.5)Q.el=Q.T[k];break;}}}
-function sndDone(){const Q=SND.q;if(!Q||Q.ended)return;Q.ended=1;sndPhShow(Q.lastPh,1);const c=Q.cs&&Q.cs[Q.cs.length-1];if(c&&c[1])sndHit(c[1],c[2]);if(Q.fin)Q.fin();}
+  for(let k=Q.k+1;k<st.length;k++){if(st[k].ph===ph){Q.k=k;if(Math.abs(Q.el-Q.T[k])<1.5)Q.el=Q.T[k];break;}}
+  if(Q.k>=0)sndLandFrom(Q,Q.k);}
+// wynik akcji w 3D: gwizdek, kibice, opis i wynik na tablicy — w chwili, gdy piłka spada (a nie 1,8 s później, na końcu radości zawodników)
+function sndLand(Q){if(!Q||Q.ended)return;Q.ended=1;sndPhShow(Q.lastPh,1);const c=Q.cs&&Q.cs[Q.cs.length-1];if(c&&c[1])sndHit(c[1],c[2]);if(Q.fin)Q.fin();SND.lastEnd=performance.now();
+  // tablica wyników nad boiskiem: od razu po lądowaniu (bez pełnego render — nie przerywa animacji 3D ani opisu akcji)
+  try{const m=Q.m;if(m&&m.animating&&m._pre&&ui.match===m){m._pre=null;const el=document.querySelector('.fmtop');if(el&&typeof fmTop==='function'){const d=document.createElement('div');d.innerHTML=fmTop(m);if(d.firstElementChild)el.replaceWith(d.firstElementChild);}}}catch(e){console.error(e);}}
+// odliczanie do lądowania: przy każdym nowym opisie fazy (początek kroku k) ustawiamy czas = suma długości kroków od k do końca
+function sndClk3(){try{const M=typeof V3D!=='undefined'&&V3D.mod;if(M&&M.busy&&M.busy()&&typeof M.debugInfo==='function'){const v=M.debugInfo('_').vn;return typeof v==='number'?v:null;}}catch(e){}return null;}
+// lądowanie liczone zegarem modułu 3D (vn), a gdy go nie ma — zegarem ściennym; przy każdym nowym opisie fazy (początek kroku k) punkt odniesienia = ta chwila
+function sndLandFrom(Q,k){const st=Q.steps;let sec=0;for(let j=Math.max(0,k);j<st.length;j++)sec+=Math.max(0.18,(st[j].dur||0)/1000);const v=sndClk3();Q.landV=v!=null?v+sec:null;Q.landLeft=sec;if(Q.landT)return;Q.landT=1;let last=performance.now();
+  const h=setInterval(()=>{const now=performance.now();if(SND.q!==Q||Q.ended){clearInterval(h);return;}if(!Q.m.paused)Q.landLeft-=(now-last)/1000;last=now;
+    const c3=Q.landV!=null?sndClk3():null;const hit=c3!=null?c3>=Q.landV:Q.landLeft<=0;if(hit){clearInterval(h);sndLand(Q);}},15);SND.timers.push(h);}
+function sndDone(){const Q=SND.q;if(!Q||Q.ended)return;sndLand(Q);}
 // opis fazy w meczu 3D: opis zdradzający wynik akcji pokazujemy dopiero po lądowaniu piłki
 function sndPhShow(t,force){const e=document.getElementById('mph');if(!e||!t)return;const Q=SND.q;if(!force&&Q&&!Q.ended&&t===Q.lastPh&&Q.steps.length>0)return;e.textContent=t;}
 // akcja bez animacji (widok klasyczny / szybkie tempo): tylko gwizdek i reakcja kibiców
