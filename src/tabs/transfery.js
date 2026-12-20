@@ -29,15 +29,18 @@ function negAgentInit(n,p,ag){const ST=ag.S;const need=wageNeeded(p);const w=rou
   n.ag={wAsk:w,wMin:round5k(need*ST[5]),bAsk:b,bMin:round5k(b*0.5),yPref:prefYears(p),pat:ST[2]+negBonusPat(),pat0:ST[2]+negBonusPat(),mood:60};}
 function negAgentOpenLine(n,p,ag){const a=n.ag;return `Agent ${ag.first} ${ag.last}: „Mój klient oczekuje ${fmt(a.wAsk)} rocznie, kontraktu na ${a.yPref} ${a.yPref===1?'sezon':'sezony'} i ${fmt(a.bAsk)} premii za podpis.”`;}
 // ---- runda z klubem ----
-function negClubOffer(fee){const n=NG();const p=PLAYERS[n.pid].p;const c=n.club;fee=Math.round((+fee||0)/10000)*10000;if(fee<=0)return;
+function negClubOffer(fee){const n=NG();const p=PLAYERS[n.pid].p;const c=n.club;fee=Math.max(0,Math.round((+fee||0)/10000)*10000);
+  const ex=typeof negClubExtras==='function'?negClubExtras():{so:0,sw:null};const sw=ex.sw&&PLAYERS[ex.sw]?PLAYERS[ex.sw].p:null;if(fee<=0&&!sw)return;
   if(SAVE.fin.bal-fee<-500000){negLog('sys',`Za mało pieniędzy na ${fmt(fee)} (dopuszczalny debet 500 tys. zł).`);return render();}
-  negLog('me',`Oferujemy ${fmt(fee)}.`);const club=TEAMS[p.tm].name;
-  if(fee>=c.ask||fee>=c.min&&R()<0.35+0.1*(c.pat0-c.pat)){n.fee=fee;n.stage='agent';const ag=agentOf(p);
-    negLog('club',`${club}: „Zgoda, ${fmt(fee)}. Możecie rozmawiać z agentem zawodnika.”`);negLog('ag',negAgentOpenLine(n,p,ag));return render();}
-  const insult=fee<c.ask*0.6;c.pat-=insult?2:1;
+  const club=TEAMS[p.tm].name;let swV=0;if(sw){const v=negSwapVal(sw,p.tm);if(v.no){negLog('club',`${club}: „${v.no}”`);return render();}swV=v.v;}
+  const soV=ex.so?Math.round(pValue(p)*ex.so/100*0.6/10000)*10000:0;const eff=fee+swV+soV;
+  negLog('me',`Oferujemy ${fmt(fee)}${sw?` + ${sw.first} ${sw.last} (dla klubu wart ok. ${fmt(swV)})`:''}${ex.so?` + ${ex.so}% od kolejnej sprzedaży`:''}.`);
+  if(eff>=c.ask||eff>=c.min&&R()<0.35+0.1*(c.pat0-c.pat)){n.fee=fee;n.so=ex.so||0;n.swap=sw?sw.id:null;n.stage='agent';const ag=agentOf(p);
+    negLog('club',`${club}: „Zgoda${eff>fee?' na te warunki':`, ${fmt(fee)}`}. Możecie rozmawiać z agentem zawodnika.”`);negLog('ag',negAgentOpenLine(n,p,ag));return render();}
+  const insult=eff<c.ask*0.6;c.pat-=insult?2:1;
   if(c.pat<=0){n.ok=false;p.negLock=addDays(today(),14);negLog('club',`${club}: „Nie widzimy sensu dalszych rozmów.” Klub zerwał negocjacje na 14 dni.`);return render();}
-  const na=Math.max(c.min,Math.round((c.ask-(c.ask-fee)*(insult?0.05:0.3))/10000)*10000);c.ask=na;
-  negLog('club',`${club}: „${insult?'To nie jest poważna oferta. ':''}Możemy zejść do ${fmt(na)}.${c.pat===1?' To nasza ostatnia propozycja.':''}”`);render();}
+  const na=Math.max(c.min,Math.round((c.ask-(c.ask-eff)*(insult?0.05:0.3))/10000)*10000);c.ask=na;
+  negLog('club',`${club}: „${insult?'To nie jest poważna oferta. ':''}Możemy zejść do ${fmt(na)}${eff>fee?' (łącznie z dodatkami)':''}.${c.pat===1?' To nasza ostatnia propozycja.':''}”`);render();}
 // ---- runda z agentem ----
 function negAgentOffer(w,y,b,r){const n=NG();const p=PLAYERS[n.pid].p;const a=n.ag;const ag=agentOf(p);const ST=ag.S;w=round5k(+w||0);b=Math.max(0,round5k(+b||0));y=+y||2;const rEx=n.kind==='renew'?roleOf(p):roleExpect(p);r=r&&ROLE_I[r]!=null?r:rEx;const rd=roleLv(rEx)-roleLv(r);n.role=r;
   if(rd>=2){a.pat-=1;a.mood=Math.max(0,a.mood-15);negLog('me',`Proponujemy rolę: ${roleN(r)}.`);if(a.pat<=0){n.ok=false;p.negLock=addDays(today(),14);negLog('ag',`${ag.first} ${ag.last}: „Mój klient nie przyjdzie, żeby siedzieć na ławce. Kończymy rozmowy.”`);return render();}negLog('ag',`${ag.first} ${ag.last}: „${p.first} oczekuje roli: ${roleN(rEx).toLowerCase()}. Na rolę „${roleN(r).toLowerCase()}” się nie zgodzi.”`);return render();}
@@ -45,14 +48,16 @@ function negAgentOffer(w,y,b,r){const n=NG();const p=PLAYERS[n.pid].p;const a=n.
   negLog('me',`Proponujemy ${fmt(w)}/rok na ${y} ${y===1?'sezon':'sezony'}, ${fmt(b)} premii i rolę: ${roleN(r).toLowerCase()}.`);
   const yAdj=(y===a.yPref?0.97:1.04)*(rd>0?1+0.08*rd:rd<0?0.96:1);const wNeed=round5k(a.wMin*yAdj),wAskY=round5k(a.wAsk*yAdj);
   // pensja i premia mogą się wzajemnie równoważyć (premia rozłożona na lata kontraktu)
-  const val=w+b/Math.max(1,y)*0.8,needV=wNeed+a.bMin/Math.max(1,y)*0.8,askV=wAskY+a.bAsk/Math.max(1,y)*0.8;
-  if(val>=askV||val>=needV&&R()<0.3+0.15*(a.pat0-a.pat)){n.terms={w,y,b,r};n.ok=true;a.mood=Math.min(100,a.mood+15);
+  const cl=typeof negClauses==='function'?negClauses():null;const clV=cl?negClauseVal(cl,p,wNeed):0;if(cl&&clV)negLog('me',`Dodatkowe zapisy: ${negClauseTxt(cl,p)}.`);
+  const val=w+b/Math.max(1,y)*0.8+clV,needV=wNeed+a.bMin/Math.max(1,y)*0.8,askV=wAskY+a.bAsk/Math.max(1,y)*0.8;
+  if(val>=askV||val>=needV&&R()<0.3+0.15*(a.pat0-a.pat)){n.terms={w,y,b,r,cl};n.ok=true;a.mood=Math.min(100,a.mood+15);
     negLog('ag',`${ag.first} ${ag.last}: „Mamy porozumienie. ${p.first} jest gotowy podpisać kontrakt.”`);return render();}
   const low=val<needV*0.8;a.pat-=low?2:1;a.mood=Math.max(0,a.mood-(low?25:12));
   if(a.pat<=0){n.ok=false;p.negLock=addDays(today(),14);negLog('ag',`${ag.first} ${ag.last}: „Marnujemy czas. Kończymy rozmowy.” Agent zerwał negocjacje na 14 dni.`);return render();}
   a.wAsk=Math.max(a.wMin,round5k(a.wAsk-(a.wAsk-w)*ST[4]*(low?0.3:1)));a.bAsk=Math.max(a.bMin,round5k(a.bAsk-(a.bAsk-b)*ST[4]*(low?0.3:1)));
   negLog('ag',`${ag.first} ${ag.last}: „${low?'To za mało, nawet nie ma o czym mówić. ':''}Możemy przyjąć ${fmt(a.wAsk)} rocznie i ${fmt(a.bAsk)} premii${y!==a.yPref?`, najlepiej na ${a.yPref} ${a.yPref===1?'sezon':'sezony'}`:''}.${a.pat===1?' Ostatnia szansa.':''}”`);render();}
 function negSign(){const n=NG();if(!n||!n.ok||!n.terms)return;const p=PLAYERS[n.pid].p;const t=n.terms;const from=p.tm;
+  try{if(typeof negApplyClauses==='function')negApplyClauses(p,t.cl);}catch(e){console.error(e);}
   if(n.kind==='renew'){if(t.r)roleSet(p,t.r);if(typeof budWageOver==='function')budWageOver(t.w-p.wage);p.wage=t.w;p.ce=contractEndFor(t.y);achEv('renew');p.extN=S().n;delete p.tReq;if(t.b){money(-t.b,'Transfery');finLog(`Premia za przedłużenie: ${p.first} ${p.last}`,-t.b);}
     news(`✍️ ${p.first} ${p.last} przedłużył kontrakt do ${ceDate(p.ce)} (${fmt(t.w)}/rok).`);ui.neg=null;save();return tradeMsg(true,`${p.last} przedłużył kontrakt do ${ceDate(p.ce)}.`);}
   if(!windowOpen())return tradeMsg(false,'Okno transferowe się zamknęło.');
@@ -60,7 +65,10 @@ function negSign(){const n=NG();if(!n||!n.ok||!n.terms)return;const p=PLAYERS[n.
   achEv('sign');try{if(typeof socTransfer==='function')socTransfer(p);}catch(e){}if(from>=0){achEv('buy');achMax('buyFee',n.fee);if(p.age<=21)achEv('buyYoung');if(lgGap(myLg(),lgOf(from))>0)achMax('buyUp',1);}else achEv('free');
   if(from>=0){money(-n.fee,'Transfery');SAVE.ai[from].bud+=n.fee;finLog(`Zakup: ${p.first} ${p.last} (${TEAMS[from].short})`,-n.fee);}
   if(t.b){money(-t.b,'Transfery');finLog(`Premia za podpis: ${p.first} ${p.last}`,-t.b);}
+  const sw=n.swap&&PLAYERS[n.swap]?PLAYERS[n.swap].p:null;
   movePlayer(p,SAVE.team);if(t.r)roleSet(p,t.r);p.wage=t.w;p.ce=contractEndFor(t.y);delete p.tl;
+  if(from>=0&&n.so)p.soC={tm:from,pct:n.so};else delete p.soC;
+  if(sw&&from>=0&&sw.tm===SAVE.team){delete sw.tl;movePlayer(sw,from);if(SAVE.lineup&&Object.values(SAVE.lineup).includes(sw.id))SAVE.lineup=autoLineup(myTeam());news(`🔄 ${sw.first} ${sw.last} odchodzi do ${TEAMS[from].name} w ramach rozliczenia za ${p.last}.`);}
   news(`✍️ ${p.first} ${p.last} dołącza do zespołu${from>=0?` z ${TEAMS[from].name} za ${fmt(n.fee)}`:' jako wolny zawodnik'}.`);ui.neg=null;save();tradeMsg(true,`${p.first} ${p.last} podpisał kontrakt do ${ceDate(p.ce)}!`);}
 function patDots(cur,max){return `<span class="ngpat">${Array.from({length:max},(_,i)=>`<i class="${i<cur?'on':''}"></i>`).join('')}</span>`;}
 function negModal(){const n=NG();const P=PLAYERS[n.pid];if(!P){ui.neg=null;return '';}const p=P.p;const ag=agentOf(p);
@@ -68,14 +76,14 @@ function negModal(){const n=NG();const P=PLAYERS[n.pid];if(!P){ui.neg=null;retur
   const log=`<div class="nglog">${n.log.map(l=>`<div class="ngm ${l.who}">${l.who==='me'?'<b>Ty:</b> ':''}${esc(l.t)}</div>`).join('')}</div>`;
   let form='';
   if(n.ok===false)form=`<p class="bad">Negocjacje zerwane.</p><button class="btn" onclick="${close}">Zamknij</button>`;
-  else if(n.ok&&n.terms)form=`<div class="ngdeal"><b>Porozumienie:</b> ${n.fee?`odstępne ${fmt(n.fee)} · `:''}pensja ${fmt(n.terms.w)}/rok · ${n.terms.y} ${n.terms.y===1?'sezon':'sezony'} · premia ${fmt(n.terms.b)}${n.terms.r?` · rola: <b>${roleN(n.terms.r)}</b>`:''}</div>
+  else if(n.ok&&n.terms)form=`<div class="ngdeal"><b>Porozumienie:</b> ${n.fee?`odstępne ${fmt(n.fee)} · `:''}pensja ${fmt(n.terms.w)}/rok · ${n.terms.y} ${n.terms.y===1?'sezon':'sezony'} · premia ${fmt(n.terms.b)}${n.terms.r?` · rola: <b>${roleN(n.terms.r)}</b>`:''}${n.terms.cl&&typeof negClauseTxt==='function'&&negClauseTxt(n.terms.cl,p)?` · ${esc(negClauseTxt(n.terms.cl,p))}`:''}${n.swap&&PLAYERS[n.swap]?` · w rozliczeniu: ${esc(PLAYERS[n.swap].p.last)}`:''}${n.so?` · ${n.so}% od kolejnej sprzedaży dla ${esc(TEAMS[p.tm]?TEAMS[p.tm].short:'')}`:''}</div>
      ${typeof budImpact==='function'?budImpact(n.kind==='renew'?{tr:n.terms.b||0,wg:n.terms.w-p.wage}:{tr:(n.fee||0)+(n.terms.b||0),wg:n.terms.w}):''}
      <div class="row" style="gap:8px;margin-top:10px"><button class="btn" onclick="negSign()">✍️ Podpisz kontrakt</button><button class="ghost" onclick="${close}">Wycofaj się</button></div>`;
-  else if(n.stage==='club')form=`<div class="ngform"><label>Kwota odstępnego <input id="ngfee" type="number" step="10000" value="${Math.round((club.ask*0.9)/10000)*10000}"></label><button class="btn" onclick="negClubOffer($('#ngfee').value)">Złóż ofertę</button></div>
+  else if(n.stage==='club')form=`<div class="ngform"><label>Kwota odstępnego <input id="ngfee" type="number" step="10000" value="${Math.round((club.ask*0.9)/10000)*10000}"></label>${typeof negClubExtraForm==='function'?negClubExtraForm(p):''}<button class="btn" onclick="negClubOffer($('#ngfee').value)">Złóż ofertę</button></div>
      <p class="small mut">Klub żąda teraz <b>${fmt(club.ask)}</b>. Wartość zawodnika: ${fmt(pValue(p))}. Oferta poniżej 60% żądania zirytuje klub.</p>`;
   else form=`<div class="ngform"><label>Pensja / rok <input id="ngw" type="number" step="5000" value="${round5k(a.wAsk*0.92)}"></label><label>Lata <select id="ngy">${[1,2,3].map(y=>`<option ${y===a.yPref?'selected':''}>${y}</option>`).join('')}</select></label><label>Premia za podpis <input id="ngb" type="number" step="5000" value="${round5k(a.bAsk*0.7)}"></label>
      <label>Rola w zespole (czas gry) <select id="ngr">${ROLES.map(([k,l,e])=>`<option value="${k}" ${k===(n.role||(n.kind==='renew'?roleOf(p):roleExpect(p)))?'selected':''}>${l} — ${e>0?`ok. ${Math.round(e*100)}% meczów`:'bez wymagań'}</option>`).join('')}</select></label>
-     <button class="btn" onclick="negAgentOffer($('#ngw').value,$('#ngy').value,$('#ngb').value,$('#ngr').value)">Złóż propozycję</button></div>${rolePrefBox(p)}
+     ${typeof negClauseForm==='function'?negClauseForm(p,n):''}<button class="btn" onclick="negAgentOffer($('#ngw').value,$('#ngy').value,$('#ngb').value,$('#ngr').value)">Złóż propozycję</button></div>${rolePrefBox(p)}
      <p class="small mut">Agent żąda teraz: <b>${fmt(a.wAsk)}</b>/rok, <b>${fmt(a.bAsk)}</b> premii, najchętniej na <b>${a.yPref}</b> ${a.yPref===1?'sezon':'sezony'} (inna długość = wyższe żądania). Wyższa premia pozwala zejść z pensji i odwrotnie.</p>`;
   const stg=[['club','Klub'],['agent','Agent'],['sign','Podpis']].filter(x=>x[0]!=='club'||n.club);const cur=n.ok&&n.terms?'sign':n.stage;
   return `<div class="modal" onclick="if(event.target===this){${close}}"><div class="mcard ngcard">
