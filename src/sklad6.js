@@ -80,15 +80,15 @@ function dpMove(pos,id,dir){const L=dpSubs(pos).map(p=>p.id);const i=L.indexOf(i
 function dpReset(){SAVE.depth={};save();render();}
 function depthCard(){const t=myTeam(),lu=myLineup();if(!t||!lu)return '';const gp=k=>t.players.find(p=>p.id===lu[k]);
   const col=([pos,keys])=>{const st=keys.map(gp).filter(Boolean);const sb=dpSubs(pos,t,lu);const set=(DEPTH()[pos]||[]).length>0;
-    const row=(p,lab,cls,btn)=>`<div class="dprow ${cls}"><span class="dpn">${lab}</span><span class="fcell">${pFace(p,24)}<button class="link pn" onclick="openPop('${p.id}')">${esc(p.last)}</button></span>${p.inj?` <small class="bad">🚑 ${p.inj}</small>`:''}<span class="sp"></span><b class="small">${rating(p,pos)}</b>${btn||''}</div>`;
-    return `<div class="dpcol"><h4>${pTag(pos)} ${Z6(POS_NAMES[pos],{R:'Setter',A:'Opposite',P:'Outside hitter',S:'Middle blocker',L:'Libero'}[pos])}${set?` <small class="mut" title="${Z6('Kolejność ustawiona ręcznie','Order set manually')}">✎</small>`:''}</h4>
+    const row=(p,lab,cls,btn)=>`<div class="gbrow ${cls}"><span class="gbn">${lab}</span><span class="fcell">${pFace(p,24)}<button class="link pn" onclick="openPop('${p.id}')">${esc(p.last)}</button></span>${p.inj?` <small class="bad">🚑 ${p.inj}</small>`:''}<span class="sp"></span><b class="small">${rating(p,pos)}</b>${btn||''}</div>`;
+    return `<div class="gbcol"><h4>${pTag(pos)} ${Z6(POS_NAMES[pos],{R:'Setter',A:'Opposite',P:'Outside hitter',S:'Middle blocker',L:'Libero'}[pos])}${set?` <small class="mut" title="${Z6('Kolejność ustawiona ręcznie','Order set manually')}">✎</small>`:''}</h4>
       ${st.map(p=>row(p,Z6('podst.','starter'),'st')).join('')}
-      ${sb.length?sb.map((p,i)=>row(p,`${i+1}.`,'',`<span class="dpbtn"><button class="ghost xs" ${i===0?'disabled':''} onclick="dpMove('${pos}','${p.id}',-1)" title="${Z6('Wyżej','Up')}">▲</button><button class="ghost xs" ${i===sb.length-1?'disabled':''} onclick="dpMove('${pos}','${p.id}',1)" title="${Z6('Niżej','Down')}">▼</button></span>`)).join(''):`<div class="small bad dpnone">${Z6('Brak zmiennika na tej pozycji','No back-up in this position')}</div>`}
+      ${sb.length?sb.map((p,i)=>row(p,`${i+1}.`,'',`<span class="gbbtn"><button class="ghost xs" ${i===0?'disabled':''} onclick="dpMove('${pos}','${p.id}',-1)" title="${Z6('Wyżej','Up')}">▲</button><button class="ghost xs" ${i===sb.length-1?'disabled':''} onclick="dpMove('${pos}','${p.id}',1)" title="${Z6('Niżej','Down')}">▼</button></span>`)).join(''):`<div class="small bad gbnone">${Z6('Brak zmiennika na tej pozycji','No back-up in this position')}</div>`}
       ${sb.length&&sb.every(p=>p.inj)?`<div class="small bad">${Z6('Wszyscy zmiennicy kontuzjowani','All back-ups injured')}</div>`:''}</div>`;};
   const any=Object.values(DEPTH()).some(a=>a&&a.length);
   return `<div class="card"><div class="row"><h2>${Z6('Głębia składu','Depth chart')}</h2><span class="sp"></span>${any?`<button class="link small" onclick="dpReset()">${Z6('Kolejność wg oceny','Order by rating')}</button>`:''}</div>
    <p class="small mut">${Z6('Kolejność zmienników na każdej pozycji. Pierwszy zdrowy zmiennik zastąpi kontuzjowanego zawodnika z podstawowego składu przed meczem i jest pierwszy na liście zmian w trakcie meczu.','Back-up order for each position. The first fit back-up replaces an injured starter before the match and is listed first when you make a substitution.')}</p>
-   <div class="dpgrid">${DP_POS.map(col).join('')}</div></div>`;}
+   <div class="gbgrid">${DP_POS.map(col).join('')}</div></div>`;}
 {const _sv=squadView;squadView=function(){const h=_sv.apply(this,arguments);if(ui.sqTab||SAVE.team==null)return h;try{
   const M='<div class="card"><div class="row"><h2>Skład wyjściowy';const i=h.indexOf(M);if(i<0)return h;const j=h.indexOf('<div class="card">',i+10);
   return j<0?h+depthCard():h.slice(0,j)+depthCard()+h.slice(j);}catch(e){console.error(e);return h;}};}
