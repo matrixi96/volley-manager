@@ -17,7 +17,6 @@ function negOpen(pid,kind){const P=PLAYERS[pid];if(!P)return;const p=P.p;if(p.lo
   if(lk)return tradeMsg(false,`Rozmowy zerwane — ${p.tm===SAVE.team||p.tm<0?'agent':'klub'} nie chce rozmawiać do ${fmtDMY(lk)}.`);
   if(kind!=='renew'){if(!windowOpen())return tradeMsg(false,'Okno transferowe jest zamknięte (otwarte przed sezonem i w trakcie sparingów).');
     if(myTeam().players.length>=SQUAD_MAX)return tradeMsg(false,`Kadra jest pełna (maks. ${SQUAD_MAX}). Najpierw kogoś sprzedaj albo zwolnij.`);
-    if(p.tm>=0&&!canSellAI(p))return tradeMsg(false,`${TEAMS[p.tm].name} nie sprzeda zawodnika — nie ma go kim zastąpić.`);
     if(p.tm>=0&&lgRef(lgOf(p.tm))-lgRef(myLg())>=14&&isStarter(p))return tradeMsg(false,`${p.first} ${p.last} gra w podstawie w ${LG_LOC[lgOf(p.tm)]} i nie zamierza schodzić do ${LG_N[myLg()].replace('Liga','Ligi')}.`);}
   const ag=agentOf(p);const n={pid,kind,stage:p.tm>=0&&kind!=='renew'?'club':'agent',log:[],fee:0,ok:null};ui.neg=n;
   if(n.stage==='club'){const ask=Math.round(askingPrice(p)*(1.05-cA('neg')/200)/10000)*10000;const need=isStarter(p)?0.9:0.8;
@@ -114,7 +113,7 @@ function myContractAct(p){const need=wageNeeded(p);const ag=agentOf(p);const lk=
     ${(SAVE.inbox||[]).filter(x=>x.pid===p.id).map(x=>offerRow(x,o)).join('')}
     <div style="margin-top:8px"><button class="link" onclick="releasePlayer('${p.id}')">${ui.confirm==='rel'+p.id?`Na pewno? Odprawa ${fmt(releaseCost(p))}`:'Rozwiąż kontrakt'}</button>${p.age<=19?` · <button class="link" onclick="demote('${p.id}')">Przesuń do juniorów</button>`:''}</div></div>`;}
 function buyAct(p){const o=windowOpen();const ag=agentOf(p);const lk=negLocked(p);
-  return `<div class="act"><h4>${p.tm>=0?'Transfer':'Wolny zawodnik'}</h4>${o?`<p class="small">${p.tm>=0?`Wartość: <b>${fmt(pValue(p))}</b>. ${isStarter(p)?'Podstawowy zawodnik — klub zażąda więcej i będzie mniej cierpliwy. ':''}Najpierw negocjujesz kwotę z klubem, potem kontrakt z agentem.`:'Bez kwoty odstępnego — negocjujesz od razu z agentem.'}</p>
+  return `<div class="act"><h4>${p.tm>=0?'Transfer':'Wolny zawodnik'}</h4>${o?`<p class="small">${p.tm>=0?`Wartość: <b>${fmt(pValue(p))}</b>. ${isStarter(p)?'Podstawowy zawodnik — klub zażąda więcej i będzie mniej cierpliwy. ':''}${!canSellAI(p)&&!p.loan?'Klub nie ma go kim zastąpić na tej pozycji — cena jest o ok. 30% wyższa, a po sprzedaży klub sam poszuka następcy. ':''}Najpierw negocjujesz kwotę z klubem, potem kontrakt z agentem.`:'Bez kwoty odstępnego — negocjujesz od razu z agentem.'}</p>
     <p class="small">Agent: <b>${esc(ag.first)} ${esc(ag.last)}</b> · <span class="acc">${ag.S[0]}</span> — ${esc(ag.S[1])}</p>
     ${lk?`<p class="small bad">Rozmowy zerwane — wznowienie możliwe od ${fmtDMY(lk)}.</p>`:`<button class="btn" onclick="negOpen('${p.id}','${p.tm>=0?'buy':'free'}')">💼 Rozpocznij negocjacje</button>`}
     <p class="mut small">Saldo klubu: ${fmt(SAVE.fin.bal)} · kadra: ${myTeam().players.length}/${SQUAD_MAX}</p>`:'<p class="mut small">Okno transferowe jest zamknięte. Otwiera się przed sezonem i trwa do końca sparingów.</p>'}</div>`;}

@@ -41,3 +41,8 @@ function mailTrClean(){try{if(SAVE.team==null||!SAVE.mail||SAVE.mailTrCl)return;
 
 // Skład: po wejściu w zakładkę najpierw Kadra (skład wyjściowy jest drugą zakładką); linki „Sprawdź skład” otwierają skład wyjściowy
 {const _go=go;go=function(tab){try{if(tab==='sklad'&&ui.tab!=='sklad'){if(ui._sqLu){ui._sqLu=0;ui.sqTab=null;}else if(ui.sqTab==null)ui.sqTab='kadra';}}catch(e){}return _go.apply(this,arguments);};}
+
+// zawodnik, którego klub nie ma kim zastąpić: zamiast odmowy wyższa cena (+30%), a po transferze klub od razu szuka następcy
+{const _ap=askingPrice;askingPrice=function(p){const v=_ap.apply(this,arguments);try{if(p&&p.tm>=0&&p.tm!==SAVE.team&&!p.loan&&!canSellAI(p))return Math.round(v*1.3/10000)*10000;}catch(e){}return v;};}
+{const _mp=movePlayer;movePlayer=function(p,to){const from=p?p.tm:-1;const pos=p&&p.pos;const r=_mp.apply(this,arguments);
+  try{if(p&&to===SAVE.team&&from>=0&&from!==SAVE.team&&TEAMS[from]&&!isNT(from)){const t=TEAMS[from];t.players=W().players.filter(x=>x.tm===from&&!x.jr);if(posCount(t,pos)<(POS_MIN[pos]||1)||t.players.length<SQUAD_MIN)aiSign(t,pos);}}catch(e){console.error(e);}return r;};}
