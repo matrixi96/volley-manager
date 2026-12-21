@@ -8,7 +8,7 @@ const I18N_W=/[A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźżÀ-ÿ]/;
 function i18nIdx(){if(I18N.idx)return I18N.idx;const m=new Map();
   for(const k in EN_DICT){const key=k.slice(0,2);let a=m.get(key);if(!a){a=[];m.set(key,a);}a.push(k);}
   for(const a of m.values())a.sort((x,y)=>y.length-x.length);return I18N.idx=m;}
-function i18nUnits(s){return s.replace(/(\d),(\d)/g,'$1.$2').replace(/\bi (\d+) (more|więcej)/g,'and $1 more').replace(/\bza (\d+) (days|dni)/g,'in $1 days').replace(/(\d:\d)\s+z\s+/g,'$1 vs ').replace(/(\d[\dkM.,%]*(?:\s?zł)?)\s+z\s+(\d)/g,'$1 of $2').replace(/(\d+)\s+l\.(?=\s|$|·|,)/g,'$1 y.').replace(/(\d+)\s+lat\b\.?/g,'$1').replace(/(\d)[\s ]tys\.(?=[\s ]|$|\/|\))/g,'$1k').replace(/(\d)[\s ]mln\b/g,'$1M').replace(/(\d)[\s ]mld\b/g,'$1bn');}
+function i18nUnits(s){return s.replace(/(\d),(\d)/g,'$1.$2').replace(/\bi (\d+) (more|więcej)/g,'and $1 more').replace(/\bza (\d+) (days|dni)/g,'in $1 days').replace(/(\d:\d)\s+z\s+/g,'$1 vs ').replace(/(\d[\dkM.,%]*(?:\s?zł)?)\s+z\s+(\d)/g,'$1 of $2').replace(/(\d+)\s+l\.(?=\s|$|·|,)/g,'$1 y.').replace(/(\d+)\s+lat\b\.?/g,'$1').replace(/(\d)[\s ]tys\.(?=[\s ]|$|\/|\))/g,'$1k').replace(/(\d)[\s ]mln\b/g,'$1M').replace(/(\d)[\s ]mld\b/g,'$1bn').replace(/(\d)[\s\u00a0]pkt\b(?!\s*(?:proc|atryb|do rozd))/g,'$1 pts');}
 function i18nStr(s){if(LANG!=='en'||!s||s.length<2)return s;let r=I18N.memo.get(s);if(r!=null)return r;
   const t=s.trim();let out;
   const ex=EN_DICT[t]!=null?EN_DICT[t]:(typeof EN!=='undefined'&&EN[t]!=null&&!/\{\d\}/.test(t)?EN[t]:null);
@@ -55,7 +55,7 @@ if(LANG==='en'){for(const f of ['alert','confirm','prompt']){const o=window[f];i
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',i18nStart);else i18nStart();
 // kraje i puchary krajowe
 Object.assign(EN_DICT,{'Polska':'Poland','Niemcy':'Germany','Włochy':'Italy','Turcja':'Turkey','Japonia':'Japan','Brazylia':'Brazil','Francja':'France','Belgia':'Belgium','Czechy':'Czechia',
- 'Puchar Polski':'Polish Cup','Puchar Niemiec':'German Cup','Puchar Włoch':'Italian Cup','Puchar Turcji':'Turkish Cup','Puchar Cesarza':'Emperor\'s Cup','Puchar Brazylii':'Brazilian Cup','Puchar Francji':'French Cup','Puchar Belgii':'Belgian Cup','Puchar Iranu':'Iranian Cup','Puchar Czech':'Czech Cup',
+ 'Puchar Polski':'Polish Cup','Puchar Niemiec':'German Cup','Puchar Włoch':'Italian Cup','Puchar Turcji':'Turkish Cup','Puchar Japonii':'Japanese Cup','Puchar Brazylii':'Brazilian Cup','Puchar Francji':'French Cup','Puchar Belgii':'Belgian Cup','Puchar Iranu':'Iranian Cup','Puchar Czech':'Czech Cup',
  'Ten puchar ruszy od nowego sezonu.':'This cup starts next season.'});
 // rozmowy 2: tematy rozmów, zebranie drużyny, zarząd, agenci, konferencje
 Object.assign(EN_DICT,{'Zapowiedz większą rolę':'Promise a bigger role','„Od teraz będziesz grał więcej” — obietnica czasu gry':'“From now on you’ll play more” — a playing-time promise',
@@ -88,3 +88,19 @@ Object.assign(EN_DICT,{'Zapowiedz większą rolę':'Promise a bigger role','„O
  'Wstyd. Przepraszamy kibiców.':'Shameful. We apologise to the fans.','Przeanalizujemy to spokojnie.':'We’ll analyse it calmly.','Rywal był dziś po prostu lepszy.':'The opponent was simply better today.','Tak — zagrał świetny mecz.':'Yes — he played a great match.','Liczy się wynik drużyny.':'The team result is what counts.',
  'Rozwój zawodników':'Player development','Raport rozwoju: kto robi największe postępy':'Development report: who is improving most','Pełny raport rozwoju':'Full development report'});
 Object.assign(EN_DICT,{'Biuro trenera':'Manager’s office'});
+// v322: teksty, które zostawały po polsku w wersji angielskiej (przegląd przed betą)
+Object.assign(EN_DICT,{'(rozgrywający)':'(setter)','(atakujący)':'(opposite)','(przyjmujący)':'(outside hitter)','(środkowy)':'(middle blocker)',
+ 'oferta z zagranicy dla':'offer from abroad for','Zarząd ma do Ciebie zaufanie — wotum nie jest potrzebne.':'The board trusts you — a vote of confidence is not needed.',
+ 'ocena':'rating','wiek':'age','mecze':'matches',
+ 'Reprezentację prowadzi się obok klubu.':'You coach a national team alongside your club.',
+ 'Federacje szukają selekcjonera między sezonami. Zgłoś się na wolne miejsce — jeśli federacja Cię zaprosi, czeka Cię rozmowa rekrutacyjna, która może pójść dobrze albo źle. Twoja reputacja:':'Federations look for a head coach between seasons. Apply for a vacancy — if a federation invites you, a job interview follows, which can go well or badly. Your reputation:',
+ 'Prowadzisz reprezentację':'You coach','Możesz zgłosić się też gdzie indziej — po zatrudnieniu odchodzisz z obecnej kadry.':'You can also apply elsewhere — if hired, you leave your current national team.',
+ 'Teraz żadna federacja nie szuka selekcjonera. Nowe wakaty pojawiają się po każdym sezonie.':'No federation is looking for a head coach right now. New vacancies appear after every season.',
+ 'Brak zdjęć — zawodnicy mają rysowane twarze.':'No photos — players have drawn faces.',
+ 'Zdjęcia w folderze trafiają do wszystkich zawodników, a w podfolderach z kodem kraju (np. PL, BR, FR) — tylko do zawodników z tego kraju. Każdy zawodnik zawsze dostaje to samo zdjęcie. Po zmianie zdjęć uruchom grę ponownie. Używaj tylko zdjęć, do których masz prawo.':'Photos in the folder go to all players; photos in subfolders named with a country code (e.g. PL, BR, FR) only to players from that country. Each player always gets the same photo. Restart the game after changing the photos. Only use photos you have the rights to.',
+ '— zawodnicy mają zdjęcia zamiast rysunków.':'— players have photos instead of drawings.','Znaleziono':'Found','zdjęcie':'photo','zdjęcia':'photos','zdjęć':'photos',
+ 'Strzałki: zmiana od początku sezonu.':'Arrows: change since the start of the season.','kluczowe dla pozycji · skala 1–20':'key for the position · scale 1–20','Zakresy to szacunek skautów (wiedza':'Ranges are scouts’ estimates (knowledge',
+ 'Puchar Europy':'European Cup','Pucharu Europy':'European Cup','Pucharze Europy':'European Cup','🇪🇺 Puchar Europy':'🇪🇺 European Cup','Puchar Kontynentalny':'Continental Cup','Pucharu Kontynentalnego':'Continental Cup','Pucharze Kontynentalnym':'Continental Cup','🇪🇺 Puchar Kontynentalny':'🇪🇺 Continental Cup',
+ 'Turniej Narodów':'Nations Tournament','Turnieju Narodów':'Nations Tournament','Turniej Czterolecia':'Quadrennial Championship','Puchar Japonii':'Japanese Cup',
+ 'Ligi Atlântica':'Liga Atlântica','Lidze Atlântica':'Liga Atlântica','Ligi Atlântica B':'Liga Atlântica B','Lidze Atlântica B':'Liga Atlântica B','Ligi Zagros':'Liga Zagros','Lidze Zagros':'Liga Zagros','Meisterligi':'Meisterliga','Meisterlidze':'Meisterliga','Aufstiegsligi':'Aufstiegsliga','Aufstiegslidze':'Aufstiegsliga'});
+Object.assign(EN_DICT,{'Liga Atlântica':'Liga Atlântica','Liga Atlântica B':'Liga Atlântica B','Liga Zagros':'Liga Zagros'});

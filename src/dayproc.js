@@ -17,13 +17,13 @@ function dpArticle(){try{if(typeof ptFeed!=='function'||typeof aArticle!=='funct
 function dpCal(){const ev=myEvents();const t=today();const mon=addDays(t,-((dow(t)+6)%7));let md=null;try{md=matchDays();}catch(e){md=new Set();}
   const hdr=(LANG==='en'?['Mo','Tu','We','Th','Fr','Sa','Su']:['Pn','Wt','Śr','Cz','Pt','Sb','Nd']).map(d=>`<span class="dpch" data-noi18n>${d}</span>`).join('');
   const cells=Array.from({length:14},(_,i)=>{const d=addDays(mon,i);const es=ev[d]||[];let inner='';
-    if(es.length){const e=es[0];inner=`<span class="dpev ${e.home?'h':'a'}">${e.op!=null&&TEAMS[e.op]?esc(TEAMS[e.op].short):''}<small>${e.r&&e.r.sw?(e.home?e.r.sw.join(':'):e.r.sw.slice().reverse().join(':')):`${e.home?'D':'W'}${e.t?' '+e.t:''}`}</small></span>`;}
+    if(es.length){const e=es[0];inner=`<span class="dpev ${e.home?'h':'a'}">${e.op!=null&&TEAMS[e.op]?esc(TEAMS[e.op].short):''}<small>${e.r&&e.r.sw?(e.home?e.r.sw.join(':'):e.r.sw.slice().reverse().join(':')):`${HA(e.home)}${e.t?' '+e.t:''}`}</small></span>`;}
     else if(d>=t&&typeof dayPlan==='function'){try{const p=dayPlan(d,md).filter(Boolean);inner=`<span class="dptr">${p.map(k=>TR_UNITS[k]?`<i title="${esc(_t(TR_UNITS[k].n))}">${TR_UNITS[k].ic}</i>`:'').join('')}</span>`;}catch(e){}}
     return `<div class="dpc ${d===t?'today':''} ${d<t?'past':''}"><span class="dpn">${+d.slice(8)}</span>${inner}</div>`;}).join('');
   return `<div class="dpcal">${hdr}${cells}</div>`;}
 function dpFix(){const ev=myEvents();const ks=Object.keys(ev).sort();const t=today();const past=ks.filter(d=>d<t).slice(-2),fut=ks.filter(d=>d>=t).slice(0,5);
   return [...past,...fut].map(d=>{const e=ev[d][0];const res=e.r&&e.r.sw?(e.home?e.r.sw:e.r.sw.slice().reverse()):null;const won=res&&res[0]>res[1];
-    return `<div class="dpf ${d>=t&&d===fut[0]?'nx':''}"><span class="mut">${fmtShort(d)}</span><span>${e.op!=null&&TEAMS[e.op]?teamCrest(e.op,14)+' '+esc(TEAMS[e.op].short):''}</span><b class="${res?(won?'good':'bad'):'mut'}">${res?res.join(':'):(e.home?'D':'W')+(e.t?' '+e.t:'')}</b></div>`;}).join('')||`<p class="small mut">${_t('Brak meczów.')}</p>`;}
+    return `<div class="dpf ${d>=t&&d===fut[0]?'nx':''}"><span class="mut">${fmtShort(d)}</span><span>${e.op!=null&&TEAMS[e.op]?teamCrest(e.op,14)+' '+esc(TEAMS[e.op].short):''}</span><b class="${res?(won?'good':'bad'):'mut'}">${res?res.join(':'):HA(e.home)+(e.t?' '+e.t:'')}</b></div>`;}).join('')||`<p class="small mut">${_t('Brak meczów.')}</p>`;}
 function dpTable(){try{const s=S();if(s.phase!=='liga'&&s.phase!=='po')return '';const tb=leagueTable();const i=tb.findIndex(x=>x.i===SAVE.team);if(i<0)return '';const a=Math.max(0,Math.min(i-2,tb.length-5));
   return `<h4>${_t('Tabela')}</h4>`+tb.slice(a,a+5).map((x,j)=>`<div class="dpf ${x.i===SAVE.team?'nx':''}"><span>${a+j+1}.</span><span>${esc(TEAMS[x.i].short)}</span><b>${x.pts}</b></div>`).join('');}catch(e){return '';}}
 // ---- ciągłe przetwarzanie: dzień po dniu, aż do wiadomości wymagającej decyzji, dnia meczowego albo ręcznego zatrzymania ----

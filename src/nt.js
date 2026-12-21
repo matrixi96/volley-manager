@@ -1,6 +1,6 @@
 // ===== Reprezentacje narodowe i praca selekcjonera =====
 // Kadra: 14 najlepszych zawodników danej narodowości (z klubów w grze i wolnych). Gdy w grze jest ich za mało, kadrę uzupełniają zawodnicy spoza gry.
-// Lato przed każdym sezonem: Liga Narodów (16 najlepszych kadr) oraz Puchar Świata (lata nieparzyste, 20 kadr), Mistrzostwa Europy (lata parzyste) albo igrzyska (co 4 lata, 12 kadr).
+// Lato przed każdym sezonem: Turniej Narodów (16 najlepszych kadr) oraz Puchar Świata (lata nieparzyste, 20 kadr), Mistrzostwa Europy (lata parzyste) albo igrzyska (co 4 lata, 12 kadr).
 const NT_CODES=Object.keys(NAT);const NT_EU=['PL','DE','IT','TR','FR','RS','SI','BG','NL','BE','UA','CZ','FI'];
 function ntIdx(c){return -100-NT_CODES.indexOf(c);}function ntCode(ti){return NT_CODES[-100-ti];}function isNT(ti){return ti<=-100;}
 const NT_COL={PL:'#dc2626',DE:'#111827',IT:'#2563eb',TR:'#e11d48',BR:'#eab308',FR:'#1d4ed8',RS:'#b91c1c',US:'#1e3a8a',AR:'#38bdf8',CU:'#1e40af',SI:'#16a34a',BG:'#15803d',NL:'#f97316',BE:'#facc15',CA:'#ef4444',JP:'#f43f5e',IR:'#16a34a',UA:'#facc15',CZ:'#2563eb',FI:'#0ea5e9'};
@@ -22,8 +22,8 @@ function ntPart(c,mine){const t=anyTeam(ntIdx(c));t.players=ntSquad(c);const lu=
   return {team:t,lineup:lu,tactics:mine?Object.assign({},myTac()):aiStyle(t,lu),home:false,x:{hb:0,fat:1,sb:(cx.sb||0),cap:null,momMul:cx.momMul,prB:cx.prB,trB:cx.trB}};}
 // ---- turnieje ----
 function ntYear(){return seasonYear(S().n);}// lato przed sezonem n
-function ntComps(Y){const L=[{k:'vnl',n:'Liga Narodów',teams:16,groups:2,adv:4}];
-  if(Y%4===0)L.push({k:'oly',n:'Igrzyska olimpijskie',teams:12,groups:2,adv:4});else if(Y%2===1)L.push({k:'wc',n:'Puchar Świata',teams:20,groups:4,adv:2});else L.push({k:'eu',n:'Mistrzostwa Europy',teams:12,groups:2,adv:4,eu:1});return L;}
+function ntComps(Y){const L=[{k:'vnl',n:'Turniej Narodów',teams:16,groups:2,adv:4}];
+  if(Y%4===0)L.push({k:'oly',n:'Turniej Czterolecia',teams:12,groups:2,adv:4});else if(Y%2===1)L.push({k:'wc',n:'Puchar Świata',teams:20,groups:4,adv:2});else L.push({k:'eu',n:'Mistrzostwa Europy',teams:12,groups:2,adv:4,eu:1});return L;}
 function ntInit(){const s=S();if(!s||s.nt||s.phase!=='off')return;ntRegister();const Y=ntYear();const rk=ntRank();const comps=ntComps(Y);
   SAVE.ntT={call:{}};const me=SAVE.ntJob&&SAVE.ntJob.c;for(const c of NT_CODES)SAVE.ntT.call[c]=(me===c&&SAVE.ntCall&&SAVE.ntCall.length>=12)?SAVE.ntCall.slice():ntAuto(c);ntRegister();
   s.nt={Y,comps:comps.map((cp,ci)=>{const pool=rk.filter(x=>!cp.eu||NT_EU.includes(x.c)).slice(0,cp.teams).map(x=>x.c);const G=[...Array(cp.groups)].map(()=>[]);pool.forEach((c,i)=>{const r=Math.floor(i/cp.groups);G[r%2?cp.groups-1-i%cp.groups:i%cp.groups].push(c);});

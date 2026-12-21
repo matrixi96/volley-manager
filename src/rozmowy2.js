@@ -37,7 +37,7 @@ function dgNeed(p,k){let g=null;try{const rep=(SAVE.trn&&SAVE.trn.rep)||[];const
   if(k==='rbig'){q=1.3;if(hasT(p,'amb')||hasT(p,'suk'))q+=0.3;if(sh!=null&&sh>=roleExp(p)+0.1){q-=0.5;why.push('i tak gra dużo');}why.push('obietnica gry — trzeba jej dotrzymać');}
   else if(k==='rexp'){const ex=roleExp(p);if(sh==null){q=0.4;why.push('za wcześnie, by ocenić czas gry');}else if(sh>=ex-0.05){q=1;why.push('gra tyle, ile zakłada jego rola');}
     else{q=0.1;why.push('gra mniej, niż oczekuje');if(hasT(p,'loj')||hasT(p,'pro')||hasT(p,'oby'))q+=0.6;if(hasT(p,'amb')||hasT(p,'kap')||hasT(p,'suk'))q-=0.7;}}
-  else if(k==='dprog'){const d=rating(p)-baseRating(p);if(d>=3){q=1.6;why.push(`duży postęp w tym sezonie (+${d})`);}else if(d>=1){q=0.9;why.push(`widoczny postęp (+${d})`);}else{q=-0.3;why.push('brak postępu — pochwała na wyrost');}
+  else if(k==='dprog'){const d=rating(p)-baseRating(p);if(d>=3){q=1.6;why.push(RZL(`duży postęp w tym sezonie (+${d})`,`big progress this season (+${d})`));}else if(d>=1){q=0.9;why.push(RZL(`widoczny postęp (+${d})`,`visible progress (+${d})`));}else{q=-0.3;why.push('brak postępu — pochwała na wyrost');}
     if(d>=1&&p.age<=23)q+=0.3;if(d<1&&hasT(p,'len'))q-=0.4;if(t===2)q-=0.2;}
   else if(k==='dgoal'){q=0.6;if(hasT(p,'amb')||hasT(p,'pra')||hasT(p,'pro')||hasT(p,'zde'))q+=0.6;if(hasT(p,'len')){q-=1;why.push('leniwy nie lubi rozliczania');}if(hasT(p,'kap'))q-=0.3;if((p.fr!=null?p.fr:100)<45){q-=0.4;why.push('jest zmęczony');}
     const a=dgAttr(p);if(a)why.push(`cel: ${attrName(a).toLowerCase()} +${String(dgNeed(p,a)).replace('.',',')} pkt w 6 tygodni`);}
@@ -58,7 +58,7 @@ function dgNeed(p,k){let g=null;try{const rep=(SAVE.trn&&SAVE.trn.rep)||[];const
   else if(k==='dgoal'){const a=dgAttr(p);if(a){const need=dgNeed(p,a);p.dg={k:a,v0:dgProg(p,a),need,until:addDays(today(),42),d:today()};
       fx.push(`cel: ${attrName(a).toLowerCase()} +${String(need).replace('.',',')} pkt do ${fmtShort(p.dg.until)}`);
       if(q>0){p.trB={v:Math.round((0.15+q*0.08)*100)/100,until:addDays(today(),21)};fx.push('lepsze treningi przez 3 tygodnie');}else{addMor(p,-2);fx.push('▼ przyjął cel bez entuzjazmu');}}}
-  else if(k==='slead'){if(q>0){const t0=myTeam();const lu=new Set(Object.values(myLineup()));let n=0;for(const x of t0.players)if(x!==p&&(x.age<=23||!lu.has(x.id))){addMor(x,q>=1?3:2);n++;}relAdd(p,3);p.ldr=today();fx.push(`młodsi i zmiennicy +${q>=1?3:2} morale (${n})`);}else{addMor(p,-3);fx.push('▼ nie chce brać tego na siebie');}}
+  else if(k==='slead'){if(q>0){const t0=myTeam();const lu=new Set(Object.values(myLineup()));let n=0;for(const x of t0.players)if(x!==p&&(x.age<=23||!lu.has(x.id))){addMor(x,q>=1?3:2);n++;}relAdd(p,3);p.ldr=today();fx.push(RZL(`młodsi i zmiennicy +${q>=1?3:2} morale (${n})`,`younger players and back-ups +${q>=1?3:2} morale (${n})`));}else{addMor(p,-3);fx.push('▼ nie chce brać tego na siebie');}}
   else if(k==='scalm'){addMor(p,q*6);if(hasT(p,'ner'))formAdd(p,q*0.8);relAdd(p,2);}
   else if(k==='sdisc'){if(q>0){p.unh=Math.max(0,(p.unh||0)-2);addMor(p,-1);for(const x of myTeam().players)if(x!==p&&(hasT(x,'pro')||hasT(x,'oby')))addMor(x,1);fx.push('mniej narzekania w szatni');fx.push('profesjonaliści docenili stanowczość');}
     else{p.unh=(p.unh||0)+1;addMor(p,-5);relAdd(p,-6);fx.push('▼ psuje atmosferę jeszcze bardziej');}}
@@ -89,7 +89,7 @@ const ZEB=[
   ['chwal','Jestem z was dumny — tak trzymać.',(p,c)=>{let q=c.n&&c.w>=Math.ceil(c.n*0.6)?0.9:c.w>=c.n/2?0.3:-0.6;if(hasT(p,'amb')||hasT(p,'suk'))q+=0.1;return q;}],
   ['kryt','Oczekuję dużo więcej — tak dalej nie będzie.',(p,c)=>{let q=c.n&&c.w<=c.n/2?0.6:-0.8;if(hasT(p,'pro')||hasT(p,'zde')||hasT(p,'amb'))q+=0.4;if(hasT(p,'kap')||hasT(p,'ner'))q-=0.7;return q;}],
   ['spok','Spokojnie — analizujemy i pracujemy dalej.',(p,c)=>{let q=0.35;if(hasT(p,'spo')||hasT(p,'pro'))q+=0.3;if(hasT(p,'amb'))q-=0.15;return q;}]]],
- ['cel','Cele sezonu',c=>`cel zarządu: ${goalTxt(c.goal,lgOf(SAVE.team))}${c.pos?` · teraz ${c.pos}. miejsce`:''}`,[
+ ['cel','Cele sezonu',c=>RZL(`cel zarządu: ${goalTxt(c.goal,lgOf(SAVE.team))}${c.pos?` · teraz ${c.pos}. miejsce`:''}`,`board goal: ${goalTxt(c.goal,lgOf(SAVE.team))}${c.pos?` · now ${i18nOrd(c.pos)} place`:''}`),[
   ['zarz','Gramy o cel zarządu — i go osiągniemy.',(p,c)=>{let q=0.45;if(hasT(p,'pro'))q+=0.3;if(c.pos&&c.pos>c.goal+2)q-=0.3;return q;}],
   ['wyzej','Stać nas na więcej niż cel zarządu.',(p,c)=>{let q=0.2;if(hasT(p,'amb')||hasT(p,'suk')||hasT(p,'zde'))q+=0.7;if(hasT(p,'ner'))q-=0.6;if(c.pos&&c.pos>c.goal)q-=0.4;return q;}],
   ['bez','Bez presji — mecz po meczu.',(p,c)=>{let q=0.3;if(hasT(p,'ner'))q+=0.6;if(hasT(p,'amb')||hasT(p,'suk'))q-=0.4;return q;}]]],
@@ -154,27 +154,27 @@ function md2Q(x,ctx){const t=myTeam();const p=x.pid!=null&&PLAYERS[x.pid]?PLAYER
     ['max','Gramy najmocniejszym składem — chcemy trofeum.',q=>{bAdd(1);for(const p0 of t.players)if(lu.has(p0.id))addMor(p0,2);return 'Zarząd zadowolony, podstawowi zawodnicy zmotywowani (+2).';}],
     ['rot','Damy szansę zmiennikom.',q=>{for(const p0 of t.players)if(!lu.has(p0.id)&&!p0.jr)addMor(p0,4);bAdd(x.kd==='euro'?-2:-1);return 'Zmiennicy +4 morale, zarząd nieco zaniepokojony.';}],
     ['nic','Każdy mecz traktujemy tak samo.',q=>{mdRel(-1);return 'Bez nagłówków.';}]]};
-  case 'rewanz':return {k:x.k,t:`Ostatnio przegraliście z tym rywalem ${x.sc}. Czy to mecz o rewanż?`,o:[
+  case 'rewanz':return {k:x.k,t:RZL(`Ostatnio przegraliście z tym rywalem ${x.sc}. Czy to mecz o rewanż?`,`Last time you lost to this opponent ${x.sc}. Is this a revenge match?`),o:[
     ['rew','Tak — mamy rachunki do wyrównania.',q=>{allMine(p0=>addMor(p0,hasT(p0,'amb')||hasT(p0,'zde')?4:2));if(op!=null)for(const p0 of TEAMS[op].players)addMor(p0,2);mdRel(2);return 'Drużyna nakręcona (+2–4 morale), rywal też.';}],
     ['nowy','To nowy mecz — przeszłość się nie liczy.',q=>{allMine(p0=>{if(hasT(p0,'pro')||hasT(p0,'spo'))addMor(p0,1);});return 'Spokojny przekaz.';}],
     ['wnioski','Wyciągnęliśmy wnioski z tamtej porażki.',q=>{allMine(p0=>addMor(p0,1));bAdd(1);return 'Drużyna +1 morale, zarząd docenia analizę.';}]]};
-  case 'szczyt':return {k:x.k,t:`Mecz na szczycie: ${x.a}. drużyna z ${x.b}. Czy to mecz o mistrzostwo?`,o:[
+  case 'szczyt':return {k:x.k,t:RZL(`Mecz na szczycie: ${x.a}. drużyna z ${x.b}. Czy to mecz o mistrzostwo?`,`Top-of-the-table clash: ${i18nOrd(x.a)} against ${i18nOrd(x.b)}. Is this a title decider?`),o:[
     ['klucz','To kluczowy mecz sezonu.',q=>{allMine(p0=>addMor(p0,hasT(p0,'ner')?-2:3));mdRel(2);mdFol(0.01);return 'Drużyna zmobilizowana (nerwowi czują presję). Media zachwycone.';}],
     ['jeden','To tylko jeden z wielu meczów.',q=>{allMine(p0=>{if(hasT(p0,'ner'))addMor(p0,2);});mdRel(-1);return 'Nerwowi odetchnęli, media rozczarowane.';}],
     ['faw','Faworytem jest rywal — my nie mamy nic do stracenia.',q=>{allMine(p0=>addMor(p0,2));return 'Drużyna gra na luzie (+2 morale).';}]]};
-  case 'kontuzja':if(!p)return null;return {k:x.k,t:`Jak drużyna poradzi sobie bez kontuzjowanego ${p.first} ${p.last}?`,o:[
+  case 'kontuzja':if(!p)return null;return {k:x.k,t:RZL(`Jak drużyna poradzi sobie bez kontuzjowanego ${p.first} ${p.last}?`,`How will the team cope without the injured ${p.first} ${p.last}?`),o:[
     ['szansa','To szansa dla innych.',q=>{for(const p0 of t.players)if(p0!==p&&p0.pos===p.pos)addMor(p0,4);return `Zmiennicy na pozycji ${POS_SHORT[p.pos]} +4 morale.`;}],
-    ['strata','To duża strata, ale damy radę.',q=>{addMor(p,3);relAdd(p,3);return `${p.last} docenił słowa (+3), drużyna spokojna.`;}],
+    ['strata','To duża strata, ale damy radę.',q=>{addMor(p,3);relAdd(p,3);return RZL(`${p.last} docenił słowa (+3), drużyna spokojna.`,`${p.last} appreciated the words (+3), the team is calm.`);}],
     ['nic','Nie rozmawiamy o nieobecnych.',q=>{mdRel(-1);return 'Krótko i bez emocji.';}]]};
-  case 'nowy':if(!p)return null;return {k:x.k,t:`Jak w zespole odnajduje się ${p.first} ${p.last}?`,o:[
+  case 'nowy':if(!p)return null;return {k:x.k,t:RZL(`Jak w zespole odnajduje się ${p.first} ${p.last}?`,`How is ${p.first} ${p.last} settling into the team?`),o:[
     ['swiet','Świetnie — to był dobry transfer.',q=>{addMor(p,4);relAdd(p,2);for(const p0 of t.players)if(p0!==p&&p0.pos===p.pos&&hasT(p0,'amb'))addMor(p0,-1);return `${p.last} +4 morale.`;}],
     ['czas','Potrzebuje jeszcze czasu.',q=>{addMor(p,hasT(p,'pro')?1:-1);mdRel(1);return 'Rozsądna odpowiedź.';}],
-    ['wiecej','Oczekuję od niego więcej.',q=>{if(hasT(p,'pro')||hasT(p,'sta')||hasT(p,'zde')){addMor(p,1);return `${p.last} wziął to za motywację.`;}addMor(p,-4);relAdd(p,-3);return `${p.last} poczuł się krytykowany publicznie (−4).`;}]]};
-  case 'mlody':if(!p)return null;return {k:x.k,t:`Czy ${p.first} ${p.last} (${p.age} l.) dostanie więcej szans?`,o:[
-    ['tak','Tak — zasłużył na grę.',q=>{addMor(p,5);relAdd(p,3);ixPromise(p,'czas',28,{need:0.4});return `${p.last} +5 morale. Obietnica: więcej gry w ciągu 4 tygodni.`;}],
+    ['wiecej','Oczekuję od niego więcej.',q=>{if(hasT(p,'pro')||hasT(p,'sta')||hasT(p,'zde')){addMor(p,1);return RZL(`${p.last} wziął to za motywację.`,`${p.last} took it as motivation.`);}addMor(p,-4);relAdd(p,-3);return RZL(`${p.last} poczuł się krytykowany publicznie (−4).`,`${p.last} felt publicly criticised (−4).`);}]]};
+  case 'mlody':if(!p)return null;return {k:x.k,t:RZL(`Czy ${p.first} ${p.last} (${p.age} l.) dostanie więcej szans?`,`Will ${p.first} ${p.last} (${p.age}) get more chances?`),o:[
+    ['tak','Tak — zasłużył na grę.',q=>{addMor(p,5);relAdd(p,3);ixPromise(p,'czas',28,{need:0.4});return RZL(`${p.last} +5 morale. Obietnica: więcej gry w ciągu 4 tygodni.`,`${p.last} +5 morale. Promise: more playing time within 4 weeks.`);}],
     ['cierp','Musi cierpliwie czekać na swój moment.',q=>{addMor(p,hasT(p,'amb')?-4:-1);return 'Młody zawodnik liczył na więcej.';}],
-    ['trening','Wszystko zależy od jego pracy na treningach.',q=>{if(hasT(p,'amb')||hasT(p,'pra')){p.trB={v:0.12,until:addDays(today(),14)};return `${p.last} będzie trenował jeszcze mocniej.`;}return 'Bez większego wpływu.';}]]};
-  case 'seria':return {k:x.k,t:`Wygraliście ${x.n} meczów z rzędu. Czy stać was na mistrzostwo?`,o:[
+    ['trening','Wszystko zależy od jego pracy na treningach.',q=>{if(hasT(p,'amb')||hasT(p,'pra')){p.trB={v:0.12,until:addDays(today(),14)};return RZL(`${p.last} będzie trenował jeszcze mocniej.`,`${p.last} will train even harder.`);}return 'Bez większego wpływu.';}]]};
+  case 'seria':return {k:x.k,t:RZL(`Wygraliście ${x.n} meczów z rzędu. Czy stać was na mistrzostwo?`,`You have won ${x.n} matches in a row. Can you win the title?`),o:[
     ['mistrz','Tak — gramy o mistrzostwo.',q=>{bAdd(2);MD().boast=S().n;allMine(p0=>{if(hasT(p0,'amb')||hasT(p0,'suk'))addMor(p0,3);});mdRel(3);return 'Zarząd i ambitni zachwyceni. Media rozliczą to po sezonie.';}],
     ['krok','Najważniejszy jest najbliższy mecz.',q=>{allMine(p0=>{if(hasT(p0,'pro'))addMor(p0,1);});return 'Profesjonalna odpowiedź.';}],
     ['char','Ta drużyna ma charakter.',q=>{allMine(p0=>addMor(p0,hasT(p0,'len')?0:2));return 'Drużyna +2 morale.';}]]};
@@ -195,7 +195,7 @@ function md2Q(x,ctx){const t=myTeam();const p=x.pid!=null&&PLAYERS[x.pid]?PLAYER
     ['wstyd','Wstyd. Przepraszamy kibiców.',q=>{mdRel(2);allMine(p0=>addMor(p0,hasT(p0,'pro')?1:-2));return 'Kibice docenili, szatnia przyjęła to ciężko.';}],
     ['analiza','Przeanalizujemy to spokojnie.',q=>{return 'Bez emocji.';}],
     ['lepszy','Rywal był dziś po prostu lepszy.',q=>{mdRel(1);allMine(p0=>addMor(p0,1));return 'Drużyna +1 morale.';}]]};
-  case 'mvpp':if(!p)return null;return {k:x.k,t:`Mimo porażki ${p.first} ${p.last} zdobył ${x.pts} pkt. Czy to pociecha?`,o:[
+  case 'mvpp':if(!p)return null;return {k:x.k,t:RZL(`Mimo porażki ${p.first} ${p.last} zdobył ${x.pts} pkt. Czy to pociecha?`,`Despite the defeat ${p.first} ${p.last} scored ${x.pts} points. Is that a consolation?`),o:[
     ['chwal','Tak — zagrał świetny mecz.',q=>{addMor(p,4);relAdd(p,2);allMine(p0=>{if(p0!==p&&hasT(p0,'amb'))addMor(p0,-1);});return `${p.last} +4 morale.`;}],
     ['zesp','Liczy się wynik drużyny.',q=>{if(!hasT(p,'pro'))addMor(p,-2);return 'Drużyna przed indywidualnościami.';}]]};}
   return null;}
@@ -215,23 +215,23 @@ BM_REQ.push(
  ['med','Sprzęt do odnowy biologicznej','Do końca sezonu kontuzje goją się szybciej.',()=>null,()=>bmChance(0.45)*(SAVE.fin.bal>0?1:0.5),
   ok=>{if(ok){BM().medN=S().n;return 'Zarząd kupił sprzęt do odnowy biologicznej: w tym sezonie kontuzje będą goić się szybciej.';}bAdd(-1);return 'Zarząd odmówił: sprzęt w klubie wystarcza.';}],
  ['prem','Premie dla zawodników','Jednorazowe premie: +5 morale całej drużyny.',()=>null,()=>bmChance(0.5)*(SAVE.fin.bal>200000?1:0.5),
-  ok=>{if(ok){const c=bmPremia();money(-c,'Premie');finLog('Premie dla zawodników (zgoda zarządu)',-c);for(const p of myTeam().players)addMor(p,5);bAdd(-1);return `Zarząd zgodził się na premie (${fmt(c)}). Drużyna +5 morale.`;}bAdd(-1);return 'Zarząd odmówił: premie dopiero za trofeum.';}],
+  ok=>{if(ok){const c=bmPremia();money(-c,'Premie');finLog('Premie dla zawodników (zgoda zarządu)',-c);for(const p of myTeam().players)addMor(p,5);bAdd(-1);return RZL(`Zarząd zgodził się na premie (${fmt(c)}). Drużyna +5 morale.`,`The board agreed to bonuses (${fmt(c)}). Team +5 morale.`);}bAdd(-1);return 'Zarząd odmówił: premie dopiero za trofeum.';}],
  ['wot','Wotum zaufania','Prosisz zarząd o jasne poparcie (tylko przy niskim zaufaniu).',()=>bConf()>=55?'Zarząd ma do Ciebie zaufanie — wotum nie jest potrzebne.':null,()=>clamp(0.3+(cA('aut')-10)/25+((coach()?coach().rep:40)-40)/200,0.08,0.7),
   ok=>{if(ok){bAdd(10);return 'Zarząd publicznie potwierdził zaufanie do trenera (+10).';}bAdd(-5);return 'Zarząd odmówił wotum zaufania. Twoja pozycja jest słabsza (−5).';}]);
 function bmPremia(){const t=myTeam();const w=t.players.reduce((a,p)=>a+(p.wage||0),0);return round5k(clamp(w*0.02,30000,400000));}
 // szybsze leczenie po zakupie sprzętu
 {const _md=mailDaily;mailDaily=function(d){const r=_md.apply(this,arguments);try{if(SAVE.bm&&SAVE.bm.medN===S().n)for(const p of myTeam().players)if(p.inj>1&&R()<0.2)p.inj--;}catch(e){}return r;};}
 Object.assign(BMQ,{
- seriaP:{t:q=>'Zarząd pyta o serię porażek',x:q=>`„Przegraliście ${q.n} meczów z rzędu. Kibice są niespokojni. Jak zamierza pan to zatrzymać?”`,
+ seriaP:{t:q=>'Zarząd pyta o serię porażek',x:q=>RZL(`„Przegraliście ${q.n} meczów z rzędu. Kibice są niespokojni. Jak zamierza pan to zatrzymać?”`,`“You have lost ${q.n} matches in a row. The fans are uneasy. How do you intend to stop it?”`),
   o:[['plan','Mam plan: zmieniam taktykę i skład.',q=>clamp(0.45+(cA('tak')-10)/25,0.15,0.85),(q,ok)=>{bAdd(ok?3:-3);return ok?'Zarząd daje panu czas na zmiany.':'Zarząd nie jest przekonany do planu.';}],
-    ['wzm','Potrzebuję wzmocnienia składu.',q=>bmChance(0.35),(q,ok)=>{if(ok){const b=BUD();const add=b?round5k(Math.max(100000,b.tr*0.1)):0;if(b)b.trAdd=(b.trAdd||0)+add;bAdd(-2);return `Zarząd dołożył ${fmt(add)} na transfery.`;}bAdd(-3);return 'Zarząd odmówił — oczekuje poprawy z obecnym składem.';}],
+    ['wzm','Potrzebuję wzmocnienia składu.',q=>bmChance(0.35),(q,ok)=>{if(ok){const b=BUD();const add=b?round5k(Math.max(100000,b.tr*0.1)):0;if(b)b.trAdd=(b.trAdd||0)+add;bAdd(-2);return RZL(`Zarząd dołożył ${fmt(add)} na transfery.`,`The board added ${fmt(add)} for transfers.`);}bAdd(-3);return 'Zarząd odmówił — oczekuje poprawy z obecnym składem.';}],
     ['cierp','Proszę o cierpliwość — forma wróci.',q=>clamp(0.35+((coach()?coach().rep:40)-40)/120,0.1,0.75),(q,ok)=>{bAdd(ok?2:-4);return ok?'Zarząd uspokojony.':'Zarząd traci cierpliwość.';}]]},
- seriaW:{t:q=>'Zarząd gratuluje serii zwycięstw',x:q=>`„${q.n} zwycięstw z rzędu — świetna robota! Czy czegoś panu potrzeba?”`,
-  o:[['prem','Proszę o premie dla zawodników.',q=>bmChance(0.55)*(SAVE.fin.bal>0?1:0.4),(q,ok)=>{if(ok){const c=bmPremia();money(-c,'Premie');finLog('Premie za serię zwycięstw',-c);for(const p of myTeam().players)addMor(p,4);return `Zarząd wypłacił premie (${fmt(c)}). Drużyna +4 morale.`;}return 'Zarząd odmówił: premie dopiero za trofeum.';}],
-    ['bud','Proszę o pieniądze na wzmocnienie.',q=>bmChance(0.5),(q,ok)=>{if(ok){const b=BUD();const add=b?round5k(Math.max(100000,b.tr*0.12)):0;if(b)b.trAdd=(b.trAdd||0)+add;bAdd(-1);return `Zarząd dołożył ${fmt(add)} do budżetu transferowego.`;}return 'Zarząd woli nie zmieniać zwycięskiego składu.';}],
+ seriaW:{t:q=>'Zarząd gratuluje serii zwycięstw',x:q=>RZL(`„${q.n} zwycięstw z rzędu — świetna robota! Czy czegoś panu potrzeba?”`,`“${q.n} wins in a row — great work! Do you need anything?”`),
+  o:[['prem','Proszę o premie dla zawodników.',q=>bmChance(0.55)*(SAVE.fin.bal>0?1:0.4),(q,ok)=>{if(ok){const c=bmPremia();money(-c,'Premie');finLog('Premie za serię zwycięstw',-c);for(const p of myTeam().players)addMor(p,4);return RZL(`Zarząd wypłacił premie (${fmt(c)}). Drużyna +4 morale.`,`The board paid bonuses (${fmt(c)}). Team +4 morale.`);}return 'Zarząd odmówił: premie dopiero za trofeum.';}],
+    ['bud','Proszę o pieniądze na wzmocnienie.',q=>bmChance(0.5),(q,ok)=>{if(ok){const b=BUD();const add=b?round5k(Math.max(100000,b.tr*0.12)):0;if(b)b.trAdd=(b.trAdd||0)+add;bAdd(-1);return RZL(`Zarząd dołożył ${fmt(add)} do budżetu transferowego.`,`The board added ${fmt(add)} to the transfer budget.`);}return 'Zarząd woli nie zmieniać zwycięskiego składu.';}],
     ['dzieki','Dziękuję — pracujemy dalej.',q=>0.95,(q,ok)=>{bAdd(3);return 'Zarząd docenił skromność (+3 zaufania).';}]]},
- fin:{t:q=>'Zarząd: problem z finansami',x:q=>`„Saldo klubu jest ujemne (${fmt(q.bal)}). Musimy to naprawić. Co pan proponuje?”`,
-  o:[['sprz','Wystawię na sprzedaż zawodnika z najwyższą pensją.',q=>0.9,(q,ok)=>{const p=myTeam().players.filter(x=>!x.jr&&!x.tl).sort((a,b)=>(b.wage||0)-(a.wage||0))[0];if(p){tlSet(p.id,pValue(p));bAdd(3);return `${p.first} ${p.last} trafił na listę transferową. Zarząd docenia odpowiedzialność (+3).`;}return 'Brak zawodnika do sprzedaży.';}],
+ fin:{t:q=>'Zarząd: problem z finansami',x:q=>RZL(`„Saldo klubu jest ujemne (${fmt(q.bal)}). Musimy to naprawić. Co pan proponuje?”`,`“The club balance is negative (${fmt(q.bal)}). We have to fix it. What do you propose?”`),
+  o:[['sprz','Wystawię na sprzedaż zawodnika z najwyższą pensją.',q=>0.9,(q,ok)=>{const p=myTeam().players.filter(x=>!x.jr&&!x.tl).sort((a,b)=>(b.wage||0)-(a.wage||0))[0];if(p){tlSet(p.id,pValue(p));bAdd(3);return RZL(`${p.first} ${p.last} trafił na listę transferową. Zarząd docenia odpowiedzialność (+3).`,`${p.first} ${p.last} has been transfer-listed. The board appreciates the responsibility (+3).`);}return 'Brak zawodnika do sprzedaży.';}],
     ['spons','Poszukam nowych sponsorów.',q=>bmChance(0.4),(q,ok)=>{bAdd(ok?1:-3);return ok?'Zarząd daje panu czas na znalezienie pieniędzy.':'Zarząd chce konkretów, nie obietnic.';}],
     ['wyn','Wyniki sportowe przyniosą pieniądze.',q=>clamp(0.25+(bConf()-50)/100,0.05,0.6),(q,ok)=>{bAdd(ok?0:-5);return ok?'Zarząd przyjął to z rezerwą.':'Zarząd jest zaniepokojony podejściem do finansów (−5).';}]]}});
 {const _ba=bmAnswer;bmAnswer=function(id,opt,auto){const B=BM();const q=B.q.find(x=>x.id===id);if(q&&opt==='_ignore'&&['seriaP','seriaW','fin'].includes(q.k)){B.q=B.q.filter(x=>x!==q);bAdd(-3);const txt='Zarząd nie doczekał się odpowiedzi i jest rozczarowany (−3).';B.log.unshift({d:today(),k:q.k,ok:false,txt});B.log=B.log.slice(0,30);if(auto){news('👔 '+txt);return;}ui.bmRes={txt,ok:false};save();render();return;}return _ba.apply(this,arguments);};}
@@ -245,14 +245,14 @@ function lgStreak(){const s=S();let w=0,l=0;const L=[];for(const rd of (s.result
 
 // ---------- 5. agenci: czas gry, oferta z zagranicy, telefon do agenta ----------
 Object.assign(AGQ,{
- min:{t:p=>`Agent ${agName(p)}: ${p.last} gra za mało`,
-  x:(p,q)=>`„Mój klient ${p.first} ${p.last} gra w ostatnich meczach tylko ${Math.round(q.sh*100)}% czasu. To za mało dla zawodnika jego klasy. Jaki klub ma na niego plan?”`,
+ min:{t:p=>RZL(`Agent ${agName(p)}: ${p.last} gra za mało`,`Agent ${agName(p)}: ${p.last} plays too little`),
+  x:(p,q)=>RZL(`„Mój klient ${p.first} ${p.last} gra w ostatnich meczach tylko ${Math.round(q.sh*100)}% czasu. To za mało dla zawodnika jego klasy. Jaki klub ma na niego plan?”`,`“My client ${p.first} ${p.last} has played only ${Math.round(q.sh*100)}% of the time in recent matches. That is too little for a player of his class. What plan does the club have for him?”`),
   o:[['obiet','Dostanie więcej szans w najbliższych tygodniach.',(p,q)=>0.9,(p,q,ok)=>{ixPromise(p,'czas',28,{need:Math.max(0.4,roleExp(p)-0.15)});addMor(p,4);return 'Agent przyjął obietnicę. Zawodnik musi teraz grać więcej (Skład → Dynamika zespołu → Obietnice).';}],
     ['walcz','Musi wywalczyć miejsce na treningach.',(p,q)=>clamp(0.3+agSoft(p)*0.6+(hasT(p,'pro')||hasT(p,'pra')?0.2:0),0.1,0.85),(p,q,ok)=>{if(ok){p.trB={v:0.15,until:addDays(today(),14)};return 'Agent przekaże to klientowi. Zawodnik będzie trenował jeszcze mocniej.';}addMor(p,-6);p.wantOut=S().n;return 'Agent jest niezadowolony: klient zacznie rozglądać się za innym klubem.';}],
     ['lista','Jeśli chce, może poszukać nowego klubu.',(p,q)=>1,(p,q,ok)=>{tlSet(p.id,pValue(p));addMor(p,2);return 'Zawodnik trafił na listę transferową. Agent szuka mu klubu.';}]]},
  zag:{t:p=>`Agent ${agName(p)}: oferta z zagranicy dla ${p.last}`,
-  x:(p,q)=>{const T=TEAMS[q.club];return `„${T?T.name:'Klub z zagranicy'} (${T?COUNTRIES[tmCountry(q.club)].n:''}) chce mojego klienta. Oferują mu ok. ${fmtShort2(q.w)} rocznie — ${String(Math.round(q.w/Math.max(1,p.wage)*10)/10).replace('.',',')} razy więcej niż teraz. Czy klub jest gotów rozmawiać o transferze?”`;},
-  o:[['sprz','Porozmawiamy, jeśli zapłacą odpowiednią kwotę.',(p,q)=>1,(p,q,ok)=>{tlSet(p.id,round5k(pValue(p)*1.4));addMor(p,3);return `${p.last} jest na liście transferowej z wyższą ceną. Kluby mogą składać oferty.`;}],
+  x:(p,q)=>{const T=TEAMS[q.club];const k=String(Math.round(q.w/Math.max(1,p.wage)*10)/10);if(typeof LANG!=='undefined'&&LANG==='en')return `“${T?T.name:'A club from abroad'} (${T?natN(tmCountry(q.club)):''}) want my client. They are offering him about ${fmtShort2(q.w)} a year — ${k} times what he earns now. Is the club ready to talk about a transfer?”`;return `„${T?T.name:'Klub z zagranicy'} (${T?COUNTRIES[tmCountry(q.club)].n:''}) chce mojego klienta. Oferują mu ok. ${fmtShort2(q.w)} rocznie — ${k.replace('.',',')} razy więcej niż teraz. Czy klub jest gotów rozmawiać o transferze?”`;},
+  o:[['sprz','Porozmawiamy, jeśli zapłacą odpowiednią kwotę.',(p,q)=>1,(p,q,ok)=>{tlSet(p.id,round5k(pValue(p)*1.4));addMor(p,3);return RZL(`${p.last} jest na liście transferowej z wyższą ceną. Kluby mogą składać oferty.`,`${p.last} is on the transfer list at a higher price. Clubs can make offers.`);}],
     ['podw','Nie sprzedajemy — zaproponujemy mu lepszy kontrakt.',(p,q)=>clamp(0.35+agSoft(p)*0.5+(hasT(p,'loj')?0.3:0),0.1,0.9),(p,q,ok)=>{if(ok){ixPromise(p,'podwyzka',30,{w:p.wage});addMor(p,2);return 'Agent czeka na lepszą ofertę kontraktu w ciągu 30 dni (obietnica).';}addMor(p,-6);p.wantOut=S().n;return 'Agent uważa, że klub nie przebije takiej oferty. Zawodnik myśli o wyjeździe.';}],
     ['nie','Nie ma tematu.',(p,q)=>clamp(0.2+(hasT(p,'loj')?0.5:0)+agSoft(p)*0.3,0.05,0.8),(p,q,ok)=>{if(ok){addMor(p,-2);return 'Agent przyjął odmowę.';}addMor(p,-9);relAdd(p,-6);p.wantOut=S().n;return 'Zawodnik jest rozgoryczony — chciał spróbować sił za granicą.';}]]}});
 // rzadkie dodatkowe sprawy od agentów
@@ -266,18 +266,18 @@ function agForeignClub(p){const my=myCountry();const L=TEAMS.filter(t=>t&&!t.yt&
 // telefon do agenta: Twoi zawodnicy i zawodnicy z listy obserwowanych; jeden telefon w sprawie zawodnika na 21 dni
 function agCallLeft(p){return p.agCall?Math.max(0,21-daysBetween(p.agCall,today())):0;}
 function agCallDo(pid,k){const P=PLAYERS[pid];if(!P)return;const p=P.p;if(agCallLeft(p))return;p.agCall=today();const st=agStyle(p);let txt='';
-  if(k==='ocz'){const w=typeof wageNeeded==='function'?wageNeeded(p):wageDemand(p);const yrs=p.age<=24?'3–4 lata':p.age>=31?'1–2 lata':'2–3 lata';const sat=p.tm>=0&&TEAMS[p.tm]?pSat(p,TEAMS[p.tm]).v:50;
-    txt=`„${p.first} oczekuje ok. ${fmtShort2(w)} rocznie, najchętniej na ${yrs}. ${sat>=60?'Dobrze mu w klubie — chce zostać.':sat>=42?'Waha się, czy zostać.':'Szczerze? Rozgląda się za czymś nowym.'}”`;}
+  if(k==='ocz'){const w=typeof wageNeeded==='function'?wageNeeded(p):wageDemand(p);const yrs=p.age<=24?RZL('3–4 lata','3–4 years'):p.age>=31?RZL('1–2 lata','1–2 years'):RZL('2–3 lata','2–3 years');const sat=p.tm>=0&&TEAMS[p.tm]?pSat(p,TEAMS[p.tm]).v:50;
+    txt=RZL(`„${p.first} oczekuje ok. ${fmtShort2(w)} rocznie, najchętniej na ${yrs}. ${sat>=60?'Dobrze mu w klubie — chce zostać.':sat>=42?'Waha się, czy zostać.':'Szczerze? Rozgląda się za czymś nowym.'}”`,`“${p.first} expects about ${fmtShort2(w)} a year, ideally for ${yrs}. ${sat>=60?'He is happy at the club and wants to stay.':sat>=42?'He is unsure whether to stay.':'Honestly? He is looking for something new.'}”`);}
   else if(k==='odej'){const want=p.wantOut===S().n||(p.tm>=0&&TEAMS[p.tm]&&pSat(p,TEAMS[p.tm]).v<42);const sui=want&&typeof ixSuitor==='function'?ixSuitor(p):null;
-    txt=want?`„Nie będę ukrywał — myśli o zmianie klubu.${sui!=null?` Pyta o niego ${TEAMS[sui].name}.`:''}”`:`„Nie, ${p.first} jest zadowolony i skupia się na grze u was.”`;}
+    txt=want?RZL(`„Nie będę ukrywał — myśli o zmianie klubu.${sui!=null?` Pyta o niego ${TEAMS[sui].name}.`:''}”`,`“I won’t hide it — he is thinking about changing clubs.${sui!=null?` ${TEAMS[sui].name} are asking about him.`:''}”`):RZL(`„Nie, ${p.first} jest zadowolony i skupia się na grze u was.”`,`“No, ${p.first} is happy and focused on playing for you.”`);}
   else if(k==='dost'){const d=willD(p);const w=typeof wageNeeded==='function'?wageNeeded(p):wageDemand(p);if(typeof addKnow==='function')addKnow(p.id,8);
-    txt=`„${d>=5?`${p.first} chętnie posłucha waszej oferty.`:d>=-10?`Trzeba go będzie przekonać — liczy się projekt sportowy i pieniądze.`:`Szczerze — wasz klub nie jest teraz dla niego kierunkiem.`} Oczekiwania: ok. ${fmtShort2(w)} rocznie.${p.ce!=null?` Kontrakt ma do ${sLabel(p.ce)}.`:''}”`;}
+    txt=RZL(`„${d>=5?`${p.first} chętnie posłucha waszej oferty.`:d>=-10?`Trzeba go będzie przekonać — liczy się projekt sportowy i pieniądze.`:`Szczerze — wasz klub nie jest teraz dla niego kierunkiem.`} Oczekiwania: ok. ${fmtShort2(w)} rocznie.${p.ce!=null?` Kontrakt ma do ${sLabel(p.ce)}.`:''}”`,`“${d>=5?`${p.first} will gladly listen to your offer.`:d>=-10?`He will need convincing — the sporting project and the money matter.`:`Honestly — your club is not a direction for him right now.`} Expectations: about ${fmtShort2(w)} a year.${p.ce!=null?` His contract runs until ${sLabel(p.ce)}.`:''}”`);}
   AG().log.unshift({d:today(),pid,k:'call',txt:`${p.last}: ${txt}`});AG().log=AG().log.slice(0,30);ui.agRes={txt:`${agName(p)} (${st[0]}): ${txt}`,pid};save();render();}
 function agCallCard(){const mine=myTeam().players.filter(p=>!p.jr);const sh=(SC().short||[]).map(id=>PLAYERS[id]&&PLAYERS[id].p).filter(p=>p&&p.tm!==SAVE.team);const sel=ui.agCallP&&PLAYERS[ui.agCallP]?PLAYERS[ui.agCallP].p:null;
   const opt=p=>`<option value="${p.id}" ${sel===p?'selected':''}>${esc(p.first+' '+p.last)} (${POS_SHORT[p.pos]}${p.tm>=0&&p.tm!==SAVE.team&&TEAMS[p.tm]?', '+TEAMS[p.tm].short:p.tm<0?', wolny':''})</option>`;
   let act='';if(sel){const left=agCallLeft(sel);const mineP=sel.tm===SAVE.team;
-    act=left?`<span class="small mut">Agent nie odbierze — dzwoniłeś niedawno (za ${left} dni).</span>`:mineP?`<button class="ghost sm" onclick="agCallDo('${sel.id}','ocz')">Jakie ma oczekiwania przy nowym kontrakcie?</button><button class="ghost sm" onclick="agCallDo('${sel.id}','odej')">Czy myśli o odejściu?</button>`
-      :`<button class="ghost sm" onclick="agCallDo('${sel.id}','dost')">Czy byłby zainteresowany przejściem do nas?</button>`;}
+    act=left?`<span class="small mut">${RZL(`Agent nie odbierze — dzwoniłeś niedawno (za ${left} dni).`,`The agent won’t pick up — you called recently (try again in ${left} days).`)}</span>`:mineP?`<button class="ghost sm" onclick="agCallDo('${sel.id}','ocz')">${RZL('Jakie ma oczekiwania przy nowym kontrakcie?','What does he expect from a new contract?')}</button><button class="ghost sm" onclick="agCallDo('${sel.id}','odej')">${RZL('Czy myśli o odejściu?','Is he thinking about leaving?')}</button>`
+      :`<button class="ghost sm" onclick="agCallDo('${sel.id}','dost')">${RZL('Czy byłby zainteresowany przejściem do nas?','Would he be interested in joining us?')}</button>`;}
   return `<div class="card"><h2>📞 Zadzwoń do agenta${tipQ('Możesz zapytać agenta o swojego zawodnika albo o zawodnika z listy obserwowanych (Transfery → Obserwowani). Agent mówi szczerze, ale w sprawie jednego zawodnika odbierze raz na 3 tygodnie.')}</h2>
    <div class="row wrap" style="gap:8px;align-items:center"><select onchange="ui.agCallP=this.value;render()"><option value="">— wybierz zawodnika —</option><optgroup label="Moi zawodnicy">${mine.map(opt).join('')}</optgroup>${sh.length?`<optgroup label="Obserwowani">${sh.map(opt).join('')}</optgroup>`:''}</select>${act}</div>
    ${sel?`<div class="small mut" style="margin-top:6px">Agent: ${esc(agName(sel))} — ${agStyle(sel)[0]}</div>`:''}</div>`;}

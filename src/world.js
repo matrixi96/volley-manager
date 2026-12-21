@@ -4,14 +4,14 @@
 const COUNTRIES={PL:{n:'Polska',gen:'Polski',fl:'🇵🇱',lgs:[0,1,2],cup:'Puchar Polski'},DE:{n:'Niemcy',gen:'Niemiec',fl:'🇩🇪',lgs:[3,4],cup:'Puchar Niemiec'},
   IT:{n:'Włochy',gen:'Włoch',fl:'🇮🇹',lgs:[5,6],cup:'Puchar Włoch'},TR:{n:'Turcja',gen:'Turcji',fl:'🇹🇷',lgs:[7,8],cup:'Puchar Turcji'}};
 const CTRY=['PL','DE','IT','TR'];
-LG_N=['Ekstraliga','1. Liga','2. Liga','Bundesliga','2. Bundesliga','SuperLega','Serie A2','Efeler Ligi','1. Lig'];
-LG_SHORT=['EL','1L','2L','BL','2BL','SL','A2','EF','1LG'];
+LG_N=['Ekstraliga','1. Liga','2. Liga','Meisterliga','Aufstiegsliga','Lega Oro','Lega Argento','Boğaziçi Ligi','1. Lig'];
+LG_SHORT=['EL','1L','2L','ML','AL','LO','LAR','BL','1LG'];
 LG_ECO=[1,0.45,0.2,0.55,0.18,1.15,0.4,1.1,0.3];
 LG_PRIZE=[1,0.3,0.1,0.5,0.08,1.1,0.25,1,0.15];
 LG_REP=[[95,7],[50,3],[30,2],[72,4],[30,2],[98,6],[48,3],[92,6],[36,2]];
 const LG_C=['PL','PL','PL','DE','DE','IT','IT','TR','TR'],LG_LV=[0,1,2,0,1,0,1,0,1];
-const LG_GEN=['Ekstraligi','1. Ligi','2. Ligi','Bundesligi','2. Bundesligi','SuperLegi','Serie A2','Efeler Ligi','1. Lig'];
-const LG_LOC=['Ekstralidze','1. Lidze','2. Lidze','Bundeslidze','2. Bundeslidze','SuperLedze','Serie A2','Efeler Ligi','1. Lig'];
+const LG_GEN=['Ekstraligi','1. Ligi','2. Ligi','Meisterligi','Aufstiegsligi','Lega Oro','Lega Argento','Boğaziçi Ligi','1. Lig'];
+const LG_LOC=['Ekstralidze','1. Lidze','2. Lidze','Meisterlidze','Aufstiegslidze','Lega Oro','Lega Argento','Boğaziçi Ligi','1. Lig'];
 function lgCountry(l){return LG_C[l]||'PL';}
 function tmCountry(ti){return lgCountry(lgOf(ti));}
 function lgUp(l){const c=COUNTRIES[lgCountry(l)].lgs;const i=c.indexOf(l);return i>0?c[i-1]:null;}
@@ -79,11 +79,11 @@ const LG_CFG=[
  {po:{qf:2,sf:2,f:2,b:2},down:1,maxF:3},          // Ekstraliga (PL: min. 3 Polaków na boisku, play-off do 2 wygranych)
  {po:{qf:2,sf:2,f:3,b:2},down:2,maxF:2},          // 1. Liga (min. 4 Polaków)
  {po:{qf:2,sf:2,f:3,b:2},down:0,maxF:1},          // 2. Liga (min. 5 Polaków)
- {po:{qf:2,sf:2,f:3,b:2},down:1,maxF:null},       // Bundesliga (14, w tym kadra młodzieżowa bez spadku i play-off)
- {po:{qf:2,sf:2,f:2,b:0},down:0,maxF:null},       // 2. Bundesliga
- {po:{qf:3,sf:3,f:3,b:0},down:1,maxF:null,playout:true}, // SuperLega: play-off do 3 wygranych, baraż 9–12 decyduje o jedynym spadkowiczu
- {po:{qf:2,sf:2,f:2,b:0},down:0,maxF:null},       // Serie A2: play-off do 2 wygranych, awansuje zwycięzca
- {po:{qf:0,sf:2,f:3,b:2},down:2,maxF:3},          // Efeler Ligi: play-off 1–4 (półfinały do 2, finał do 3 wygranych)
+ {po:{qf:2,sf:2,f:3,b:2},down:1,maxF:null},       // Meisterliga (14, w tym kadra młodzieżowa bez spadku i play-off)
+ {po:{qf:2,sf:2,f:2,b:0},down:0,maxF:null},       // Aufstiegsliga
+ {po:{qf:3,sf:3,f:3,b:0},down:1,maxF:null,playout:true}, // Lega Oro: play-off do 3 wygranych, baraż 9–12 decyduje o jedynym spadkowiczu
+ {po:{qf:2,sf:2,f:2,b:0},down:0,maxF:null},       // Lega Argento: play-off do 2 wygranych, awansuje zwycięzca
+ {po:{qf:0,sf:2,f:3,b:2},down:2,maxF:3},          // Boğaziçi Ligi: play-off 1–4 (półfinały do 2, finał do 3 wygranych)
  {po:{qf:2,sf:2,f:1,b:0},down:0,maxF:null,up:'rs1+po'}]; // 1. Lig: zwycięzca sezonu zasadniczego awansuje bezpośrednio, drugi przez play-off
 function lgCfg(l){return LG_CFG[l]||LG_CFG[1];}
 function isYT(ti){return !!(TEAM_DEFS[ti]&&TEAM_DEFS[ti].yt);}
@@ -155,27 +155,27 @@ function worldMigrate(){if(SAVE.wv>=3)return;for(const t of TEAMS){const d=TEAM_
 // ===== Kolejne kraje (6 z 10 najsilniejszych lig świata, bez Rosji): fikcyjne nazwy klubów w prawdziwych miastach, siła lig zbliżona do rzeczywistości =====
 // kolejność dopisywania jest stała (indeksy lig 9–20 i kolejne drużyny) — stare zapisy dostają te kluby od razu (ensureLeagues), a ich ligi grają od bieżącego sezonu
 (function(){const P=['#ef4444','#3b82f6','#22c55e','#eab308','#a855f7','#f97316','#06b6d4','#ec4899','#64748b','#14b8a6','#dc2626','#2563eb','#16a34a','#ca8a04','#7c3aed','#0891b2'];
- LG_N.push("SV.League");LG_SHORT.push("SV");LG_GEN.push("SV.League");LG_LOC.push("SV.League");LG_C.push("JP");LG_LV.push(0);LG_ECO.push(0.95);LG_PRIZE.push(0.9);LG_REP.push([90, 6]);LG_CFG.push({po: {qf: 0, sf: 2, f: 2, b: 0}, down: 1, maxF: 2});
+ LG_N.push("Sakura League");LG_SHORT.push("SKL");LG_GEN.push("Sakura League");LG_LOC.push("Sakura League");LG_C.push("JP");LG_LV.push(0);LG_ECO.push(0.95);LG_PRIZE.push(0.9);LG_REP.push([90, 6]);LG_CFG.push({po: {qf: 0, sf: 2, f: 2, b: 0}, down: 1, maxF: 2});
  [["Hayabusa Osaka","HYO",14.2],["Ryūjin Osaka","RYO",14.0],["Raiun Nagoya","RNA",13.5],["Tora Kariya","TKA",13.2],["Hōō Tokyo","HTK",12.9],["Sakura Hiroshima","SHI",12.6],["Fuji Mishima","FMI",12.3],["Yukiguni Nagano","YNA",12.0],["Shirokuma Asahikawa","SAS",11.6],["Kitsune Sakai","KSA",11.2]].forEach(([name,short,q],i)=>TEAM_DEFS.push({name,short,q,color:P[(i*5+9*3)%P.length],lg:9}));
- LG_N.push("V.League");LG_SHORT.push("VL");LG_GEN.push("V.League");LG_LOC.push("V.League");LG_C.push("JP");LG_LV.push(1);LG_ECO.push(0.3);LG_PRIZE.push(0.2);LG_REP.push([38, 3]);LG_CFG.push({po: {qf: 0, sf: 1, f: 1, b: 0}, down: 0, maxF: 1});
+ LG_N.push("Sakura Challenge");LG_SHORT.push("SKC");LG_GEN.push("Sakura Challenge");LG_LOC.push("Sakura Challenge");LG_C.push("JP");LG_LV.push(1);LG_ECO.push(0.3);LG_PRIZE.push(0.2);LG_REP.push([38, 3]);LG_CFG.push({po: {qf: 0, sf: 1, f: 1, b: 0}, down: 0, maxF: 1});
  [["Tsubame Kawasaki","TSU",10.0],["Kujaku Fukuoka","KJF",9.8],["Date Sendai","DTS",9.6],["Minato Kobe","MNK",9.4],["Miyabi Kyoto","MYK",9.2],["Kamome Yokohama","KMY",9.1],["Tanuki Saitama","TNS",9.0],["Kome Niigata","KMN",8.9],["Momotarō Okayama","MOK",8.7],["Higo Kumamoto","HGK",8.6]].forEach(([name,short,q],i)=>TEAM_DEFS.push({name,short,q,color:P[(i*5+10*3)%P.length],lg:10}));
- COUNTRIES.JP={n:"Japonia",gen:"Japonii",fl:"🇯🇵",lgs:[9, 10],cup:"Puchar Cesarza"};CTRY.push("JP");NAT_HOME.JP=0.86;
- LG_N.push("Superliga");LG_SHORT.push("SLB");LG_GEN.push("Superligi");LG_LOC.push("Superlidze");LG_C.push("BR");LG_LV.push(0);LG_ECO.push(0.6);LG_PRIZE.push(0.55);LG_REP.push([84, 6]);LG_CFG.push({po: {qf: 2, sf: 2, f: 2, b: 0}, down: 2, maxF: 2});
+ COUNTRIES.JP={n:"Japonia",gen:"Japonii",fl:"🇯🇵",lgs:[9, 10],cup:"Puchar Japonii"};CTRY.push("JP");NAT_HOME.JP=0.86;
+ LG_N.push("Liga Atlântica");LG_SHORT.push("LAT");LG_GEN.push("Ligi Atlântica");LG_LOC.push("Lidze Atlântica");LG_C.push("BR");LG_LV.push(0);LG_ECO.push(0.6);LG_PRIZE.push(0.55);LG_REP.push([84, 6]);LG_CFG.push({po: {qf: 2, sf: 2, f: 2, b: 0}, down: 2, maxF: 2});
  [["Garças Belo Horizonte","GBH",13.9],["Tucanos Contagem","TUC",13.6],["Capivaras Uberlândia","CPU",13.2],["Tamanduás Campinas","TMC",12.8],["Tubarões São Paulo","TSP",12.5],["Jaguatiricas Joinville","JGJ",12.2],["Araras Guarulhos","ARG",11.9],["Bem-te-vis São José","BTV",11.6],["Gaviões Suzano","GVS",11.3],["Ipês Maringá","IPM",11.0],["Candangos Brasília","CDB",10.7],["Sertanejos Montes Claros","SMC",10.4]].forEach(([name,short,q],i)=>TEAM_DEFS.push({name,short,q,color:P[(i*5+11*3)%P.length],lg:11}));
- LG_N.push("Superliga B");LG_SHORT.push("SBB");LG_GEN.push("Superligi B");LG_LOC.push("Superlidze B");LG_C.push("BR");LG_LV.push(1);LG_ECO.push(0.18);LG_PRIZE.push(0.1);LG_REP.push([34, 2]);LG_CFG.push({po: {qf: 2, sf: 2, f: 2, b: 0}, down: 0, maxF: 1});
+ LG_N.push("Liga Atlântica B");LG_SHORT.push("LAB");LG_GEN.push("Ligi Atlântica B");LG_LOC.push("Lidze Atlântica B");LG_C.push("BR");LG_LV.push(1);LG_ECO.push(0.18);LG_PRIZE.push(0.1);LG_REP.push([34, 2]);LG_CFG.push({po: {qf: 2, sf: 2, f: 2, b: 0}, down: 0, maxF: 1});
  [["Cariocas Rio de Janeiro","CRJ",9.8],["Gaivotas Niterói","GNI",9.6],["Pinhões Curitiba","PCU",9.5],["Gaúchos Porto Alegre","GPA",9.3],["Ilhéus Florianópolis","IFL",9.1],["Frevo Recife","FRV",8.9],["Jangadas Fortaleza","JFO",8.8],["Baianos Salvador","BSV",8.6],["Pequis Goiânia","PQG",8.5],["Canaviais Ribeirão Preto","CRP",8.3],["Marés Santos","MRS",8.2],["Cafeeiros Londrina","CFL",8.0]].forEach(([name,short,q],i)=>TEAM_DEFS.push({name,short,q,color:P[(i*5+12*3)%P.length],lg:12}));
  COUNTRIES.BR={n:"Brazylia",gen:"Brazylii",fl:"🇧🇷",lgs:[11, 12],cup:"Puchar Brazylii"};CTRY.push("BR");NAT_HOME.BR=0.88;
- LG_N.push("Ligue A");LG_SHORT.push("LA");LG_GEN.push("Ligue A");LG_LOC.push("Ligue A");LG_C.push("FR");LG_LV.push(0);LG_ECO.push(0.5);LG_PRIZE.push(0.5);LG_REP.push([74, 5]);LG_CFG.push({po: {qf: 2, sf: 2, f: 2, b: 0}, down: 1, maxF: null});
+ LG_N.push("Division Élite");LG_SHORT.push("DE1");LG_GEN.push("Division Élite");LG_LOC.push("Division Élite");LG_C.push("FR");LG_LV.push(0);LG_ECO.push(0.5);LG_PRIZE.push(0.5);LG_REP.push([74, 5]);LG_CFG.push({po: {qf: 2, sf: 2, f: 2, b: 0}, down: 1, maxF: null});
  [["Aigles Tours","AGT",12.9],["Cigales Montpellier","CGM",12.6],["Sangliers Chaumont","SGC",12.3],["Faucons Poitiers","FCP",12.0],["Corbeaux Tourcoing","CBT",11.7],["Mouettes Cannes","MTC",11.4],["Lézards Nice","LZN",11.2],["Lutèce Paris","LTP",11.0],["Flamants Narbonne","FLN",10.8],["Goélands Saint-Nazaire","GSN",10.6],["Renards Plessis-Robinson","RPR",10.4],["Dauphins Sète","DPS",10.2]].forEach(([name,short,q],i)=>TEAM_DEFS.push({name,short,q,color:P[(i*5+13*3)%P.length],lg:13}));
- LG_N.push("Ligue B");LG_SHORT.push("LB");LG_GEN.push("Ligue B");LG_LOC.push("Ligue B");LG_C.push("FR");LG_LV.push(1);LG_ECO.push(0.18);LG_PRIZE.push(0.1);LG_REP.push([32, 2]);LG_CFG.push({po: {qf: 0, sf: 2, f: 2, b: 0}, down: 0, maxF: null});
+ LG_N.push("Division Avenir");LG_SHORT.push("DE2");LG_GEN.push("Division Avenir");LG_LOC.push("Division Avenir");LG_C.push("FR");LG_LV.push(1);LG_ECO.push(0.18);LG_PRIZE.push(0.1);LG_REP.push([32, 2]);LG_CFG.push({po: {qf: 0, sf: 2, f: 2, b: 0}, down: 0, maxF: null});
  [["Violettes Toulouse","VTL",9.6],["Lions Lyon","LNL",9.4],["Calanques Marseille","CLM",9.3],["Vignerons Bordeaux","VGB",9.1],["Éléphants Nantes","ELN",9.0],["Hermines Rennes","HMR",8.8],["Cigognes Strasbourg","CGS",8.7],["Géants Lille","GTL",8.5],["Alpins Grenoble","ALG",8.4],["Moutardiers Dijon","MTD",8.2],["Champenois Reims","CPR",8.1],["Marins Le Havre","MLH",8.0]].forEach(([name,short,q],i)=>TEAM_DEFS.push({name,short,q,color:P[(i*5+14*3)%P.length],lg:14}));
  COUNTRIES.FR={n:"Francja",gen:"Francji",fl:"🇫🇷",lgs:[13, 14],cup:"Puchar Francji"};CTRY.push("FR");NAT_HOME.FR=0.55;
- LG_N.push("Volley League");LG_SHORT.push("BVL");LG_GEN.push("Volley League");LG_LOC.push("Volley League");LG_C.push("BE");LG_LV.push(0);LG_ECO.push(0.4);LG_PRIZE.push(0.4);LG_REP.push([66, 6]);LG_CFG.push({po: {qf: 0, sf: 2, f: 3, b: 0}, down: 1, maxF: null});
+ LG_N.push("Topklasse");LG_SHORT.push("TK");LG_GEN.push("Topklasse");LG_LOC.push("Topklasse");LG_C.push("BE");LG_LV.push(0);LG_ECO.push(0.4);LG_PRIZE.push(0.4);LG_REP.push([66, 6]);LG_CFG.push({po: {qf: 0, sf: 2, f: 3, b: 0}, down: 1, maxF: null});
  [["Zwaluwen Roeselare","ZWR",12.9],["Kraaien Maaseik","KRM",12.6],["Beren Menen","BRM",11.4],["Leeuwen Leuven","LWL",11.0],["Ajuinen Aalst","AJA",10.7],["Stropdragers Gent","STG",10.4],["Sinjoren Antwerpen","SJA",10.1],["Manneken Brussel","MKB",9.9],["Coqs Waremme","CQW",9.6],["Polders Gistel","PDG",9.4]].forEach(([name,short,q],i)=>TEAM_DEFS.push({name,short,q,color:P[(i*5+15*3)%P.length],lg:15}));
- LG_N.push("Liga B");LG_SHORT.push("BLB");LG_GEN.push("Ligi B");LG_LOC.push("Lidze B");LG_C.push("BE");LG_LV.push(1);LG_ECO.push(0.15);LG_PRIZE.push(0.08);LG_REP.push([28, 2]);LG_CFG.push({po: {qf: 0, sf: 2, f: 2, b: 0}, down: 0, maxF: null});
+ LG_N.push("Promotieklasse");LG_SHORT.push("PK");LG_GEN.push("Promotieklasse");LG_LOC.push("Promotieklasse");LG_C.push("BE");LG_LV.push(1);LG_ECO.push(0.15);LG_PRIZE.push(0.08);LG_REP.push([28, 2]);LG_CFG.push({po: {qf: 0, sf: 2, f: 2, b: 0}, down: 0, maxF: null});
  [["Reien Brugge","RBR",8.9],["Guldensporen Kortrijk","GSK",8.7],["Stokers Hasselt","SKH",8.6],["Maneblussers Mechelen","MBM",8.4],["Citadelle Namur","CTN",8.3],["Perron Liège","PRL",8.1],["Carolos Charleroi","CRC",8.0],["Doudou Mons","DDM",7.9],["Zeemeeuwen Oostende","ZMO",7.8],["Mijnwerkers Genk","MWG",7.6]].forEach(([name,short,q],i)=>TEAM_DEFS.push({name,short,q,color:P[(i*5+16*3)%P.length],lg:16}));
  COUNTRIES.BE={n:"Belgia",gen:"Belgii",fl:"🇧🇪",lgs:[15, 16],cup:"Puchar Belgii"};CTRY.push("BE");NAT_HOME.BE=0.55;
- LG_N.push("Super Liga");LG_SHORT.push("ISL");LG_GEN.push("Super Ligi");LG_LOC.push("Super Lidze");LG_C.push("IR");LG_LV.push(0);LG_ECO.push(0.45);LG_PRIZE.push(0.4);LG_REP.push([70, 5]);LG_CFG.push({po: {qf: 2, sf: 2, f: 3, b: 2}, down: 2, maxF: 1});
+ LG_N.push("Liga Zagros");LG_SHORT.push("LZG");LG_GEN.push("Ligi Zagros");LG_LOC.push("Lidze Zagros");LG_C.push("IR");LG_LV.push(0);LG_ECO.push(0.45);LG_PRIZE.push(0.4);LG_REP.push([70, 5]);LG_CFG.push({po: {qf: 2, sf: 2, f: 3, b: 2}, down: 2, maxF: 1});
  [["Simorgh Tehran","SMT",12.8],["Zayandeh Isfahan","ZYI",12.5],["Shahin Tabriz","SHT",12.2],["Toos Mashhad","TSM",11.9],["Hafez Shiraz","HFS",11.6],["Daryacheh Urmia","DYU",11.3],["Alborz Qazvin","ABQ",11.0],["Karun Ahvaz","KRA",10.7],["Damavand Karaj","DMK",10.4],["Golestan Gorgan","GLG",10.1],["Kavir Kerman","KVK",9.9],["Rey Tehran","RYT",9.7]].forEach(([name,short,q],i)=>TEAM_DEFS.push({name,short,q,color:P[(i*5+17*3)%P.length],lg:17}));
  LG_N.push("1. Liga");LG_SHORT.push("IR1");LG_GEN.push("1. Ligi");LG_LOC.push("1. Lidze");LG_C.push("IR");LG_LV.push(1);LG_ECO.push(0.15);LG_PRIZE.push(0.08);LG_REP.push([30, 2]);LG_CFG.push({po: {qf: 0, sf: 2, f: 2, b: 0}, down: 0, maxF: 1});
  [["Ekbatan Hamadan","EKH",9.2],["Markazi Arak","MKA",9.0],["Gilan Rasht","GLR",8.9],["Badgir Yazd","BGY",8.7],["Soltanieh Zanjan","SLZ",8.6],["Sabalan Ardabil","SBA",8.4],["Bisotun Kermanshah","BSK",8.3],["Khalij Bandar Abbas","KBA",8.2],["Namak Qom","NKQ",8.0],["Mazandaran Sari","MZS",7.9],["Bandar Bushehr","BBU",7.8],["Kumis Semnan","KMS",7.8]].forEach(([name,short,q],i)=>TEAM_DEFS.push({name,short,q,color:P[(i*5+18*3)%P.length],lg:18}));

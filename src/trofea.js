@@ -5,8 +5,8 @@ const TROF_T=t=>/(wygrywa |zdobywa |Mistrzem ligi juniorów)/.test(String(t||'')
 function trName(tx){const s=stripEmoji(String(tx)).replace(/\p{Regional_Indicator}{2}\s*/gu,'');let m=s.match(/wygrywa (.+?) w sezonie/)||s.match(/wygrywa (.+?)!/)||s.match(/zdobywa (.+?)!/)||s.match(/wygrywa (.+?)\.?$/);if(m)return m[1].trim();if(/juniorów/.test(s))return TL('Liga juniorów','Junior league');return TL('Trofeum','Trophy');}
 // migawka w chwili wysłania: finał (wynik), czołówka ligi, najlepsi zawodnicy sezonu
 function trPayload(tx,ids){const s=S();const ch=ids[0];const P={k:'trofeum',ch,comp:trName(tx),n:s?s.n:null};
-  try{if(/Ligę Mistrzów/.test(tx)&&s.euro&&s.euro.cl&&s.euro.cl.ff){const f=s.euro.cl.ff[3];if(f&&f.res)P.fin={h:f.h,a:f.a,sw:f.res.sw.slice()};const b=s.euro.cl.ff[2];if(b&&b.res)P.bronze=rw(b);}}catch(e){}
-  try{if(/Puchar CEV/.test(tx)&&s.euro&&s.euro.cev){const cr=s.euro.cev.rounds[s.euro.cev.rounds.length-1];const t=cr&&cr.ties&&cr.ties[0];if(t)P.fin={h:t.a,a:t.b,two:1};}}catch(e){}
+  try{if(/Puchar Europy/.test(tx)&&s.euro&&s.euro.cl&&s.euro.cl.ff){const f=s.euro.cl.ff[3];if(f&&f.res)P.fin={h:f.h,a:f.a,sw:f.res.sw.slice()};const b=s.euro.cl.ff[2];if(b&&b.res)P.bronze=rw(b);}}catch(e){}
+  try{if(/Puchar Kontynentalny/.test(tx)&&s.euro&&s.euro.cev){const cr=s.euro.cev.rounds[s.euro.cev.rounds.length-1];const t=cr&&cr.ties&&cr.ties[0];if(t)P.fin={h:t.a,a:t.b,two:1};}}catch(e){}
   try{if(s.cups)for(const c in s.cups){const C=s.cups[c];if(C.champ===ch&&C.rounds&&C.rounds.length){const L=C.rounds[C.rounds.length-1];const t=L&&L.ties&&L.ties.find(x=>x.h===ch||x.a===ch);if(t&&t.res)P.fin={h:t.h,a:t.a,sw:(t.res.sw||t.res).slice?(t.res.sw||t.res).slice():null};}}}catch(e){}
   try{const lg=lgOf(ch);const fin=s.lgFinal&&s.lgFinal[lg];if(fin)P.lgTop=fin.slice(0,3);P.lg=lg;P.lgPos=fin?fin.indexOf(ch)+1:null;}catch(e){}
   try{const ps=s.ps||{};P.tops=(TEAMS[ch].players||[]).filter(p=>ps[p.id]&&ps[p.id].pts).sort((a,b)=>ps[b.id].pts-ps[a.id].pts).slice(0,3).map(p=>({id:p.id,pts:ps[p.id].pts,m:ps[p.id].m||0}));}catch(e){}

@@ -1,10 +1,10 @@
-// ===== Puchary europejskie (kluby z europejskich krajów gry): Liga Mistrzów i Puchar CEV =====
-// miejsca w pucharach według rankingu CEV (sezon 2026/27): Włochy i Polska po 3 w Lidze Mistrzów, Niemcy i Turcja po 2, Francja i Belgia po 1;
+// ===== Puchary europejskie (kluby z europejskich krajów gry): Puchar Europy i Puchar Kontynentalny =====
+// miejsca w pucharach według rankingu europejskiego (sezon 2026/27): Włochy i Polska po 3 w Pucharze Europy, Niemcy i Turcja po 2, Francja i Belgia po 1;
 // Japonia, Brazylia i Iran nie grają w pucharach europejskich
 const EU_CL={IT:3,PL:3,DE:2,TR:2,FR:1,BE:1},EU_CEV={IT:3,PL:3,DE:2,TR:2,FR:2,BE:2,CZ:2};
-// Liga Mistrzów: 12 drużyn (po 3 z najwyższej ligi każdego kraju), 3 grupy po 4 (mecz i rewanż), do ćwierćfinału: zwycięzcy i drugie miejsca grup + 2 najlepsze trzecie;
+// Puchar Europy: 12 drużyn (po 3 z najwyższej ligi każdego kraju), 3 grupy po 4 (mecz i rewanż), do ćwierćfinału: zwycięzcy i drugie miejsca grup + 2 najlepsze trzecie;
 // ćwierćfinały mecz i rewanż (złoty set przy 1:1 w meczach), turniej finałowy czterech drużyn w maju.
-// Puchar CEV: 16 drużyn (po 4 z kraju: zdobywca pucharu krajowego i kolejne drużyny z tabeli), 1/8, ćwierćfinał, półfinał i finał — mecz i rewanż ze złotym setem.
+// Puchar Kontynentalny: 16 drużyn (po 4 z kraju: zdobywca pucharu krajowego i kolejne drużyny z tabeli), 1/8, ćwierćfinał, półfinał i finał — mecz i rewanż ze złotym setem.
 const EU_PRIZE={cl:{in:300000,win:50000,QF:200000,FF:400000,F:300000,champ:1000000},cev:{in:100000,win:25000,R8:60000,QF:100000,SF:150000,champ:400000}};
 function euroWeeks(s){const out=[];for(let i=0;i<s.rdates.length-1;i++){const d=s.rdates[i];if(dow(d)!==6)continue;if(daysBetween(d,s.rdates[i+1])<7)continue;const md=d.slice(5);if((md>='12-14'&&md<='12-31')||md<='01-04')continue;out.push(d);}return out;}
 function euroQual(){const lf=SAVE.lastFinal||{},cc=SAVE.lastCupCh||{};const cl=[],cev=[];
@@ -24,7 +24,7 @@ function euroInit(s){const W=euroWeeks(s);if(W.length<6)return;const pick=(k,n)=
   const cevT=q.cev.slice().sort((a,b)=>SAVE.ai[b].rep-SAVE.ai[a].rep);const r16=[];const top=cevT.slice(0,8),bot=cevT.slice(8).sort(()=>R()-0.5);
   for(let k=0;k<8;k++)if(top[k]!=null&&bot[k]!=null)r16.push(tie2(bot[k],top[k],thu[0],thu[1]));
   s.euro={cl:{teams:q.cl,groups:G,gm,qf:null,ff:null,qfD:[tue[6],tue[7]],ffD:[`${Y}-05-15`,`${Y}-05-16`],champ:null},cev:{teams:q.cev,rounds:[{st:'R8',ties:r16}],dates:thu,champ:null}};
-  for(const t of q.cl.concat(q.cev))if(t===SAVE.team){const cl=q.cl.includes(t);money(cl?EU_PRIZE.cl.in:EU_PRIZE.cev.in,'Nagrody');finLog(`${cl?'Liga Mistrzów':'Puchar CEV'}: premia za udział`,cl?EU_PRIZE.cl.in:EU_PRIZE.cev.in);news(`🇪🇺 Gramy w ${cl?'Lidze Mistrzów':'Pucharze CEV'}!`);}}
+  for(const t of q.cl.concat(q.cev))if(t===SAVE.team){const cl=q.cl.includes(t);money(cl?EU_PRIZE.cl.in:EU_PRIZE.cev.in,'Nagrody');finLog(`${cl?'Puchar Europy':'Puchar Kontynentalny'}: premia za udział`,cl?EU_PRIZE.cl.in:EU_PRIZE.cev.in);news(`🇪🇺 Gramy w ${cl?'Pucharze Europy':'Pucharze Kontynentalnym'}!`);}}
 // złoty set (do 15, przewaga 2): szansa według siły drużyn
 function goldenSet(a,b){const d=(teamStrength(TEAMS[a])-teamStrength(TEAMS[b]))/6;const pa=1/(1+Math.exp(-d));const w=R()<pa?a:b;let hi=15,lo=7+Math.floor(R()*7);if(R()<0.25){hi=16+Math.floor(R()*3);lo=hi-2;}return {w,sc:[hi,lo]};}
 function tieWinner(t){if(!t.legs[0]||!t.legs[1])return null;const w1=t.legs[0].sw[0]>t.legs[0].sw[1]?t.legs[0].h:t.legs[0].a,w2=t.legs[1].sw[0]>t.legs[1].sw[1]?t.legs[1].h:t.legs[1].a;
@@ -57,20 +57,20 @@ function euroTick(d){const s=S();if(!s||!s.euro)return;const E=s.euro,me=SAVE.te
 function clToQF(){const C=S().euro.cl;const tabs=[0,1,2].map(clTable);const win=tabs.map(t=>t[0].i),sec=tabs.map(t=>t[1].i);const th=tabs.map(t=>t[2]).sort((a,b)=>b.w-a.w||b.pts-a.pts).slice(0,2).map(x=>x.i);
   const seeds=win.concat([sec.sort((a,b)=>SAVE.ai[b].rep-SAVE.ai[a].rep)[0]]);const others=sec.filter(i=>!seeds.includes(i)).concat(th).sort(()=>R()-0.5);
   C.qf=seeds.map((h,k)=>tie2(others[k],h,C.qfD[0],C.qfD[1]));
-  for(const g of [0,1,2])for(const r of tabs[g])if(r.i===SAVE.team){const ok=C.qf.some(t=>t.a===r.i||t.b===r.i);news(ok?'🇪🇺 Wychodzimy z grupy Ligi Mistrzów — ćwierćfinał!':'🇪🇺 Odpadamy w fazie grupowej Ligi Mistrzów.');if(ok)euroPay('cl','QF');}}
+  for(const g of [0,1,2])for(const r of tabs[g])if(r.i===SAVE.team){const ok=C.qf.some(t=>t.a===r.i||t.b===r.i);news(ok?'🇪🇺 Wychodzimy z grupy Pucharu Europy — ćwierćfinał!':'🇪🇺 Odpadamy w fazie grupowej Pucharu Europy.');if(ok)euroPay('cl','QF');}}
 function clToFF(){const C=S().euro.cl;const w=C.qf.map(tieWinner).sort((a,b)=>SAVE.ai[b].rep-SAVE.ai[a].rep);
   C.ff=[{st:'SF',h:w[0],a:w[3],d:C.ffD[0],res:null},{st:'SF',h:w[1],a:w[2],d:C.ffD[0],res:null},{st:'B',h:null,a:null,d:C.ffD[1],res:null},{st:'F',h:null,a:null,d:C.ffD[1],res:null}];
-  if(w.includes(SAVE.team)){news('🇪🇺 Jesteśmy w turnieju finałowym Ligi Mistrzów!');euroPay('cl','FF');}
-  if(C.qf.some(t=>t.a===SAVE.team||t.b===SAVE.team)&&!w.includes(SAVE.team))news('🇪🇺 Odpadamy w ćwierćfinale Ligi Mistrzów.');}
+  if(w.includes(SAVE.team)){news('🇪🇺 Jesteśmy w turnieju finałowym Pucharu Europy!');euroPay('cl','FF');}
+  if(C.qf.some(t=>t.a===SAVE.team||t.b===SAVE.team)&&!w.includes(SAVE.team))news('🇪🇺 Odpadamy w ćwierćfinale Pucharu Europy.');}
 function rw(g){return g.res.sw[0]>g.res.sw[1]?g.h:g.a;}function rl(g){return g.res.sw[0]>g.res.sw[1]?g.a:g.h;}
 function clFFStep(){const C=S().euro.cl;const [s1,s2,b,f]=C.ff;if(s1.res&&s2.res&&f.h==null){f.h=rw(s1);f.a=rw(s2);b.h=rl(s1);b.a=rl(s2);}
-  if(f.res&&C.champ==null){C.champ=rw(f);const ch=C.champ;SAVE.ai[ch].rep=Math.min(100,SAVE.ai[ch].rep+5);news(`🏆🇪🇺 ${TEAMS[ch].name} wygrywa Ligę Mistrzów!${ch===SAVE.team?' Jesteśmy najlepsi w Europie!':''}`);
-    if(rl(f)===SAVE.team)euroPay('cl','F');if(ch===SAVE.team){euroPay('cl','champ');euroTrophy('Liga Mistrzów');}}}
+  if(f.res&&C.champ==null){C.champ=rw(f);const ch=C.champ;SAVE.ai[ch].rep=Math.min(100,SAVE.ai[ch].rep+5);news(`🏆🇪🇺 ${TEAMS[ch].name} wygrywa Puchar Europy!${ch===SAVE.team?' Jesteśmy najlepsi w Europie!':''}`);
+    if(rl(f)===SAVE.team)euroPay('cl','F');if(ch===SAVE.team){euroPay('cl','champ');euroTrophy('Puchar Europy');}}}
 function cevNext(){const E=S().euro.cev;const cr=E.rounds[E.rounds.length-1];const w=cr.ties.map(tieWinner);const nx={R8:'QF',QF:'SF',SF:'F'}[cr.st];
-  if(cr.ties.some(t=>t.a===SAVE.team||t.b===SAVE.team)){if(w.includes(SAVE.team)){euroPay('cev',cr.st);if(nx)news(`🇪🇺 Awans w Pucharze CEV (${nx==='F'?'finał':nx==='SF'?'półfinał':'ćwierćfinał'})!`);}else news('🇪🇺 Odpadamy z Pucharu CEV.');}
-  if(!nx){E.champ=w[0];SAVE.ai[w[0]].rep=Math.min(100,SAVE.ai[w[0]].rep+3);news(`🏆🇪🇺 ${TEAMS[w[0]].name} zdobywa Puchar CEV!`);if(w[0]===SAVE.team){euroPay('cev','champ');euroTrophy('Puchar CEV');}return;}
+  if(cr.ties.some(t=>t.a===SAVE.team||t.b===SAVE.team)){if(w.includes(SAVE.team)){euroPay('cev',cr.st);if(nx)news(`🇪🇺 Awans w Pucharze Kontynentalnym (${nx==='F'?'finał':nx==='SF'?'półfinał':'ćwierćfinał'})!`);}else news('🇪🇺 Odpadamy z Pucharu Kontynentalnego.');}
+  if(!nx){E.champ=w[0];SAVE.ai[w[0]].rep=Math.min(100,SAVE.ai[w[0]].rep+3);news(`🏆🇪🇺 ${TEAMS[w[0]].name} zdobywa Puchar Kontynentalny!`);if(w[0]===SAVE.team){euroPay('cev','champ');euroTrophy('Puchar Kontynentalny');}return;}
   const k=E.rounds.length;const ties=[];const p=w.sort(()=>R()-0.5);for(let i=0;i<p.length;i+=2)ties.push(tie2(p[i],p[i+1],E.dates[k*2],E.dates[k*2+1]));E.rounds.push({st:nx,ties});}
-function euroPay(comp,key){const v=EU_PRIZE[comp][key];if(!v||SAVE.team==null)return;money(v,'Nagrody');finLog(`${comp==='cl'?'Liga Mistrzów':'Puchar CEV'}: ${key==='champ'?'zwycięstwo':'awans'}`,v);}
+function euroPay(comp,key){const v=EU_PRIZE[comp][key];if(!v||SAVE.team==null)return;money(v,'Nagrody');finLog(`${comp==='cl'?'Puchar Europy':'Puchar Kontynentalny'}: ${key==='champ'?'zwycięstwo':'awans'}`,v);}
 function euroTrophy(t){const co=coach();if(co){co.trophies=co.trophies||[];co.trophies.push(`🏆 ${t} ${sLabel(S().n)} (${TEAMS[SAVE.team].name})`);}if(SAVE.board)SAVE.board.conf=Math.min(100,SAVE.board.conf+15);}
 function euroMyResult(c,res){const s=S(),E=s.euro;if(!E)return;const won=(res.sw[0]>res.sw[1])===(res.h===SAVE.team);if(won)euroPay(c.comp,'win');
   if(c.comp==='cl'&&c.st==='G'){E.cl.gm[c.gi].res=res;}
@@ -87,9 +87,9 @@ function euroView(){const s=S();const E=s.euro;if(!E)return '<div class="card"><
   const tieRow=t=>{const w=tieWinner(t);const L=t.legs.map(r=>r?`${r.h===t.a?r.sw[0]+':'+r.sw[1]:r.sw[1]+':'+r.sw[0]}`:'–').join(', ');return `<div class="cupt ${t.a===me||t.b===me?'mine':''}"><span class="${w===t.a?'b':''}">${nm(t.a)}</span><b>${L}${t.gs?`<br><small>złoty set ${t.gs.w===t.a?t.gs.sc.join(':'):t.gs.sc.slice().reverse().join(':')}</small>`:''}</b><span class="${w===t.b?'b':''}">${nm(t.b)}</span></div>`;};
   const grp=E.cl.groups.map((g,k)=>`<div class="eug"><h3>Grupa ${'ABC'[k]}</h3><table class="tbl small"><tr><th></th><th>Drużyna</th><th>W</th><th>P</th><th>Pkt</th><th>Sety</th></tr>${clTable(k).map((r,j)=>`<tr class="${r.i===me?'me':''}"><td>${j+1}</td><td class="l">${nm(r.i)}</td><td>${r.w}</td><td>${r.l}</td><td><b>${r.pts}</b></td><td>${r.sw}:${r.sl}</td></tr>`).join('')}</table></div>`).join('');
   const ff=E.cl.ff?`<h3>Turniej finałowy (${fmtDMY(E.cl.ffD[0])}–${fmtDMY(E.cl.ffD[1])})</h3>${E.cl.ff.filter(g=>g.h!=null).map(g=>`<div class="cupt ${g.h===me||g.a===me?'mine':''}"><span>${{SF:'Półfinał',B:'O 3. miejsce',F:'Finał'}[g.st]}: ${nm(g.h)}</span><b>${g.res?g.res.sw.join(':'):'–'}</b><span>${nm(g.a)}</span></div>`).join('')}`:'';
-  return `<div class="card"><h2>🇪🇺 Liga Mistrzów ${E.cl.champ!=null?`<small>· 🏆 ${tName(E.cl.champ)}</small>`:''}</h2><p class="small mut">12 drużyn z najwyższych lig (po 3 z kraju). Grupy: mecz i rewanż (${E.cl.gm.length?fmtDMY(E.cl.gm[0].d)+' – '+fmtDMY(E.cl.gm[E.cl.gm.length-1].d):''}); do ćwierćfinału wchodzą zwycięzcy i drugie drużyny grup oraz 2 najlepsze z trzecich miejsc. Ćwierćfinały mecz i rewanż, przy 1:1 w meczach decyduje złoty set do 15. Na koniec turniej finałowy czterech drużyn.</p>
+  return `<div class="card"><h2>🇪🇺 Puchar Europy ${E.cl.champ!=null?`<small>· 🏆 ${tName(E.cl.champ)}</small>`:''}</h2><p class="small mut">12 drużyn z najwyższych lig (po 3 z kraju). Grupy: mecz i rewanż (${E.cl.gm.length?fmtDMY(E.cl.gm[0].d)+' – '+fmtDMY(E.cl.gm[E.cl.gm.length-1].d):''}); do ćwierćfinału wchodzą zwycięzcy i drugie drużyny grup oraz 2 najlepsze z trzecich miejsc. Ćwierćfinały mecz i rewanż, przy 1:1 w meczach decyduje złoty set do 15. Na koniec turniej finałowy czterech drużyn.</p>
    <div class="eugs">${grp}</div>${E.cl.qf?`<h3>Ćwierćfinały (${fmtDMY(E.cl.qfD[0])} i ${fmtDMY(E.cl.qfD[1])})</h3>${E.cl.qf.map(tieRow).join('')}`:''}${ff}</div>
-   <div class="card"><h2>🇪🇺 Puchar CEV ${E.cev.champ!=null?`<small>· 🏆 ${tName(E.cev.champ)}</small>`:''}</h2><p class="small mut">16 drużyn: zdobywcy pucharów krajowych i kolejne drużyny z tabel najwyższych lig (po 4 z kraju). Wszystkie rundy mecz i rewanż ze złotym setem.</p>
+   <div class="card"><h2>🇪🇺 Puchar Kontynentalny ${E.cev.champ!=null?`<small>· 🏆 ${tName(E.cev.champ)}</small>`:''}</h2><p class="small mut">16 drużyn: zdobywcy pucharów krajowych i kolejne drużyny z tabel najwyższych lig (po 4 z kraju). Wszystkie rundy mecz i rewanż ze złotym setem.</p>
    ${E.cev.rounds.slice().reverse().map(r=>`<h3>${{R8:'1/8 finału',QF:'Ćwierćfinał',SF:'Półfinał',F:'Finał'}[r.st]} <small class="mut">· ${fmtDMY(r.ties[0].d[0])} i ${fmtDMY(r.ties[0].d[1])}</small></h3>${r.ties.map(tieRow).join('')}`).join('')}</div>`;}
 
-function euroLab(c){return (c.comp==='cl'?'Liga Mistrzów':'Puchar CEV')+' · '+({G:'faza grupowa',QF:'ćwierćfinał',FF:'turniej finałowy',R8:'1/8 finału',SF:'półfinał',F:'finał'}[c.st]||'')+(c.leg!=null?(c.leg?' (rewanż)':' (1. mecz)'):'');}
+function euroLab(c){return (c.comp==='cl'?'Puchar Europy':'Puchar Kontynentalny')+' · '+({G:'faza grupowa',QF:'ćwierćfinał',FF:'turniej finałowy',R8:'1/8 finału',SF:'półfinał',F:'finał'}[c.st]||'')+(c.leg!=null?(c.leg?' (rewanż)':' (1. mecz)'):'');}

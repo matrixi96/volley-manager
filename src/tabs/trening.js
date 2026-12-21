@@ -109,7 +109,7 @@ function resetWeek(){ensTrn().week=defWeek();save();render();}
 function planWarnings(days,md){const out=[];let n=0,sil=0,int=0;
   for(const d of days){const p=dayPlan(d,md);const u=p.filter(Boolean);n+=u.filter(x=>TR_UNITS[x].load>0).length;sil+=u.filter(x=>x==='sil').length;int+=u.filter(x=>x==='int').length;
     if(md.has(addDays(d,-1))&&!md.has(d)&&!u.includes('reg')&&u.filter(x=>TR_UNITS[x].load>3).length>=2)out.push(`${fmtShort(d)}: dzień po meczu bez regeneracji — zawodnicy nie odzyskają świeżości.`);
-    if(md.has(addDays(d,1))&&u.includes('sil'))out.push(`${fmtShort(d)}: trening siłowy dzień przed meczem — zawodnicy wyjdą na boisko zmęczeni.`);}
+    if(md.has(addDays(d,1))&&u.includes('sil'))out.push(LANG==='en'?`${fmtShort(d)}: strength training the day before a match — players will be tired on court.`:`${fmtShort(d)}: trening siłowy dzień przed meczem — zawodnicy wyjdą na boisko zmęczeni.`);}
   if(n>17)out.push(`${n} ciężkich jednostek w tygodniu: duże ryzyko przemęczenia i urazów.`);
   if(n<7)out.push(`Tylko ${n} jednostek treningowych w tygodniu: zawodnicy będą się rozwijać bardzo wolno.`);
   if(!sil)out.push('Brak treningu siłowego: cechy fizyczne nie będą rosły.');
@@ -402,7 +402,7 @@ function trxCoach(){const m=clubMods(SAVE.team);
 // ================= ZAKŁADKA TRENING (jedna linia podzakładek), OBÓZ PRZEZ POCZTĘ, ZAWODNICY NA KADRZE =================
 
 // ---------- REPREZENTACJE: kto jest „na kadrze” ----------
-// Zawodnik powołany na letni turniej (Liga Narodów, ME/MŚ/igrzyska) jest poza klubem od 10 dni przed pierwszym meczem
+// Zawodnik powołany na letni turniej (Turniej Narodów, ME/MŚ/igrzyska) jest poza klubem od 10 dni przed pierwszym meczem
 // swojej kadry do 10 dni po jej ostatnim meczu (urlop). W tym czasie nie trenuje w klubie, nie jedzie na obóz i nie gra sparingów.
 const NT_PREP=10,NT_REST=10;
 function ntGames(cp,c){return cp.gm.concat(cp.ko).filter(x=>x.h===c||x.a===c);}

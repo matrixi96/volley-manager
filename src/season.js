@@ -104,7 +104,7 @@ function finishMatch(m){
 }
 function storeLast(m,c){try{const me=m.sides[0];const T=teamTotals(me);const w=m.sides[m.winner];const mvp=w.pl.slice().sort((a,b)=>mvpScore(b)-mvpScore(a))[0];
   const r=resultOf(m,c.h,c.a);const won=m.winner===0;const sc=c.h===SAVE.team?r.sw[0]+':'+r.sw[1]:r.sw[1]+':'+r.sw[0];const op=TEAMS[c.h===SAVE.team?c.a:c.h];
-  news(`${won?'✅ Wygrana':'❌ Porażka'} ${sc} z ${op.short} (${c.kind==='spar'?'sparing':c.kind==='po'?'play-off':c.kind==='cup'?'puchar':c.kind==='euro'?(c.comp==='cl'?'Liga Mistrzów':'Puchar CEV'):'liga'}) · MVP: ${mvp?mvp.first+' '+mvp.last:'—'}`);
+  news(`${won?'✅ Wygrana':'❌ Porażka'} ${sc} z ${op.short} (${c.kind==='spar'?'sparing':c.kind==='po'?'play-off':c.kind==='cup'?'puchar':c.kind==='euro'?(c.comp==='cl'?'Puchar Europy':'Puchar Kontynentalny'):'liga'}) · MVP: ${mvp?mvp.first+' '+mvp.last:'—'}`);
   if(c.kind==='liga'){const ld=leagueTable()[0].i;if(SAVE.lastLeader!==ld){SAVE.lastLeader=ld;news(`🏆 ${TEAMS[ld].name} ${ld===SAVE.team?'— jesteśmy liderem ligi!':'nowym liderem ligi'}`);}}
   let top=null;try{for(const p of me.pl){const lr=liveRating(p);if(lr!=null&&(!top||lr>top.r))top={n:p.last,r:Math.round(lr*10)/10};}}catch(e){}
   SAVE.lastMatch={h:c.h,a:c.a,sets:r.sets,sw:r.sw,d:today(),home:c.h===SAVE.team,att:m.att||0,mvp:mvp?mvp.last:'',top,kind:c.kind,k:c.kind==='liga'?S().round:null,atk:T.att?Math.round(T.kill/T.att*100):0,blk:T.blk,ace:T.ace};}catch(e){}}
@@ -199,7 +199,7 @@ function poFinal(po,seed,c){const ser=st=>po.series.filter(x=>x.st===st);const F
   const top=[seriesWinner(F),seriesLoser(F)].concat(B?[seriesWinner(B),seriesLoser(B)]:ser('SF').map(seriesLoser).sort((a,b)=>r(a)-r(b)));
   const qfL=ser('QF').map(seriesLoser).sort((a,b)=>r(a)-r(b));const used=new Set(top.concat(qfL));
   return top.concat(qfL,seed.filter(i=>!used.has(i)&&!isYT(i)),seed.filter(i=>isYT(i)));}
-// baraż o utrzymanie (SuperLega): cztery ostatnie drużyny grają każdy z każdym, z punktami bonusowymi za miejsce (3/2/1/0); ostatnia spada
+// baraż o utrzymanie (Lega Oro): cztery ostatnie drużyny grają każdy z każdym, z punktami bonusowymi za miejsce (3/2/1/0); ostatnia spada
 function playout(fin,l){const pool=fin.filter(i=>!isYT(i)).slice(-4);if(pool.length<4)return;const pts={};pool.forEach((i,k)=>pts[i]=3-k);const res=[];
   for(let a=0;a<4;a++)for(let b=a+1;b<4;b++){const g=simFixture(pool[a],pool[b],true);const hw=g.sw[0]>g.sw[1];const lsets=Math.min(g.sw[0],g.sw[1]);pts[hw?pool[a]:pool[b]]+=lsets===2?2:3;if(lsets===2)pts[hw?pool[b]:pool[a]]+=1;res.push(g);}
   const ord=pool.slice().sort((a,b)=>pts[b]-pts[a]||pool.indexOf(a)-pool.indexOf(b));const st=fin.length-4-fin.filter(i=>isYT(i)).length;ord.forEach((i,k)=>fin[st+k]=i);
