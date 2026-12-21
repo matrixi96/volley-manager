@@ -136,7 +136,7 @@ function hCalendar(){const ev=myEvents();const s=S();const tr=SAVE.training?(TRA
 function hvForm(i,n){const f=teamForm(i).slice(-(n||5));return `<span class="hvf">${f.map(w=>`<i class="${w?'w':'l'}">${w?'W':'P'}</i>`).join('')||'<small class="mut">brak meczów</small>'}</span>`;}
 function hvPos(i){const s=S();if(!(s.phase==='liga'||s.phase==='po'||s.phase==='end'))return '';const k=leagueTable().findIndex(x=>x.i===i)+1;return k?`${k}. w tabeli`:'';}
 function hvNotes(c,op){const out=[];const lu=SAVE.lineup||{};const t=myTeam();const ids=Object.values(lu);
-  const tired=t.players.filter(p=>ids.includes(p.id)&&frOf(p)<60);if(tired.length)out.push(`${tired.length} ${tired.length===1?'zawodnik':'zawodników'} z podstawy jest zmęczonych (${tired.slice(0,3).map(p=>esc(p.last)).join(', ')}) — rozważ zmianę.`);
+  const tired=t.players.filter(p=>ids.includes(p.id)&&frOf(p)<60);if(tired.length)out.push(((typeof LANG!=='undefined'&&LANG==='en')?`${tired.length} ${tired.length===1?'starter is':'starters are'} tired (${tired.slice(0,3).map(p=>esc(p.last)).join(', ')}) — consider a change.`:`${tired.length} ${tired.length===1?'zawodnik':'zawodników'} z podstawy jest zmęczonych (${tired.slice(0,3).map(p=>esc(p.last)).join(', ')}) — rozważ zmianę.`));
   const inj=t.players.filter(p=>ids.includes(p.id)&&p.inj);if(inj.length)out.push(`W składzie są kontuzjowani: ${inj.map(p=>esc(p.last)).join(', ')}.`);
   const s=S();let h2h=null;for(const rd of s.results||[])for(const g of rd)if((g.h===SAVE.team&&g.a===op)||(g.a===SAVE.team&&g.h===op))h2h=g;
   if(h2h){const me=h2h.h===SAVE.team;const won=(h2h.sw[0]===3)===me;out.push(`Ostatnio ${won?'wygraliśmy':'przegraliśmy'} z nimi ${me?h2h.sw[0]+':'+h2h.sw[1]:h2h.sw[1]+':'+h2h.sw[0]}.`);}

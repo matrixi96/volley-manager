@@ -173,6 +173,13 @@ function canSellAI(p){if(p.loan)return false;const t=TEAMS[p.tm];return posCount
 let FA_LV=null;function faLd(p){const d=today();if(!FA_LV||FA_LV.d!==d){const c=tmCountry(SAVE.team);const L=allLgs().filter(l=>lgCountry(l)===c).sort((a,b)=>a-b);
     FA_LV={d,L:L.map(l=>{const T=lgTeams(l);return [l,T.length?T.reduce((a,t)=>a+teamStrength(t),0)/T.length:0];})};}
   const r=rating(p);const fit=FA_LV.L.find(([l,a])=>r>=a-2);const fl=fit?fit[0]:myLg();return Math.max(0,myLg()-fl);}
+// wolny zawodnik a poziom ligi — ta sama zasada co przy klubach komputera (faSignAI): gra w lidze na swoim poziomie;
+// niżej schodzi dopiero, gdy był już bez klubu w poprzednim oknie, po słabym sezonie albo jako weteran (30+), i to najwyżej ok. 11 pkt poziomu odniesienia
+function faCanDrop(p){const bad=p.lsR&&p.lsR[0]<-0.25;return !!(bad||p.age>=30||(p.faW||0)>=1);}
+function faLvlOK(p,lg){if(!p||p.tm>=0||SAVE.team==null)return true;const LA=allLgs().map(lgRef);const tops=LA.slice().sort((a,b)=>b-a);const r=rating(p);
+  const idealRef=tops.find(x=>r>=x-4)||tops[tops.length-1];const my=LA[lg==null?myLg():lg];return !(my<idealRef-(faCanDrop(p)?11:1.5));}
+function faLvlWhy(p){const pl=`${p.first} ${p.last} szuka klubu w lidze na swoim poziomie — ${LG_N[myLg()]} to dla niego za nisko.${faCanDrop(p)?'':' Może zmienić zdanie, jeśli zostanie bez klubu na dłużej.'}`;
+  const en=`${p.first} ${p.last} is looking for a club in a league at his level — ${LG_N[myLg()]} is too low for him.${faCanDrop(p)?'':' He may change his mind if he stays without a club for longer.'}`;return typeof LANG!=='undefined'&&LANG==='en'?en:pl;}
 function wageNeeded(p){if(p.tm===SAVE.team)return round5k(wageDemand(p)*negF()*(1+(p.raiseReq||0)));const my=SAVE.ai[SAVE.team].rep;const cur=p.tm>=0?SAVE.ai[p.tm].rep:0;const ld=p.tm>=0?Math.max(0,lgGap(myLg(),lgOf(p.tm))):faLd(p);return round5k(wageDemand(p)*(p.tm<0?0.9:cur>my+10?1.15:1)*(1+0.35*ld)*negF());}
 function contractEndFor(years){const s=S();return (s.phase==='off'?s.n-1:s.n)+years;}
 function movePlayer(p,tm){if(ST_C){delete ST_C[p.tm];delete ST_C[tm];}p.tm=tm;if(tm>=0&&typeof S==='function'&&S())p.jn=S().n;if(tm>=0)assignNum(p,tm);syncTeams();}
@@ -185,6 +192,7 @@ function makeOffer(pid,fee,wage,years){if(SAVE.trBan)return tradeMsg(false,'Zarz
   if(p.tm>=0){const club=TEAMS[p.tm].name;
     const ask=Math.round(askingPrice(p)*(1.05-cA('neg')/200)/10000)*10000;if(fee<ask)return tradeMsg(false,`${club} odrzuca ofertę. Oczekuje co najmniej ${fmt(ask)}.`);}
   if(SAVE.fin.bal-fee<-500000)return tradeMsg(false,'Za mało pieniędzy. Dopuszczalny debet to 500 tys. zł.');
+  if(p.tm<0&&!faLvlOK(p))return tradeMsg(false,faLvlWhy(p));
   const need=wageNeeded(p);if(wage<need)return tradeMsg(false,`${p.first} ${p.last} odrzuca warunki. Chce co najmniej ${fmt(need)} rocznie.`);
   const from=p.tm;
   if(from>=0){money(-fee,'Transfery');SAVE.ai[from].bud+=fee;finLog(`Zakup: ${p.first} ${p.last} (${TEAMS[from].short})`,-fee);}

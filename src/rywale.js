@@ -15,7 +15,7 @@ function rvBuy(t,a,cash,mine){const n=S().n;const need=rvPosNeeds(t);
     // za duża kadra: odchodzi najsłabszy rezerwowy
     if(t.players.length>18){const st=new Set(Object.values(autoLineup(t)));const x=t.players.filter(q=>!st.has(q.id)).sort((q,r)=>rating(q)-rating(r))[0];if(x){x.tm=-1;x.wage=0;x.ce=0;syncTeams();t.players=W().players.filter(y=>y.tm===t.idx&&!y.jr);}}
     if(from>=0&&TEAMS[from]&&TEAMS[from].players.length<SQUAD_MIN)aiSign(TEAMS[from],p.pos);
-    if(mine)news(`💰 ${t.name} wzmacnia skład: ${p.first} ${p.last} (${POS_NAMES[p.pos]}, ocena ${rating(p)})${from>=0?` z ${TEAMS[from].name} za ${fmt(fee)}`:' jako wolny zawodnik'}.`);
+    if(mine)news(((typeof LANG!=='undefined'&&LANG==='en')?`💰 ${t.name} strengthen the squad: ${p.first} ${p.last} (${i18nStr(POS_NAMES[p.pos])}, rating ${rating(p)})${from>=0?` from ${TEAMS[from].name} for ${fmt(fee)}`:' as a free agent'}.`:`💰 ${t.name} wzmacnia skład: ${p.first} ${p.last} (${POS_NAMES[p.pos]}, ocena ${rating(p)})${from>=0?` z ${TEAMS[from].name} za ${fmt(fee)}`:' jako wolny zawodnik'}.`));
     return fee;}
   return -1;}
 function rvInvest(){if(SAVE.team==null||!SAVE.world)return;const dom=rvDom();const myL=myLg();

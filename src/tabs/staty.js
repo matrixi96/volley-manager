@@ -137,7 +137,7 @@ function scoutAfterMatch(m){try{if(!m||!m.sides)return;const ds=m.dirStats||[];
 function scAcc(){const an=typeof anaSkill==='function'?anaSkill():0;return an>=15?{err:2,lv:3}:an>=10?{err:5,lv:2}:an>=6?{err:8,lv:1}:{err:12,lv:0};}
 function scNoise(seed,err){let h=0;for(const c of String(seed))h=(h*31+c.charCodeAt(0))|0;return ((Math.abs(h)%1000)/1000*2-1)*err;}
 function scPct(v,seed){const a=scAcc();return clamp(Math.round(v*100+scNoise(seed+'|'+today(),a.err)),0,100);}
-function scConf(n){return n>=6?'':n>=3?' (dane z '+n+' meczów)':' (mało danych — '+n+' '+(n===1?'mecz':'mecze')+')';}
+function scConf(n){return n>=6?'':(typeof LANG!=='undefined'&&LANG==='en')?(n>=3?' (data from '+n+' matches)':' (little data — '+n+' '+(n===1?'match':'matches')+')'):(n>=3?' (dane z '+n+' meczów)':' (mało danych — '+n+' '+(n===1?'mecz':'mecze')+')');}
 // rady oparte na danych z sezonu; zwraca null, gdy jeszcze nie ma danych o rywalu
 function preTipsData(opI){const o=RSC()[opI];if(!o||!o.m)return null;const out=[];const t=myTac();const A=scAcc();const op=TEAMS[opI];const cf=scConf(o.m);
   const inT=id=>op.players.some(p=>String(p.id)===String(id)&&!(p.inj>0));const nmP=id=>{const P=PLAYERS[id];return P?P.p.last:'?';};

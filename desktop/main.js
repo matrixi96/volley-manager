@@ -23,6 +23,15 @@ ipcMain.handle('vm-save-write',(e,n,data)=>{guard(e);if(typeof data!=='string'||
   fs.writeFileSync(tmp,data,'utf8');try{if(fs.existsSync(f))fs.copyFileSync(f,f.replace(/\.json$/,'.bak'));}catch(err){}fs.renameSync(tmp,f);return true;});
 ipcMain.handle('vm-save-delete',(e,n)=>{guard(e);try{fs.unlinkSync(saveFile(n));}catch(err){}return true;});
 ipcMain.handle('vm-steam-ach',(e,api)=>{if(!fromGame(e)||!STEAM||!/^[A-Z0-9_]{1,64}$/.test(api))return false;try{return STEAM.c.achievement.activate(api);}catch(err){return false;}});
+// ---- zgłoszenia błędów: Dokumenty/Golden Set/Zgłoszenia — plik tekstowy i (na życzenie) kopia zapisu gry do odtworzenia błędu ----
+function reportsDir(){return path.join(app.getPath('documents'),'Golden Set','Zgłoszenia');}
+const REP_NAME=/^[A-Za-z0-9_-]{1,70}$/;
+ipcMain.handle('vm-report-write',(e,name,text,saveData)=>{guard(e);if(!REP_NAME.test(name)||typeof text!=='string'||text.length>300000)throw new Error('złe zgłoszenie');
+  const d=reportsDir();fs.mkdirSync(d,{recursive:true});const f=path.join(d,name+'.txt');fs.writeFileSync(f,'\ufeff'+text.replace(/\r?\n/g,'\r\n'),'utf8');
+  let sv=null;if(typeof saveData==='string'&&saveData.length>2&&saveData.length<128*1024*1024){sv=path.join(d,name+'-zapis.json');fs.writeFileSync(sv,saveData,'utf8');}
+  return {dir:d,file:f,save:sv};});
+ipcMain.handle('vm-report-show',(e,name)=>{guard(e);const d=reportsDir();const f=path.join(d,String(name)+'.txt');
+  if(REP_NAME.test(String(name))&&fs.existsSync(f))shell.showItemInFolder(f);else{fs.mkdirSync(d,{recursive:true});shell.openPath(d);}return true;});
 ipcMain.handle('vm-steam-info',e=>fromGame(e)?({on:!!STEAM,id:STEAM?STEAM.id:0,name:STEAM?STEAM.name:''}):{on:false});
 // folder ze zdjęciami twarzy zawodników: Dokumenty/Golden Set/Twarze
 // zdjęcia w głównym folderze = dla wszystkich; podfoldery o nazwie kodu kraju (PL, BR, FR…) = dla zawodników z tego kraju

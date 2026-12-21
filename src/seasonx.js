@@ -31,10 +31,10 @@ function srBuild(){const s=S();const R=srS();const me=SAVE.team;const place=s.fi
   if(mor>=70)F.push([(mor-65)/5,'świetna atmosfera w szatni']);if(chem>=75)F.push([(chem-70)/5,'dobrze zgrana wyjściowa szóstka']);
   // dodatnia waga = pomogło, ujemna = zaszkodziło; wniosek bierze czynniki zgodne z kierunkiem wyniku
   const ev=s.eval||{};const neg=F.filter(x=>x[0]<0).sort((a,b)=>a[0]-b[0]),pos=F.filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]);
-  let concl;
-  if(dv<=-1)concl=neg.length?`Co zaszkodziło najbardziej: ${neg.slice(0,2).map(x=>x[1]).join('; ')}.`:'Nie było jednej wyraźnej przyczyny — liga jest wyrównana, a kilka przegranych końcówek wystarczy, żeby spaść o kilka miejsc. Warto wzmocnić skład albo poprosić zarząd o niższy cel.';
-  else if(dv>=1)concl=pos.length?`Co pomogło najbardziej: ${pos.slice(0,2).map(x=>x[1]).join('; ')}.`:'Drużyna grała ponad stan — utrzymanie tego poziomu będzie trudne bez wzmocnień.';
-  else concl=neg.length?`Wynik zgodny z siłą składu. Do poprawy: ${neg[0][1]}.`:'Wynik zgodny z siłą składu.';
+  let concl;const TX=x=>(typeof LANG!=='undefined'&&LANG==='en')&&typeof EN_DICT!=='undefined'&&EN_DICT[x]?EN_DICT[x]:x;
+  if(dv<=-1)concl=neg.length?`${TX('Co zaszkodziło najbardziej:')} ${neg.slice(0,2).map(x=>TX(x[1])).join('; ')}.`:TX('Nie było jednej wyraźnej przyczyny — liga jest wyrównana, a kilka przegranych końcówek wystarczy, żeby spaść o kilka miejsc. Warto wzmocnić skład albo poprosić zarząd o niższy cel.');
+  else if(dv>=1)concl=pos.length?`${TX('Co pomogło najbardziej:')} ${pos.slice(0,2).map(x=>TX(x[1])).join('; ')}.`:TX('Drużyna grała ponad stan — utrzymanie tego poziomu będzie trudne bez wzmocnień.');
+  else concl=neg.length?`${TX('Wynik zgodny z siłą składu.')} ${TX('Do poprawy:')} ${TX(neg[0][1])}.`:TX('Wynik zgodny z siłą składu.');
   return {place,goal:ev.goal,met:ev.met,lines:L,concl};}
 // ---- pełne podsumowanie: najlepsi, transfery, postępy, juniorzy, finanse ----
 function srMore(r){const s=S(),R=srS(),me=SAVE.team,ps=s.ps||{},t=myTeam();const P=id=>PLAYERS[id]&&PLAYERS[id].p;

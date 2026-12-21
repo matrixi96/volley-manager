@@ -68,7 +68,19 @@ function bugTech(){const L=[];try{L.push('Wersja: '+(typeof APPV!=='undefined'?A
   try{L.push('Urządzenie: '+navigator.userAgent.replace(/\s+/g,' ').slice(0,160)+' · ekran '+screen.width+'×'+screen.height);}catch(e){}
   if(ERRLOG.length)L.push('Ostatnie błędy:\n'+ERRLOG.map(x=>`  ${x.d} ${x.t}`).join('\n'));else L.push('Ostatnie błędy: brak');
   return L.join('\n');}
-function bugOpen(){ui.bug={k:'bug',t:'',d:'',tech:1};ui.navOpen=false;render();}
+function bugOpen(){ui.bug={k:'bug',t:'',d:'',tech:1,sav:1};ui.navOpen=false;render();}
+// zgłoszenie do pliku (aplikacja na komputer): Dokumenty/Golden Set/Zgłoszenia — nie wymaga żadnego konta
+const UB=(p,e)=>typeof LANG!=='undefined'&&LANG==='en'?e:p;
+function bugDesk(){return !!(typeof DESK!=='undefined'&&DESK&&DESK.reportWrite);}
+function bugFileName(){const d=new Date();const z=n=>String(n).padStart(2,'0');return `zgloszenie-${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;}
+function bugPlain(){const b=ui.bug;const kind=(BUG_KINDS.find(x=>x[0]===b.k)||['',''])[1].replace(/^\S+\s/,'');
+  return `Golden Set — ${UB('zgłoszenie','report')} (${new Date().toLocaleString()})\n${UB('Rodzaj','Type')}: ${_t(kind)}\n${UB('Tytuł','Title')}: ${b.t||'—'}\n\n${UB('Co się stało / co proponujesz','What happened / suggestion')}:\n${b.d||'—'}\n\n${UB('Jak to powtórzyć','How to reproduce')}:\n${b.steps||'—'}\n${b.tech?`\n--- ${UB('Dane techniczne','Technical data')} ---\n${bugTech()}\n`:''}`;}
+async function bugFile(){bugRead();const b=ui.bug;if(!b.t&&!b.d){b.err=UB('Napisz krótki tytuł albo opis.','Write a short title or description.');render();return;}
+  const name=bugFileName();let sv=null;if(b.sav){try{if(SAVE&&SAVE.team!=null)save();sv=ST.c[KEY]||null;}catch(e){sv=null;}}
+  b.err=null;try{const txt=bugPlain();await DESK.reportWrite(name,txt,sv);bugKeep('plik');b.file=name;b.txt=txt;b.withSave=!!sv;
+    b.done=UB(`Zapisano zgłoszenie: Dokumenty › Golden Set › Zgłoszenia › ${name}.txt${sv?' (oraz kopię zapisu gry)':''}.`,`Report saved: Documents › Golden Set › Zgłoszenia › ${name}.txt${sv?' (plus a copy of your save)':''}.`);
+    try{DESK.reportShow(name);}catch(e){}}catch(e){b.err=UB('Nie udało się zapisać pliku: ','Could not save the file: ')+(e&&e.message||e);}render();}
+function bugCopyTxt(){const b=ui.bug;if(!b||!b.txt)return;const ok=()=>{b.copied=1;render();};try{navigator.clipboard.writeText(b.txt).then(ok,()=>{b.show=b.txt;render();});}catch(e){b.show=b.txt;render();}}
 function bugText(){const b=ui.bug;const kind=(BUG_KINDS.find(x=>x[0]===b.k)||['',''])[1];
   return `**Rodzaj:** ${kind}\n\n**Co się stało / co proponujesz:**\n${b.d||'(brak opisu)'}\n\n**Jak to powtórzyć:**\n${b.steps||'—'}\n${b.tech?`\n---\n**Dane techniczne**\n\`\`\`\n${bugTech()}\n\`\`\``:''}`;}
 function bugRead(){const g=id=>{const e=document.getElementById(id);return e?e.value:'';};const b=ui.bug;b.t=g('bugt').trim();b.d=g('bugd').trim();b.steps=g('bugs').trim();}
@@ -78,13 +90,13 @@ function bugSend(){bugRead();const b=ui.bug;if(!b.t&&!b.d){b.err='Napisz krótki
   const url=`${BUG_REPO}?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}&labels=${encodeURIComponent(b.k==='idea'?'enhancement':'bug')}`;
   bugKeep('github');try{window.open(url,'_blank');}catch(e){location.href=url;}b.done='Otworzyłem stronę zgłoszenia na GitHubie — sprawdź treść i kliknij „Submit new issue”. Potrzebne jest darmowe konto GitHub.';render();}
 function bugCopy(){bugRead();const b=ui.bug;const txt=`${b.t}\n\n${bugText()}`;bugKeep('kopia');
-  const ok=()=>{b.done='Skopiowano zgłoszenie do schowka — wklej je tam, gdzie je wysyłasz (e-mail, Discord, Messenger).';render();};
+  const ok=()=>{b.done=UB('Skopiowano zgłoszenie do schowka — wklej je na forum gry na Steamie albo w wiadomości do autora gry (e-mail, Discord).','Report copied to the clipboard — paste it on the game’s Steam forum or in a message to the author (e-mail, Discord).');render();};
   try{navigator.clipboard.writeText(txt).then(ok,()=>{b.show=txt;render();});}catch(e){b.show=txt;render();}}
 function bugKeep(how){try{const L=JSON.parse(uiPref('bugs','[]'));L.unshift({d:new Date().toISOString().slice(0,16),t:ui.bug.t||ui.bug.d.slice(0,60),how});uiPrefSet('bugs',JSON.stringify(L.slice(0,20)));}catch(e){}}
 function bugModal(){const b=ui.bug;if(!b)return '';
   return `<div class="modal" onclick="if(event.target===this){ui.bug=null;render()}"><div class="mcard bugcard">
    <div class="row"><h2 style="margin:0">🐞 ${_t('Zgłoś błąd')}</h2><span class="sp"></span><button class="ghost" onclick="ui.bug=null;render()">✕</button></div>
-   ${b.done?`<p class="good">${esc(b.done)}</p><div class="row" style="gap:8px"><button class="btn" onclick="ui.bug=null;render()">${_t('Zamknij')}</button></div>`:`
+   ${b.done?`<p class="good">${esc(b.done)}</p>${b.file?`<p class="small">${UB('Jak wysłać: wklej tekst zgłoszenia na forum gry na Steamie (przycisk niżej kopiuje tekst) albo wyślij plik'+(b.withSave?'i':'')+' autorowi gry. Kopia zapisu pozwala odtworzyć błąd dokładnie u autora.','How to send it: paste the report text on the game’s Steam forum (the button below copies the text) or send the file'+(b.withSave?'s':'')+' to the author. The save copy lets the author reproduce the bug exactly.')}</p>${b.copied?`<p class="small good">✓ ${UB('Skopiowano do schowka.','Copied to the clipboard.')}</p>`:''}${b.show?`<textarea class="code" readonly onclick="this.select()">${esc(b.show)}</textarea>`:''}`:''}<div class="row wrap" style="gap:8px">${b.file?`<button class="ghost" onclick="DESK.reportShow('${b.file}')">📂 ${UB('Pokaż w folderze','Show in folder')}</button><button class="ghost" onclick="bugCopyTxt()">📋 ${UB('Kopiuj tekst','Copy text')}</button>`:''}<button class="btn" onclick="ui.bug=null;render()">${_t('Zamknij')}</button></div>`:`
    <p class="small mut">${_t('Dziękujemy! Każde zgłoszenie pomaga poprawić grę. Opisz, co się stało i co robiłeś chwilę wcześniej.')}</p>
    <div class="seg" style="flex-wrap:wrap;margin:8px 0">${BUG_KINDS.map(([k,l])=>`<button class="${b.k===k?'on':''}" onclick="bugRead();ui.bug.k='${k}';render()">${l}</button>`).join('')}</div>
    <label class="bugl">${_t('Tytuł')}<input id="bugt" maxlength="90" value="${esc(b.t||'')}" placeholder="${_t('np. Mecz zatrzymał się po 2. secie')}"></label>
@@ -94,8 +106,9 @@ function bugModal(){const b=ui.bug;if(!b)return '';
    ${b.tech?`<details class="small"><summary>${_t('Pokaż dane techniczne')}</summary><pre class="bugpre">${esc(bugTech())}</pre></details>`:''}
    ${b.err?`<p class="small bad">${esc(b.err)}</p>`:''}
    ${b.show?`<textarea class="code" readonly onclick="this.select()">${esc(b.show)}</textarea>`:''}
-   <div class="row wrap" style="gap:8px;margin-top:10px"><button class="btn" onclick="bugSend()">${_t('Wyślij przez GitHub')}</button><button class="ghost" onclick="bugCopy()">${_t('Kopiuj zgłoszenie')}</button></div>
-   <p class="small mut" style="margin-top:6px">${_t('Do zgłoszenia nie trafia Twój zapis gry ani żadne dane osobowe.')}</p>`}</div></div>`;}
+   ${bugDesk()?`<label class="row small" style="gap:6px;margin:6px 0"><input type="checkbox" ${b.sav?'checked':''} onchange="bugRead();ui.bug.sav=this.checked?1:0;render()"> ${UB('Dołącz kopię zapisu gry (pozwala dokładnie odtworzyć błąd)','Attach a copy of your save (lets the author reproduce the bug exactly)')}</label>`:''}
+   <div class="row wrap" style="gap:8px;margin-top:10px">${bugDesk()?`<button class="btn" onclick="bugFile()">💾 ${UB('Zapisz zgłoszenie do pliku','Save the report to a file')}</button><button class="ghost" onclick="bugCopy()">📋 ${_t('Kopiuj zgłoszenie')}</button><button class="ghost" onclick="bugSend()" title="${UB('Wymaga darmowego konta GitHub','Requires a free GitHub account')}">GitHub</button>`:`<button class="btn" onclick="bugSend()">${_t('Wyślij przez GitHub')}</button><button class="ghost" onclick="bugCopy()">${_t('Kopiuj zgłoszenie')}</button>`}</div>
+   <p class="small mut" style="margin-top:6px">${bugDesk()&&b.sav?UB('Kopia zapisu zawiera tylko dane z gry (klub, zawodnicy, wyniki) i wpisane przez Ciebie imię trenera.','The save copy contains only game data (club, players, results) and the coach name you typed in.'):_t('Do zgłoszenia nie trafia Twój zapis gry ani żadne dane osobowe.')}</p>`}</div></div>`;}
 // przycisk na dole menu bocznego + okno nad wszystkimi ekranami
 {const _nav=sideNav;sideNav=function(){const h=_nav.apply(this,arguments);return h.replace('<div class="nfoot">',`<div class="nfoot"><button class="nav small bugbtn" onclick="bugOpen()" title="${_t('Zgłoś błąd')}"><span class="ic">🐞</span><span class="tx">${_t('Zgłoś błąd')}</span></button>`);};}
 {const _r=render;render=function(){const r=_r.apply(this,arguments);try{let el=document.getElementById('bugwrap');if(ui.bug){if(!el){el=document.createElement('div');el.id='bugwrap';document.body.appendChild(el);}

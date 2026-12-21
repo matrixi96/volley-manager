@@ -111,7 +111,7 @@ function acceptJob(ti){const old=SAVE.team;const c=coach();
   SAVE.fired=null;SAVE.offers=null;ui.match=null;ui.tab='mecz';save();render();}
 function declineOffers(){SAVE.offers=null;save();render();}
 function coachOffseason(){const c=coach();if(!c)return;if(coachAge(c)<60){for(let i=0;i<2;i++){const k=C_ATTR[Math.floor(R()*C_ATTR.length)][0];if(c.attrs[k]<20&&R()<0.6)c.attrs[k]++;}}
-  const s=S();s.goal=goalFor(SAVE.team);news(`👔 Cel zarządu na sezon ${sLabel(s.n)}: ${goalTxt(s.goal,lgOf(SAVE.team))}.`);SAVE.offers=null;try{if(typeof bmSeasonGoal==='function')bmSeasonGoal();}catch(e){console.error(e);}}
+  const s=S();s.goal=goalFor(SAVE.team);news(((typeof LANG!=='undefined'&&LANG==='en')?`👔 Board target for the ${sLabel(s.n)} season: ${goalTxt(s.goal,lgOf(SAVE.team))}.`:`👔 Cel zarządu na sezon ${sLabel(s.n)}: ${goalTxt(s.goal,lgOf(SAVE.team))}.`));SAVE.offers=null;try{if(typeof bmSeasonGoal==='function')bmSeasonGoal();}catch(e){console.error(e);}}
 // ---- widoki ----
 function boardCard(){const s=S(),b=SAVE.board;if(!b||!coach())return '';const g=s.goal||goalFor(SAVE.team);const cf=Math.round(b.conf);
   return `<div class="card board"><div class="row wrap"><span class="mut small">Zarząd ${esc(myTeam().name)}</span><span class="sp"></span><span class="small">Cel sezonu: <b>${goalTxt(g,lgOf(SAVE.team))}</b></span></div>

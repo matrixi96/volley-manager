@@ -4,10 +4,10 @@ const FORM_LV=[[80,'znakomita','#22c55e','▲▲'],[68,'dobra','#84cc16','▲'],
 function fmOf(p){return p&&p.fm!=null?p.fm:60;}
 function formLv(v){return FORM_LV.find(x=>v>=x[0]);}
 function formAdd(p,d){p.fm=Math.round(clamp(fmOf(p)+d,5,100)*10)/10;}
-function formChip(p,long){const v=fmOf(p),l=formLv(v);return `<span class="fchip" style="color:${l[2]}" title="Forma: ${l[1]} (${Math.round(v)}/100). Zależy od ostatnich meczów, treningów i charakteru zawodnika.">${l[3]}${long?' '+l[1]:''}</span>`;}
+function formChip(p,long){const v=fmOf(p),l=formLv(v);return `<span class="fchip" style="color:${l[2]}" title="${((typeof LANG!=='undefined'&&LANG==='en')?`Form: ${({znakomita:'excellent',dobra:'good','przeciętna':'average','słaba':'poor','bardzo słaba':'very poor'})[l[1]]||l[1]} (${Math.round(v)}/100). Depends on recent matches, training and the player’s personality.`:`Forma: ${l[1]} (${Math.round(v)}/100). Zależy od ostatnich meczów, treningów i charakteru zawodnika.`)}">${l[3]}${long?' '+l[1]:''}</span>`;}
 function frOf(p){return p&&p.fr!=null?p.fr:100;}
 function frCol(v){return v>=80?'#22c55e':v>=60?'#a3e635':v>=40?'#eab308':'#ef4444';}
-function frBar(p){const v=Math.round(frOf(p));return `<span class="frb" title="Świeżość ${v}%: wypoczęty zawodnik zaczyna mecz z pełną energią i lepiej trenuje"><i style="width:${v}%;background:${frCol(v)}"></i></span><small>${v}%</small>`;}
+function frBar(p){const v=Math.round(frOf(p));return `<span class="frb" title="${((typeof LANG!=='undefined'&&LANG==='en')?`Freshness ${v}%: a rested player starts the match with full energy and trains better`:`Świeżość ${v}%: wypoczęty zawodnik zaczyna mecz z pełną energią i lepiej trenuje`)}"><i style="width:${v}%;background:${frCol(v)}"></i></span><small>${v}%</small>`;}
 function fmHist(p){const h=p.fmh||[];return h.length?h.map(v=>`<span class="fmhv ${v>=7?'good':v<=5.4?'bad':''}">${String(v.toFixed(1)).replace('.',',')}</span>`).join(''):'<span class="mut small">—</span>';}
 // po każdym rozegranym meczu (obie drużyny)
 function formAfterMatch(m){if(typeof PLAYERS==='undefined')return;
@@ -184,7 +184,7 @@ function trainReport(){const days=repDays();const t=myTeam();const P=ui.trRepP||
   return `<div class="card">${head}<p class="small mut">${range}</p>${units}
    <div class="repnote small">${asy?`🧑‍🏫 <b>${esc(asy.last)}</b> (asystent): `:'📋 '}${notes.join(' ')||'Spokojny okres bez uwag.'}</div>
    <div class="tw"><table><thead><tr><th class="l">Zawodnik</th><th title="Liczba jednostek treningowych">Jedn.</th><th title="Średnia ocena za trening (1–10)">Ocena</th><th title="Suma postępu w atrybutach (1 = jeden punkt atrybutu)">Postęp</th><th class="l">Podniesione</th><th class="l">Forma</th><th>Świeżość</th><th class="l">Uwagi</th></tr></thead><tbody>
-   ${ag.map(({p,a})=>`<tr class="clickrow" onclick="ui.trRepPl='${p.id}';render()"><td class="l">${esc(p.first[0])}. <b>${esc(p.last)}</b> <small class="mut">${pTag(p.pos)}</small></td><td>${a.n}</td><td class="${scCls(a.avg)}"><b>${fx1(a.avg)}</b></td><td>+${a.tot.toFixed(2).replace('.',',')}</td><td class="l">${upChips(a.up)}</td><td class="l">${fmDelta(a)}</td><td><span style="color:${frCol(a.fr??100)}">${a.fr??'–'}%</span></td><td class="l small">${a.inj?`<span class="bad">🚑 uraz (${a.inj} dni)</span>`:a.miss?`<span class="mut">kontuzja: ${a.miss} dni bez treningu</span>`:''}</td></tr>`).join('')}</tbody></table></div>
+   ${ag.map(({p,a})=>`<tr class="clickrow" onclick="ui.trRepPl='${p.id}';render()"><td class="l">${esc(p.first[0])}. <b>${esc(p.last)}</b> <small class="mut">${pTag(p.pos)}</small></td><td>${a.n}</td><td class="${scCls(a.avg)}"><b>${fx1(a.avg)}</b></td><td>+${a.tot.toFixed(2).replace('.',',')}</td><td class="l">${upChips(a.up)}</td><td class="l">${fmDelta(a)}</td><td><span style="color:${frCol(a.fr??100)}">${a.fr??'–'}%</span></td><td class="l small">${a.inj?`<span class="bad">🚑 uraz (${a.inj} dni)</span>`:a.miss?`<span class="mut">${((typeof LANG!=='undefined'&&LANG==='en')?`injury: ${a.miss} days without training`:`kontuzja: ${a.miss} dni bez treningu`)}</span>`:''}</td></tr>`).join('')}</tbody></table></div>
    <p class="small mut">Kliknij zawodnika, żeby zobaczyć szczegółowy raport. Ocena za trening zależy od charakteru (pracowity, leniwy, ambitny, profesjonalista) i zmęczenia.</p></div>`;}
 
 // ocena treningu z konkretnych przyczyn (losowość mniejsza niż wcześniej); zwraca punkty i powody, które zauważy sztab
@@ -307,7 +307,7 @@ function trRisk(p){const it=itrOf(p);let v=(100-frOf(p))/100*0.55+(reinjF(p)-1)*
   return {v,l:v>=0.45?'Wysokie':v>=0.25?'Średnie':'Niskie',c:v>=0.45?'bad':v>=0.25?'':'good',why};}
 // ---- intensywność dnia (w porównaniu z obciążeniem meczu) ----
 function dayLoad(d,md){if(md.has(d))return 100;const u=dayPlan(d,md).filter(Boolean);const lm=[0.75,1,1.3][(SAVE.training||{}).int||1];return Math.round(clamp(u.reduce((s,x)=>s+Math.max(0,TR_UNITS[x].load),0)*lm/20*100,0,140));}
-function loadBar(v){const c=v>=95?'#ef4444':v>=60?'#eab308':'#22c55e';return `<div class="trld" title="Obciążenie ${v}% meczu"><i style="width:${Math.min(100,v)}%;background:${c}"></i></div><small class="mut">${v}%</small>`;}
+function loadBar(v){const c=v>=95?'#ef4444':v>=60?'#eab308':'#22c55e';return `<div class="trld" title="${((typeof LANG!=='undefined'&&LANG==='en')?`Load ${v}% of a match`:`Obciążenie ${v}% meczu`)}"><i style="width:${Math.min(100,v)}%;background:${c}"></i></div><small class="mut">${v}%</small>`;}
 // ---- struktura sesji ----
 const TR_GRP=[['Technika',['zag','prz','ata','blo','obr','roz'],'#3b82f6'],['Fizyczne',['sil'],'#a855f7'],['Taktyka',['tak'],'#0ea5e9'],['Zespół',['int'],'#f59e0b'],['Regeneracja i wolne',['reg','off'],'#64748b']];
 function pieSvg(parts){const tot=parts.reduce((s,x)=>s+x[1],0)||1;let a=-Math.PI/2;const r=46,c=50;let out='';

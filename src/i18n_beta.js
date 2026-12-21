@@ -266,8 +266,23 @@ Object.assign(EN_DICT,{
 "Angielskie tłumaczenie wiadomości dla beniaminka.": "English translation of the messages for newly promoted clubs.",
 "Beniaminek: w pierwszym sezonie po awansie celem jest utrzymanie, zarząd nie zwalnia w trakcie sezonu, a spadek nie kończy współpracy. Okno beniaminka: zawodnicy z klubów nowej ligi tańsi o 15% i chętniej przechodzą, większa premia za awans do najwyższej ligi, skaut z przekazanymi transferami może zrobić do 6 wzmocnień. Drużyna na fali po awansie: wyższe morale i mocniejszy atut własnej hali w pierwszej połowie sezonu.": "Newly promoted: in the first season after promotion the goal is survival, the board doesn’t sack you mid-season and relegation doesn’t end your job. Promoted-club window: players from clubs in the new league are 15% cheaper and more willing to move, a bigger bonus for promotion to the top league, a scout with delegated transfers can make up to 6 signings. Team riding high after promotion: higher morale and a stronger home advantage in the first half of the season.",
 "Angielski: poprawki tłumaczenia (kwoty 1.36M zł, liczby z kropką, nagłówki tabel, forma W/L, ekran meczu i centrum danych).": "English: translation fixes (amounts like 1.36M PLN, decimal points, table headers, W/L form, match screen and data centre).",
-"Pełne tłumaczenie gry na angielski (przełącznik języka na ekranie startowym i w Ustawieniach). Premia zarządu za awans i więcej wzmocnień od skauta w sezonie po awansie. Spokojniejszy start nowej gry: brak próśb agentów i zawodników, które wygasały, zanim gracz przejął stery, bez wyskakujących osiągnięć, bez urodzinowych wiadomości w poczcie, sparingi tylko w przyszłych terminach, ostrzeżenie o nierozdanych punktach trenera. Górny pasek mieści się na laptopach, menu boczne nie nachodzi na ekran po meczu, poprawiony samouczek ekranu głównego.": "Full English translation of the game (language switch on the start screen and in Settings). Board bonus for promotion and more signings from the scout in the season after promotion. A calmer start to a new game: no agent and player requests that expired before you took charge, no pop-up achievements, no birthday messages in the mail, friendlies only on future dates, a warning about unspent coach points. The top bar fits on laptops, the side menu no longer covers the post-match screen, improved tutorial for the home screen."
+"Pełne tłumaczenie gry na angielski (przełącznik języka na ekranie startowym i w Ustawieniach). Premia zarządu za awans i więcej wzmocnień od skauta w sezonie po awansie. Spokojniejszy start nowej gry: brak próśb agentów i zawodników, które wygasały, zanim gracz przejął stery, bez wyskakujących osiągnięć, bez urodzinowych wiadomości w poczcie, sparingi tylko w przyszłych terminach, ostrzeżenie o nierozdanych punktach trenera. Górny pasek mieści się na laptopach, menu boczne nie nachodzi na ekran po meczu, poprawiony samouczek ekranu głównego.": "Full English translation of the game (language switch on the start screen and in Settings). Board bonus for promotion and more signings from the scout in the season after promotion. A calmer start to a new game: no agent and player requests that expired before you took charge, no pop-up achievements, no birthday messages in the mail, friendlies only on future dates, a warning about unspent coach points. The top bar fits on laptops, the side menu no longer covers the post-match screen, improved tutorial for the home screen.",
+"Historia zapisuje się od pierwszego lata rozegranego w tej wersji gry.": "History is recorded from the first summer played in this version of the game.",
+"Oznacz wszystkie jako przeczytane": "Mark all as read",
+"rada trenera juniorów": "youth coach’s advice",
+"rezerwowy": "reserve",
+"perspektywiczny": "prospect",
+"wg trenera": "according to the coach",
+"środkowy": "middle blocker",
+"przyjmujący": "outside hitter",
+"atakujący": "opposite",
+"rozgrywający": "setter"
 });
 if(typeof I18N!=='undefined')I18N.idx=null;
 // gospodarz / wyjazd: D/W po polsku, H/A po angielsku
 function HA(h){return typeof LANG!=='undefined'&&LANG==='en'?(h?'H':'A'):(h?'D':'W');}
+// małą literą: wiele tekstów wstawia nazwy w środek zdania małą literą (rola, zasada strategii, kategoria sponsora) — dopisujemy wersje
+// małą literą dla haseł z co najmniej dwóch słów albo z polską literą (żeby nie ruszać angielskich słów, które już są przetłumaczone)
+(function(){const add={};const PLC=/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/;for(const k in EN_DICT){if(k.length<6||k.length>60)continue;const c=k[0];if(c===c.toLowerCase()||c!==c.toUpperCase())continue;
+  if(!(k.indexOf(' ')>0&&k.length>=10)&&!PLC.test(k))continue;const lk=c.toLowerCase()+k.slice(1);if(EN_DICT[lk]!=null||add[lk]!=null)continue;const v=String(EN_DICT[k]);if(!v)continue;
+  add[lk]=v.length>1&&v[1]===v[1].toLowerCase()&&v[0]!==v[0].toLowerCase()?v[0].toLowerCase()+v.slice(1):v;}Object.assign(EN_DICT,add);if(typeof I18N!=='undefined')I18N.idx=null;})();

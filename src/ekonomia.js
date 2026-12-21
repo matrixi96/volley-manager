@@ -26,7 +26,7 @@ function spArrive(d){if(SAVE.team==null)return;const s=SPN();if(!s.off)return;le
   for(const k in s.off){const n0=s.off[k].length;s.off[k]=s.off[k].filter(o=>!o.exp||o.exp>d);gone+=n0-s.off[k].length;}
   if(!s.pend||!s.pend.length)return;const now=s.pend.filter(o=>o.arr<=d);if(!now.length)return;s.pend=s.pend.filter(o=>o.arr>d);
   for(const o of now){o.exp=addDays(d,30);delete o.arr;(s.off[o.cat]=s.off[o.cat]||[]).push(o);s.off[o.cat].sort((a,b)=>b.m-a.m);}
-  const cn=c=>(SP_CAT.find(x=>x[0]===c)||[,c])[1].toLowerCase();
+  const cn=c=>{const x=(SP_CAT.find(x=>x[0]===c)||[,c])[1];return ((typeof LANG!=='undefined'&&LANG==='en')&&typeof i18nStr==='function'?i18nStr(x):x).toLowerCase();};
   if(typeof sendMail==='function')sendMail({cat:'spon',from:'Dział marketingu',t:now.length===1?`Nowa oferta sponsorska: ${now[0].n}`:`Nowe oferty sponsorskie (${now.length})`,
-    s:now.map(o=>`${o.n} (${cn(o.cat)}) — ${fmt(o.m)}/mies., ${o.mo} mies.`).join(' · ')+'. Oferta jest ważna 30 dni.',b:{type:'spons',free:now.length},act:1,lab:'Oferty'});}
+    s:now.map(o=>((typeof LANG!=='undefined'&&LANG==='en')?`${o.n} (${cn(o.cat)}) — ${fmt(o.m)}/mo, ${o.mo} months`:`${o.n} (${cn(o.cat)}) — ${fmt(o.m)}/mies., ${o.mo} mies.`)).join(' · ')+((typeof LANG!=='undefined'&&LANG==='en')?'. The offer is valid for 30 days.':'. Oferta jest ważna 30 dni.'),b:{type:'spons',free:now.length},act:1,lab:'Oferty'});}
 {const _md2=mailDaily;mailDaily=function(d){try{spArrive(d);}catch(e){console.error(e);}return _md2.apply(this,arguments);};}

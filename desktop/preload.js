@@ -1,4 +1,4 @@
-// Most między grą a aplikacją na komputer: zapisy w plikach (Steam Cloud) i osiągnięcia Steam.
+// Most między grą a aplikacją na komputer: zapisy w plikach (Steam Cloud), osiągnięcia Steam i zgłoszenia błędów do pliku.
 // Gra widzi tylko te kilka funkcji (window.vmDesk) — bez dostępu do Node ani do dysku.
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('vmDesk',{
@@ -7,5 +7,7 @@ contextBridge.exposeInMainWorld('vmDesk',{
   saveDelete:name=>ipcRenderer.invoke('vm-save-delete',String(name)),
   achieve:api=>ipcRenderer.invoke('vm-steam-ach',String(api)),
   steam:()=>ipcRenderer.invoke('vm-steam-info'),
+  reportWrite:(name,text,save)=>ipcRenderer.invoke('vm-report-write',String(name),String(text),save==null?null:String(save)),
+  reportShow:name=>ipcRenderer.invoke('vm-report-show',String(name)),
   demo:Array.isArray(process.argv)&&process.argv.includes('--vm-demo')
 });
