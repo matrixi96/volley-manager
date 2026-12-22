@@ -37,8 +37,8 @@ function mailAboutMe(t){const T=SAVE.team!=null&&TEAMS[SAVE.team];if(!T)return t
 function kbBusy(e){const tg=(e.target&&e.target.tagName)||'';return /INPUT|SELECT|TEXTAREA/.test(tg)||(e.target&&e.target.isContentEditable);}
 if(typeof document!=='undefined')document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||kbBusy(e))return;if(!ui||ui.start||!SAVE||SAVE.team==null)return;
   if(e.code==='Space'){if(ui.match&&!ui.match.over&&ui.tab==='mecz')return;// w meczu spacja = pauza
-    if(document.getElementById('dpov')||document.querySelector('.modal')||ui.card)return;
+    if(document.querySelector('.modal')||ui.card)return;
     e.preventDefault();try{if(e.target&&e.target.blur)e.target.blur();}catch(er){}try{nextAction();}catch(er){console.error(er);}return;}
-  if(e.key==='Escape'){if(document.getElementById('dpov'))return;
+  if(e.key==='Escape'){
     const ks=['talk','roleP','teamPop','pop','zeb','agCall','dgo'];for(const k of ks)if(ui[k]){ui[k]=null;ui.talkRes=null;ui.roleRes=null;ui.zebRes=null;e.preventDefault();render();return;}
     if(ui.card&&!ui.neg&&!ui.cmp){ui.card=null;e.preventDefault();render();}}});

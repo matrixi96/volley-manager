@@ -70,7 +70,7 @@ function debtCheck(d){if(SAVE.fin&&SAVE.fin.bal>-1000000){SAVE.debtNote=null;if(
   if(typeof sendMail==='function')sendMail({cat:'fin',from:'Zarząd klubu',t:'Przymusowa sprzedaż zawodnika',s:`Dług przekroczył 1 mln zł. Sprzedaliśmy ${p.first} ${p.last} do ${dest} za ${fmt(fee)}.`,lab:'Finanse'});}
 function advanceTo(t){
   let d=today();const born=[];const mine=SAVE.team!=null&&SAVE.world?myTeam().players:[];const tdays=[];
-  while(d<t){d=addDays(d,1);tdays.push(d);SAVE._now=d;if(d.endsWith('-01'))monthly(d);checkBuild(d);try{if(typeof cupTick==='function')cupTick(d);if(typeof euroTick==='function')euroTick(d);if(typeof ntTick==='function')ntTick(d);}catch(e){console.error(e);}const md=d.slice(5);for(const p of mine)if(p.dob&&p.dob.slice(5)===md)born.push(p);}
+  while(d<t){d=addDays(d,1);tdays.push(d);SAVE._now=d;if(d.endsWith('-01'))try{monthly(d);}catch(e){console.error(e);}try{checkBuild(d);}catch(e){console.error(e);}try{if(typeof cupTick==='function')cupTick(d);if(typeof euroTick==='function')euroTick(d);if(typeof ntTick==='function')ntTick(d);}catch(e){console.error(e);}const md=d.slice(5);for(const p of mine)if(p.dob&&p.dob.slice(5)===md)born.push(p);}
   try{if(mine.length)for(const x of tdays){SAVE._now=x;if(typeof trainDays==='function')trainDays([x]);if(typeof mailDaily==='function')mailDaily(x);if(typeof scoutDay==='function')scoutDay(x);if(typeof karDay==='function')karDay(x);if(typeof tlDay==='function')tlDay(x);if(typeof campDay==='function')campDay(x);}}catch(e){console.error(e);}
   delete SAVE._now;
   SAVE.date=d;updateAges();updateInjuries();

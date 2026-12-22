@@ -75,7 +75,7 @@ function nextAction(){if(liveMatch()){go('mecz');return;}const s=S();if(!s||SAVE
   const c=myNext();if(c&&(s.phase==='spar'||s.phase==='liga'||s.phase==='po'||s.phase==='end'||s.phase==='off')){playNext();return;}
   go('mecz');}
 function nextDay(){if(liveMatch()){go('mecz');return;}const e=nextEvent();const t=addDays(today(),1);
-  if(e&&t>e.d){ui.msg='Dziś jest dzień meczowy — najpierw rozegraj mecz („Następna akcja”).';ui.tab='home';render();return;}
+  if(e&&t>e.d&&myNext()){ui.msg='Dziś jest dzień meczowy — najpierw rozegraj mecz („Następna akcja”).';ui.tab='home';render();return;}
   advanceTo(t);save();ui.tab='home';render();}
 // ---- ekran główny ----
 function teamForm(i){const s=S();const out=[];

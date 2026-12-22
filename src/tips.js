@@ -24,7 +24,7 @@ function tipsSet(v){const first=SAVE.tips==null;SAVE.tips=v;SAVE.tipsSeen=SAVE.t
 {const _rs=guideReset;guideReset=function(){if(SAVE){SAVE.tips='on';SAVE.tipsSeen={};}return _rs.apply(this,arguments);};}
 {const _tt=tutTips;tutTips=function(){if(SAVE&&SAVE.tips==='off')return;return _tt.apply(this,arguments);};}
 // podpowiedzi o zdarzeniach
-function tipKey(){if(!tipsOn()||!SAVE.coach||ui.start||SAVE.fired)return null;if(typeof liveMatch==='function'&&liveMatch())return null;if(document.getElementById('dpov'))return null;
+function tipKey(){if(!tipsOn()||!SAVE.coach||ui.start||SAVE.fired)return null;if(typeof liveMatch==='function'&&liveMatch())return null;
   const seen=SAVE.tipsSeen||{};const s=S();if(!s)return null;
   if(s.phase==='end'&&!seen._end)return '_end';
   if(ui.pm&&!seen._pm)return '_pm';

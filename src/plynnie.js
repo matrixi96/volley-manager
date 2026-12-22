@@ -11,20 +11,18 @@ function plDay(){const s=S();if(!s||SAVE.fired||(typeof liveMatch==='function'&&
     advanceTo(t);save();ui.tab='home';render();return true;}
   if(s.phase==='po'&&s2.phase==='po'){advanceTo(addDays(today(),1));save();ui.tab='home';render();return true;}
   return false;}
-{const _o=_dpNd;_dpNd=function(){try{if(plDay())return;}catch(e){console.error(e);}return _o.apply(this,arguments);};}
-{const _nd=nextDay;nextDay=function(){try{if(typeof dpMode==='function'&&dpMode()==='off'&&plDay())return;}catch(e){console.error(e);}return _nd.apply(this,arguments);};}
-// "Dalej" nigdy nie przeskakuje: najwyżej jeden dzień (z ekranem przetwarzania dni)
+{const _nd=nextDay;nextDay=function(){const d0=typeof today==='function'&&SAVE?today():null;let done=false;try{done=plDay();}catch(e){console.error(e);}const r=done?undefined:_nd.apply(this,arguments);if(d0!=null&&SAVE.team!=null&&today()!==d0)dpKeyNote();return r;};}
+// "Dalej" nigdy nie przeskakuje: najwyżej jeden dzień
 {const _na=nextAction;nextAction=function(){try{const s=S();if(s&&!SAVE.fired&&!(typeof liveMatch==='function'&&liveMatch())){
    if(s.phase==='end'||(s.phase==='po'&&!myNext()))return nextDay();
    const e=nextEvent();if(e&&e.d>today())return nextDay();}}catch(er){console.error(er);}return _na.apply(this,arguments);};}
-// ważne terminy zatrzymują upływ dni
+// ważne terminy: komunikat na ekranie głównym (dpKeyNote)
 function plKey(){const s=S();if(!s)return null;const d=today();
   if(s.offDate===d&&s.phase==='off')return 'Otwarcie okna transferowego — czas na transfery i kontrakty.';
   if(s.phase==='off'&&d===`${d.slice(0,4)}-07-01`&&typeof campCanBook==='function'&&campCanBook())return 'Wybierz obóz przygotowawczy (Trening) i umów sparingi.';
   if(s.phase==='spar'&&typeof prepStart==='function'&&d===prepStart(s))return 'Start przygotowań do sezonu.';
   if(d.slice(5)==='05-01'&&typeof nabOpen==='function'&&nabOpen())return 'Nabór do szkółki — przejrzyj kandydatów (Juniorzy).';
   return null;}
-{const _sw=dpStopWhy;dpStopWhy=function(){const w=_sw.apply(this,arguments);if(w)return w;try{const k=plKey();if(k&&SAVE._plKey!==today()){SAVE._plKey=today();ui.msg='📅 '+k;return 'key';}}catch(e){console.error(e);}return null;};}
 // po play-off następne „wydarzenie” to otwarcie okna transferowego 1 czerwca (nie data z przeszłości)
 {const _ne=nextEvent;nextEvent=function(){const e=_ne.apply(this,arguments);try{const s=S();if(s&&s.phase==='end'&&e&&e.d<today()&&!(typeof extraNext==='function'&&extraNext(null)))return {d:plOffStart()};}catch(er){console.error(er);}return e;};}
 // mail o naborze: przycisk do zakładki
