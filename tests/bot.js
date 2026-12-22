@@ -96,7 +96,7 @@ const FILE='file://'+path.resolve(__dirname,'..','index.html');
       const m=L[0];const r=await pg.evaluate(([id,att])=>{const m=mailBox().find(x=>x.id===id);const r=window.__decide(m,att);render();return r;},[m.id,att]);decisions++;
       if(att===7){const still=await pg.evaluate(id=>blkPending().some(x=>x.id===id),m.id);if(still){rec('decyzja-utknela',`„${m.t}” (${m.cat}/${m.ty||'-'}): ${r}`,st.d);stuck++;await pg.evaluate(id=>{mailDone(id);},m.id);}}}
     // mecz dziś → rozegraj; inaczej następny dzień
-    const r=await pg.evaluate(()=>{try{const e=nextEvent();if(e&&e.d<=today()&&myNext()){simNext();const m=ui.match;ui.match=null;ui.view=null;ui.pm=null;render();return 'mecz';}
+    const r=await pg.evaluate(()=>{try{const e=nextEvent();if(e&&e.d<=today()&&myNext()){if(myNext().kind!=='nt')try{SAVE.lineup=autoLineup(myTeam());}catch(x){}simNext();const m=ui.match;ui.match=null;ui.view=null;ui.pm=null;render();return 'mecz';}
       const s=S();const ph=s.phase,n0=s.n;
       try{const sp=SPN();for(const cat of Object.keys(sp.off||{})){const L=sp.off[cat]||[];if(!L.length)continue;const has=(sp.act||[]).filter(c=>c.cat===cat).length;if(has>=(cat==='small'?3:1))continue;const o=L.slice().sort((a,b)=>b.m-a.m)[0];signSponsor(cat,o.id);}ui.spMsg=null;}catch(e){}
       try{window.__market();}catch(e){}

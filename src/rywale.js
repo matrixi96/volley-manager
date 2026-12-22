@@ -4,9 +4,10 @@
 function rvDom(){if(SAVE.team==null||LG_LV[myLg()]!==0)return 0;const h=(SAVE.coach&&SAVE.coach.hist)||[];let k=0;
   for(let i=h.length-1;i>=0;i--){const e=h[i];if(e.fired||e.team!==SAVE.team||e.place!==1)break;k++;}return k;}
 function rvPosNeeds(t){const lu=autoLineup(t);const out=[];for(const [k,,pos] of LINEUP_KEYS){const p=t.players.find(x=>x.id===lu[k]);out.push({pos,r:p?rating(p,pos):0,id:p&&p.id});}return out.sort((a,b)=>a.r-b.r);}
-function rvBuy(t,a,cash,mine){const n=S().n;const need=rvPosNeeds(t);
+function rvBuy(t,a,cash,mine){const n=S().n;const low=LG_LV[lgOf(t.idx)]!==0;// niższa liga: zawodnicy na jej poziomie (wolni wg faLvlOK, z wyższej ligi tylko rezerwowi)
+  const need=rvPosNeeds(t);
   for(const nd of need.slice(0,3)){const min=nd.r+2;
-    const cands=W().players.filter(p=>p.pos===nd.pos&&p.tm!==t.idx&&p.tm!==SAVE.team&&!p.jr&&!p.loan&&!p.retired&&!p.inj&&p.age<=31&&(p.tm<0||!isYT(p.tm))&&rating(p)>=min&&forCan(t,p));
+    const cands=W().players.filter(p=>p.pos===nd.pos&&p.tm!==t.idx&&p.tm!==SAVE.team&&!p.jr&&!p.loan&&!p.retired&&!p.inj&&p.age<=31&&(p.tm<0||!isYT(p.tm))&&rating(p)>=min&&forCan(t,p)&&(!low||(rating(p)<=nd.r+7&&(p.tm<0?faLvlOK(p,lgOf(t.idx)):LG_LV[lgOf(p.tm)]>=LG_LV[lgOf(t.idx)]||!isStarter(p)))));
     let best=null;for(const p of cands){const fee=p.tm<0?0:askingPrice(p);if(fee>cash)continue;const wd=wageDemand(p);if(teamWages(t.idx)+wd>wageCap(t.idx)*1.05)continue;
       const sc=rating(p)*1e7-fee-wd;if(!best||sc>best.sc)best={p,fee,wd,sc};}
     if(!best)continue;const {p,fee,wd}=best;const from=p.tm;
@@ -19,18 +20,20 @@ function rvBuy(t,a,cash,mine){const n=S().n;const need=rvPosNeeds(t);
     return fee;}
   return -1;}
 function rvInvest(){if(SAVE.team==null||!SAVE.world)return;const dom=rvDom();const myL=myLg();
-  for(let lg=0;lg<LG_LV.length;lg++){if(LG_LV[lg]!==0)continue;
+  for(let lg=0;lg<LG_LV.length;lg++){const low=LG_LV[lg]!==0;if(low&&lg!==myL)continue;// v325: w niższej lidze wzmacniają się rywale z ligi gracza (mniejsza skala)
     const ts=lgTeams(lg).filter(t=>t&&t.idx!==SAVE.team&&SAVE.ai[t.idx]&&!isYT(t.idx));
-    const top=ts.slice().sort((x,y)=>teamStrength(y)-teamStrength(x)).slice(0,5).map(t=>t.idx);
+    const top=ts.slice().sort((x,y)=>teamStrength(y)-teamStrength(x)).slice(0,low?8:lg===myL?10:5).map(t=>t.idx);// v325: w lidze gracza wzmacnia się też środek tabeli
     const atk=lg===myL&&dom>=2?ts.slice().sort((x,y)=>SAVE.ai[y.idx].rep-SAVE.ai[x.idx].rep).slice(0,3).map(t=>t.idx):[];
     for(const t of ts){const a=SAVE.ai[t.idx];const isAtk=atk.includes(t.idx);if(!top.includes(t.idx)&&!isAtk)continue;
       if(isAtk){a.bud=round5k(a.bud*1.4+600000*Math.min(dom-1,3));a.wg=round5k(a.wg*1.15);
         news(`⚔️ ${t.name} ogłasza sezon ataku: klub chce przerwać serię ${TEAMS[SAVE.team].name} i mocno inwestuje w skład.`);}
       // część budżetu transferowego idzie na pensje, żeby było z czego opłacić lepszych zawodników
       const mv=round5k(a.bud*(isAtk?0.4:0.3));const room=Math.max(0,teamWages(t.idx)+mv-a.wg);if(room>0){a.wg=round5k(a.wg+room);a.bud=Math.max(0,a.bud-round5k(room*0.6));}
-      let cash=round5k(a.bud*(isAtk?0.85:0.6));const maxB=isAtk?3:2;
+      let cash=round5k(a.bud*(isAtk?0.85:0.6));const maxB=low?(LG_LV[lg]===1?2:1):isAtk?4:3;
       for(let k=0;k<maxB;k++){const f=rvBuy(t,a,cash,lg===myL);if(f<0)break;cash-=f;}}}
   ST_C={};}
-{const _ab=aiBudgets;aiBudgets=function(){const r=_ab.apply(this,arguments);try{rvInvest();}catch(e){console.error(e);}return r;};}
+// v325: zakupy dopiero po wyjazdach gwiazd za granicę (starsAbroad) — wcześniej kluby kupowały, a tego samego dnia traciły po 1–3 gwiazdy
+// bez możliwości zastąpienia ich; tu znane są też już właściwe limity płac (wgLg), więc działa to od pierwszego lata
+{const _sa=starsAbroad;starsAbroad=function(){const r=_sa.apply(this,arguments);try{rvInvest();}catch(e){console.error(e);}return r;};}
 // w sezonie ataku rywale częściej i chętniej składają oferty za Twoje gwiazdy
 {const _so=starOfferChance;starOfferChance=function(p){const c=_so.apply(this,arguments);try{if(rvDom()>=2)return clamp(c+0.2,0.05,0.95);}catch(e){}return c;};}

@@ -274,8 +274,10 @@ const WAGE_CAP=[5000000,1950000,850000,3100000,1100000,7100000,2600000,5600000,2
 function teamWages(ti){return TEAMS[ti].players.reduce((a,p)=>a+(p.wage||0)*(p.loan&&p.tm===ti?p.loan.share:1),0);}
 function wageCap(ti){const a=SAVE.ai&&SAVE.ai[ti];if(a&&a.wg&&a.wgLg===lgOf(ti))return a.wg;return WAGE_CAP[lgOf(ti)]||WAGE_CAP[2];}
 // gwiazdy komputera odchodzą do lig zagranicznych (klub dostaje odstępne)
-function starsAbroad(){const n=S().n;const out=[];for(const p of W().players){if(p.tm<0||p.tm===SAVE.team||p.jr||p.loan)continue;const r=rating(p);if(r<(FIX_DYN&&SAVE.lastChamps&&SAVE.lastChamps.includes(p.tm)?79:82)||p.age>31)continue;
-    const champ=FIX_DYN&&SAVE.lastChamps&&SAVE.lastChamps.includes(p.tm);const ch=0.12+(r-82)*0.03+(champ?0.18:0);if(R()<ch){const ti=p.tm;const fee=round5k(pValue(p)*0.8);const L=lgOf(ti);
+function starsAbroad(){const n=S().n;const out=[];const gone={};const myL=SAVE.team!=null&&LG_LV[myLg()]===0?myLg():-1;for(const p of W().players){if(p.tm<0||p.tm===SAVE.team||p.jr||p.loan)continue;
+    if(lgOf(p.tm)===myL&&gone[p.tm])continue;// v325: rywal z ligi gracza traci najwyżej jedną gwiazdę na lato (gracz też może odrzucać oferty)
+    const r=rating(p);if(r<(FIX_DYN&&SAVE.lastChamps&&SAVE.lastChamps.includes(p.tm)?79:82)||p.age>31)continue;
+    const champ=FIX_DYN&&SAVE.lastChamps&&SAVE.lastChamps.includes(p.tm);const ch=0.12+(r-82)*0.03+(champ?0.18:0);if(R()<ch){const ti=p.tm;gone[ti]=1;const fee=round5k(pValue(p)*0.8);const L=lgOf(ti);
       // najpierw klub z mocniejszej ligi w grze (inny kraj), który ma pieniądze i miejsce w budżecie płacowym
       const dest=TEAMS.filter(t=>t.idx!==SAVE.team&&t.idx!==ti&&forCan(t,p)&&lgCountry(lgOf(t.idx))!==lgCountry(L)&&lgRef(lgOf(t.idx))>=lgRef(L)+2&&SAVE.ai[t.idx].bud>=fee&&teamWages(t.idx)+wageDemand(p)<=wageCap(t.idx)*1.05&&t.players.length<16).sort((a,b)=>SAVE.ai[b.idx].rep-SAVE.ai[a.idx].rep)[0];
       const loud=lgCountry(L)===tmCountry(SAVE.team)||r>=86;

@@ -54,17 +54,17 @@ function rating(p,pos){pos=pos||p.pos;if(p.czy==null||p.kiw==null||p.kom==null||
 
 const TEAM_DEFS=[
   {name:'Błękitni Łódź',short:'BŁŁ',q:13.1,color:'#3b82f6'},
-  {name:'Sokoły Rzeszów',short:'SOK',q:14,color:'#ef4444'},
-  {name:'Burza Kraków',short:'BUR',q:13.6,color:'#a855f7'},
-  {name:'Hutnicy Katowice',short:'HUT',q:12.8,color:'#f97316'},
-  {name:'Gryf Gdańsk',short:'GRY',q:12.4,color:'#eab308'},
-  {name:'Koziołki Poznań',short:'KOZ',q:12,color:'#14b8a6'},
-  {name:'Wiking Szczecin',short:'WIK',q:11.6,color:'#22c55e'},
-  {name:'Orlik Lublin',short:'ORL',q:11.2,color:'#ec4899'},
-  {name:'Huragan Wrocław',short:'HUR',q:13.4,color:'#0ea5e9'},
-  {name:'Kormorany Olsztyn',short:'KOR',q:12.3,color:'#64748b'},
-  {name:'Rakieta Bydgoszcz',short:'RAK',q:11.9,color:'#dc2626'},
-  {name:'Jantar Elbląg',short:'JAN',q:11.4,color:'#d97706'},
+  {name:'Sokoły Rzeszów',short:'SOK',q:13.6,color:'#ef4444'},
+  {name:'Burza Kraków',short:'BUR',q:13.4,color:'#a855f7'},
+  {name:'Hutnicy Katowice',short:'HUT',q:12.9,color:'#f97316'},
+  {name:'Gryf Gdańsk',short:'GRY',q:12.7,color:'#eab308'},
+  {name:'Koziołki Poznań',short:'KOZ',q:12.5,color:'#14b8a6'},
+  {name:'Wiking Szczecin',short:'WIK',q:12.3,color:'#22c55e'},
+  {name:'Orlik Lublin',short:'ORL',q:11.7,color:'#ec4899'},
+  {name:'Huragan Wrocław',short:'HUR',q:13.3,color:'#0ea5e9'},
+  {name:'Kormorany Olsztyn',short:'KOR',q:12.6,color:'#64748b'},
+  {name:'Rakieta Bydgoszcz',short:'RAK',q:12.4,color:'#dc2626'},
+  {name:'Jantar Elbląg',short:'JAN',q:11.9,color:'#d97706'},
   // ---- 1. Liga ----
   {name:'Iskra Toruń',short:'ISK',q:11.1,color:'#f43f5e',lg:1},
   {name:'Grom Kielce',short:'GRO',q:10.9,color:'#6366f1',lg:1},
@@ -196,7 +196,7 @@ function cfNote(m,e){if(m)(m.cfEv=m.cfEv||[]).push(Object.assign({set:m.setNo},e
 function cfUp(p,m,x){if(!MENT||!p)return;const sd=m.sides.find(s=>s.pl.includes(p));const k=1+((p.wal||10)-10)/20+(sd&&sd.cfLid?0.5:0);p.cfN=0;p.cf=clamp((p.cf||0)+x*k,-3,2);}
 function cfB(p){return MENT?(p.cf||0)*0.035:0;}
 function mentQ(p,m){return ((p.kcj||10)*0.6+(pressure(m)?(p.opa||10):(p.kcj||10))*0.4)/20;}
-var DAYV=0,SETV=0.06,COMEB=0.015;// COMEB: przegrany poprzedniego seta gra z większą determinacją, zwycięzca lekko odpuszcza
+var DAYV=0.14,SETV=0.06,COMEB=0.015;// DAYV (v325): forma dnia całej drużyny — faworyt czasem ma słabszy dzień, obie strony tak samo. COMEB: przegrany poprzedniego seta gra z większą determinacją, zwycięzca lekko odpuszcza
 var PREPV=1,PREP_AMP=0.8,PREP_K=0.5;
 // przygotowanie (taktyka, sztab, trener, analiza rywala) działa przez cały mecz; słabszy, lepiej przygotowany zespół wyciska z niego więcej
 function prepInit(m){if(m._prep)return;m._prep=1;const st=i=>{const sd=m.sides[i];const ps=sd.slots.map(x=>x.p).concat([sd.libero]).filter(Boolean);return ps.reduce((a,p)=>a+rating(p),0)/Math.max(1,ps.length);};

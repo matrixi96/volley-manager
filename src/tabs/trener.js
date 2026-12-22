@@ -128,7 +128,7 @@ function coachView(){const c=coach();if(!c)return '';const ev=S().eval;
   <div class="card"><h2>Kariera</h2>${c.hist.length?`<div class="tw"><table><thead><tr><th class="l">Sezon</th><th class="l">Klub</th><th>Po fazie zas.</th><th>Miejsce</th><th class="l">Cel</th></tr></thead><tbody>${c.hist.map(h=>`<tr><td class="l">${sLabel(h.n)}</td><td class="l">${tDot(h.team)}${tName(h.team)}</td><td>${h.fired?'—':h.league+'.'}</td><td>${h.fired?'<span class="bad">zwolniony</span>':'<b>'+h.place+'.</b>'}</td><td class="l">${h.fired?'':(h.met?'<span class="good">✓ </span>':'<span class="bad">✗ </span>')+goalTxt(h.goal,lgOf(SAVE.team))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">Pierwszy sezon w toku.</p>'}
   <h3>Trofea</h3>${c.trophies.length?c.trophies.map(t=>`<div class="res">${esc(t)}</div>`).join(''):'<p class="mut small">Jeszcze bez trofeów.</p>'}</div>`;}
 // ---- efekty w grze ----
-function coachMatchX(){if(!coach())return {};return {sb:(cA('tak')-10)*0.0012,momMul:0.7+cA('mot')/33,prB:(cA('opa')-10)*0.004,trB:(cA('det')-10)*0.004};}
+function coachMatchX(){if(!coach())return {};return {sb:(cA('tak')-10)*0.0006,momMul:1+(cA('mot')/33-0.3)*0.5,prB:(cA('opa')-10)*0.002,trB:(cA('det')-10)*0.002};}// v325: wpływ trenera na mecz o połowę mniejszy
 function negF(){return 1.1-cA('neg')/100;}
 
 // ================= ZARZĄD: SPOTKANIA, PROŚBY, OCENA W POŁOWIE SEZONU, ULTIMATUM, CEL NA SEZON =================

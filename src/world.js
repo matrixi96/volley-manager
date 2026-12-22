@@ -150,8 +150,8 @@ function worldMigrate(){if(SAVE.wv>=3)return;for(const t of TEAMS){const d=TEAM_
   const h=f('Haie Hamburg');if(h>=0){D[h].lg=4;D[h].mvLg=4;}
   const l=f('Luchse Leipzig');if(l>=0){Object.assign(D[l],{name:'Bundesnachwuchs Berlin',short:'BNB',q:9.6,yt:true,color:'#64748b'});}
   D.push({name:'Leuchttürme Lübeck',short:'LLT',q:8.2,color:'#0ea5e9',lg:4});
-  D.push({name:'Hetman Zawiercie',short:'HZA',q:12.3,color:'#b45309',lg:0});
-  D.push({name:'Wilki Częstochowa',short:'WCZ',q:12.0,color:'#4b5563',lg:0});})();
+  D.push({name:'Hetman Zawiercie',short:'HZA',q:12.6,color:'#b45309',lg:0});
+  D.push({name:'Wilki Częstochowa',short:'WCZ',q:12.4,color:'#4b5563',lg:0});})();
 // ===== Kolejne kraje (6 z 10 najsilniejszych lig świata, bez Rosji): fikcyjne nazwy klubów w prawdziwych miastach, siła lig zbliżona do rzeczywistości =====
 // kolejność dopisywania jest stała (indeksy lig 9–20 i kolejne drużyny) — stare zapisy dostają te kluby od razu (ensureLeagues), a ich ligi grają od bieżącego sezonu
 (function(){const P=['#ef4444','#3b82f6','#22c55e','#eab308','#a855f7','#f97316','#06b6d4','#ec4899','#64748b','#14b8a6','#dc2626','#2563eb','#16a34a','#ca8a04','#7c3aed','#0891b2'];
@@ -186,3 +186,8 @@ function worldMigrate(){if(SAVE.wv>=3)return;for(const t of TEAMS){const d=TEAM_
  [["Hanáci Olomouc","HNO",8.7],["Orlice Hradec Králové","OHK",8.5],["Perníkáři Pardubice","PKP",8.4],["Radbuza Plzeň","RBP",8.2],["Labe Ústí","LBU",8.1],["Vysočina Jihlava","VSJ",8.0],["Slezané Opava","SZO",7.9],["Lázně Teplice","LZT",7.8],["Husité Tábor","HST",7.7],["Zahrada Kroměříž","ZHK",7.6],["Uhlíři Most","UHM",7.5],["Krakonoš Trutnov","KKT",7.4]].forEach(([name,short,q],i)=>TEAM_DEFS.push({name,short,q,color:P[(i*5+20*3)%P.length],lg:20}));
  COUNTRIES.CZ={n:"Czechy",gen:"Czech",fl:"🇨🇿",lgs:[19, 20],cup:"Puchar Czech"};CTRY.push("CZ");NAT_HOME.CZ=0.7;
 })();
+// v325: ligi, w których najmocniejszy klub wygrywał prawie wszystko, startują bardziej wyrównane — różnice między klubami maleją,
+// a średni poziom ligi zostaje ten sam (kraje nadal różnią się siłą). Ekstraliga ma wyrównane wartości wpisane wprost w engine.js.
+// Działa tylko przy tworzeniu nowego świata (zapisane kariery mają już swoich zawodników).
+(function(){const K={1:0.85,3:0.42,4:0.5,7:0.65,11:0.7,13:0.75,15:0.35,17:0.75,19:0.5,18:0.8};
+  for(const lg in K){const T=TEAM_DEFS.filter(d=>(d.lg||0)===+lg&&!d.yt);if(!T.length)continue;const m=T.reduce((a,d)=>a+d.q,0)/T.length;for(const d of T)d.q=Math.round((m+(d.q-m)*K[lg])*10)/10;}})();
