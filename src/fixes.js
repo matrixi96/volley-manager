@@ -27,7 +27,7 @@ function forCard(){const F=forInfo();const live=typeof liveMatch==='function'&&l
 {const _ss=selSub;selSub=function(){ui.forMsg=null;return _ss.apply(this,arguments);};}
 
 // nowy klub: kadra musi zmieścić się w limicie obcokrajowców (najwyżej 3 obcokrajowców, reszta z kraju ligi)
-{const _fc=foundClub;foundClub=function(){const r=_fc.apply(this,arguments);try{const t=myTeam();const c=LG_C[SAVE.lg[t.idx]];const fs=t.players.filter(p=>p.nat!==c);const keep=fs.filter(p=>p.star).concat(fs.filter(p=>!p.star)).slice(0,3);
+{const _fc=foundClub;foundClub=function(){const r=_fc.apply(this,arguments);if(SAVE.team==null)return r;/* formularz odrzucony, np. bez nazwy */try{const t=myTeam();const c=LG_C[SAVE.lg[t.idx]];const fs=t.players.filter(p=>p.nat!==c);const keep=fs.filter(p=>p.star).concat(fs.filter(p=>!p.star)).slice(0,3);
   const conv=p=>{const [f,l]=natName(c);p.nat=c;p.first=f;p.last=l;};for(const p of fs)if(!keep.includes(p))conv(p);
   for(const pos of ['R','A','P','S','L']){const ps=t.players.filter(p=>p.pos===pos);if(ps.length&&!ps.some(p=>p.nat===c)){const x=ps.find(p=>!p.star);if(x)conv(x);}}SAVE.lineup=lineupFix(t,autoLineup(t));save();}catch(e){console.error(e);}return r;};}
 

@@ -23,7 +23,7 @@ const EN_RX=[
  [/Transfer: (.+) przechodzi z (.+) do (.+) za ([\d ,.]+ ?(?:tys\.|mln|k|M)? ?(?:zł|PLN))\./,'Transfer: $1 moves from $2 to $3 for $4.'],
  [/(.+) chciał nowego wyzwania: przechodzi z (.+) do (.+) za ([\d ,.]+ ?(?:tys\.|mln|k|M)? ?(?:zł|PLN))\./,'$1 wanted a new challenge: he moves from $2 to $3 for $4.'],
  [/(.+) sprzedany do (.+) za ([\d ,.]+ ?(?:tys\.|mln|k|M)? ?(?:zł|PLN))\.?/,'$1 sold to $2 for $3.'],
- [/kontraktu na (\d+) (?:sezon|sezony|sezonów) i ([\d ,.]+ ?(?:tys\.|mln|k|M)? ?(?:zł|PLN)) premii za podpis/,'a contract for $1 season(s) and a $2 signing bonus'],
+ [/kontraktu na (\d+) (?:sezon|sezony|sezonów) i ([\d ,.]+ ?(?:tys\.|mln|k|M)? ?(?:zł|PLN)) premii za podpis/,(m,n,b)=>`a contract for ${n} ${+n===1?'season':'seasons'} and a ${b} signing bonus`],
  [/\(dla klubu wart ok\. (.+?)\)/,'(worth about $1 to the club)'],[/\+ (\d+)% od kolejnej sprzedaży/,'+ $1% of the next sale'],
  [/Za dużo obcokrajowców w składzie \((.+)\) — asystent zmienił ustawienie na ten mecz\./,'Too many foreigners in the line-up ($1) — the assistant changed it for this match.'],
  [/^(.+) nie może wejść: (.+)\. Obcokrajowca można wpuścić tylko za obcokrajowca\./,'$1 cannot come on: $2. A foreigner can only replace a foreigner.'],
@@ -48,10 +48,10 @@ const EN_RX=[
  [/^(\d+) zawodnik narzeka$/,'$1 player is complaining'],[/^(\d+) zawodników narzeka$/,'$1 players are complaining'],
  [/(\d+) zw\. \/ (\d+) por\./,'$1 W / $2 L'],
  // drobne
- [/na (\d[\d \u00a0]*) miejsc/,'of $1 seats'],[/ i utrzymanie obiektów z zapasem /,' and facility upkeep with a reserve of '],
+ [/(^|[\s(])na (\d[\d \u00a0]*) miejsc/,'$1of $2 seats'],[/ i utrzymanie obiektów z zapasem /,' and facility upkeep with a reserve of '],
  [/(\d\d\.\d\d\.\d{4}) i (\d\d\.\d\d\.\d{4})/,'$1 and $2'],[/^Play-off od (\d\d\.\d\d\.\d{4})/,'Play-offs from $1'],
  [/^Własna nazwa, barwy i herb\. Start w najniższej lidze kraju, od zera: infrastruktura na poziomie 1, młodzi zawodnicy z dużym potencjałem i jedna gwiazda\. Zawsze dostępny, bez wymagań co do reputacji\./,'Your own name, colours and crest. Start in the country\'s lowest league from scratch: level 1 facilities, young players with high potential and one star. Always available, no reputation required.'],
- [/ na (\d+) (?:sezon|sezony|sezonów)(?=[,. ])/,' for $1 season(s)'],[/^ ?na swojej pozycji \(miejsc w szóstce: (\d+)\) i ?$/,' in his position (places in the six: $1) and '],
+ [/ na (\d+) (?:sezon|sezony|sezonów)(?=[,. ])/,(m,n)=>' for '+n+(+n===1?' season':' seasons')],[/^ ?na swojej pozycji \(miejsc w szóstce: (\d+)\) i ?$/,' in his position (places in the six: $1) and '],
  // reprezentacja: zgłoszenie, rozmowa, sztab
  [/^Wysłano zgłoszenie do federacji (.+)\. Odpowiedź przyjdzie pocztą w ciągu kilku dni\./,'Application sent to the federation: $1. The reply will arrive in your inbox within a few days.'],
  [/^Odpowiedź federacji: /,'Reply from the federation: '],[/Dziękujemy za zgłoszenie\. Na tym etapie szukamy kandydata z większym doświadczeniem/,'Thank you for applying. At this stage we are looking for a more experienced candidate'],
@@ -89,7 +89,7 @@ const EN_RX=[
  [/W budżecie płacowym zostało tylko (.+) rocznie/,'Only $1 per year is left in the wage budget'],[/pensje (\d+) zawodników z kontraktem na kolejny sezon/,'wages of $1 players contracted for next season'],
  [/^💰 (.+) wzmacnia skład: (.+) \((.+), ocena (\d+)\)/,'💰 $1 strengthen their squad: $2 ($3, rating $4)'],[/^⚔️ (.+) ogłasza sezon ataku: klub chce przerwać serię (.+) i mocno inwestuje w skład\./,'⚔️ $1 go all in this season: the club wants to end the run of $2 and is investing heavily in the squad.'],
  // skauting, trening, obóz
- [/^(.+) szuka: (.+), (\d+) (?:miesiąc|miesiące|miesięcy)\. Rekomendacje trafią do zakładki „Rekomendacje”\./,'$1 is searching: $2, $3 month(s). Recommendations will appear in the “Recommendations” tab.'],
+ [/^(.+) szuka: (.+), (\d+) (?:miesiąc|miesiące|miesięcy)\. Rekomendacje trafią do zakładki „Rekomendacje”\./,'$1 is searching: $2, $3 months. Recommendations will appear in the “Recommendations” tab.'],
  [/Zależy od ostatnich meczów, treningów i charakteru zawodnika\./,'Depends on recent matches, training and the player\'s character.'],[/wypoczęty zawodnik zaczyna mecz z pełną energią i lepiej trenuje/,'a rested player starts the match with full energy and trains better'],
  [/^(\d+) zawodników poprawiło cechy fizyczne/,'$1 players improved physical attributes'],[/(\d+) zawodników doznało urazów/,'$1 players picked up injuries'],[/^(\s*)Najwięcej zyskał /,'$1The biggest gain: '],
  [/Wybierz miejsce obozu przed sezonem\. Każde daje inne korzyści i kosztuje inaczej\. Efekt wzmacnia trener przygotowania fizycznego\. Jeden obóz na sezon/,'Choose the pre-season camp location. Each one gives different benefits and has a different price. The fitness coach boosts the effect. One camp per season'],
@@ -112,5 +112,16 @@ const EN_RX=[
  [/\(w tym (.+) kapitału i ze sprzedaży\)/,'(including $1 of capital and sales)'],[/Pensje i utrzymanie obiektów zajmują całą pulę, więc transfery finansujesz tylko ze sprzedaży zawodników i wpływów w trakcie sezonu \(nagrody, premie, dotacje\)\./,'Wages and facility upkeep take the whole pool, so transfers are funded only by player sales and income during the season (prizes, bonuses, grants).'],
  [/odstępne i premie za podpis/,'transfer fees and signing bonuses'],[/Zarząd wliczył do planu jeszcze ok\. (.+) od nowych sponsorów — budżety wzrosną, gdy wpływy przekroczą tę kwotę\./,'The board has already counted about $1 from new sponsors — the budgets will grow once income exceeds that amount.'],
  [/^jeszcze (.+) \(do (.+)\)/,'$1 left (until $2)'],
+ // umowy
+ [/^(\s*)pensja (?=\d)/,'$1wage '],[/^Wypożyczenie (.+) z (.+)$/,'Loan: $1 from $2'],[/^Wypożyczenie (.+) do (.+)$/,'Loan: $1 to $2'],
+ [/Awans do pierwszej drużyny daje kontrakt na (\d+) sezony z pensją ok\. (.+?)\/rok\./,'Promotion to the first team gives him a $1-year contract at about $2 per year.'],
+ [/(\d+) (?:sezon|sezony|sezonów)(?![a-ząćęłńóśźż])/g,(m,n)=>n+(+n===1?' season':' seasons')],
+ // wypożyczenia i rozwiązanie kontraktu
+ [/Rozwiązano kontrakt z (.+) \(odprawa (.+)\)\./,'Contract with $1 terminated (severance $2).'],[/^Rozwiązano kontrakt\. Odprawa: (.+)\.$/,'Contract terminated. Severance: $1.'],[/^Rozwiązanie kontraktu: /,'Contract termination: '],
+ [/(.+) wypożyczony do (.+) do końca sezonu \(pensję płaci w całości nowy klub(?:, opłata (.+?))?\)\./,(m,a,b,c)=>`${a} loaned to ${b} until the end of the season (the new club pays the full wage${c?`, fee ${c}`:''}).`],
+ [/(.+) wypożyczony do (.+) do końca sezonu \(pensja po połowie(?:, opłata (.+?))?\)\./,(m,a,b,c)=>`${a} loaned to ${b} until the end of the season (wage split in half${c?`, fee ${c}`:''}).`],
+ [/^(.+) wypożyczony do (.+)\.$/,'$1 loaned to $2.'],[/Wypożyczamy (.+) z (.+) do końca sezonu \(opłata (.+), pensja (.+)\/rok po naszej stronie\)\./,'We take $1 on loan from $2 until the end of the season (fee $3, wage $4 per year paid by us).'],[/^(.+) dołącza na wypożyczenie\.$/,'$1 joins on loan.'],
+ [/↩️ (.+) wraca z wypożyczenia w (.+)\./,'↩️ $1 returns from loan at $2.'],[/↩️ (.+) wraca do (.+) po wypożyczeniu\./,'↩️ $1 returns to $2 after his loan.'],[/^Wypożyczony z (.+) do końca sezonu$/,'On loan from $1 until the end of the season'],
+ [/^(\d+-year-old .+) z (.+)$/,'$1 from $2'],[/^(\d+-year-old .+) w (.+)$/,'$1 at $2'],[/^(🔁 \S+) w (.+)$/,'$1 at $2'],
 ];
 Object.assign(EN_DICT,{"Gramy dobrze, tak trzymać!":"We're playing well, keep it up!","Wierzę w was, dacie radę!":"I believe in you, you can do it!","Stać was na dużo więcej!":"You're capable of much more!","Spokojnie, więcej koncentracji":"Easy, more concentration","Naturalny lider":"A natural leader","Cała":"Whole","Na wyjeździe":"Away","na te warunki":"to these terms","zakończone":"finished"});

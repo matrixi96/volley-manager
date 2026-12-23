@@ -29,7 +29,7 @@ function preSeasonPay(){try{if(SAVE.team==null||!S()||!SAVE.fin)return;const n=S
 // przed sezonem: nowy sezon w offseason, nowa gra / nowy klub od razu; zabezpieczenie dzienne
 {const _os=offseason;offseason=function(){const r=_os.apply(this,arguments);preSeasonPay();return r;};}
 {const _pt=pickTeam;pickTeam=function(){const r=_pt.apply(this,arguments);preSeasonPay();return r;};}
-{const _fc=foundClub;foundClub=function(){const r=_fc.apply(this,arguments);preSeasonPay();return r;};}
+{const _fc=foundClub;foundClub=function(){const r=_fc.apply(this,arguments);if(SAVE.team!=null)preSeasonPay();return r;};}
 {const _nd=nextDay;nextDay=function(){const r=_nd.apply(this,arguments);if(SAVE.team!=null&&S()&&!preSeasonPaid())preSeasonPay();return r;};}
 // budżet na sezon: wpływy przed sezonem są w prognozie przychodów, więc nie liczymy ich drugi raz jako oszczędności
 {const _br=budReserve;budReserve=function(){const f=SAVE.fin;const x=f&&f.pre&&S()&&f.pre.n===S().n?f.pre.tv+f.pre.cg:0;return Math.max(0,_br.apply(this,arguments)-x);};}

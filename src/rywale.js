@@ -14,12 +14,15 @@ function rvBuy(t,a,cash,mine){const n=S().n;const low=LG_LV[lgOf(t.idx)]!==0;// 
     if(from>=0){SAVE.ai[from]&&(SAVE.ai[from].bud+=fee);}
     movePlayer(p,t.idx);p.wage=wd;p.ce=n+1+Math.floor(R()*3);p.jd=today();a.bud=Math.max(0,a.bud-fee);t.players=W().players.filter(x=>x.tm===t.idx&&!x.jr);
     // za duża kadra: odchodzi najsłabszy rezerwowy
-    if(t.players.length>18){const st=new Set(Object.values(autoLineup(t)));const x=t.players.filter(q=>!st.has(q.id)).sort((q,r)=>rating(q)-rating(r))[0];if(x){x.tm=-1;x.wage=0;x.ce=0;syncTeams();t.players=W().players.filter(y=>y.tm===t.idx&&!y.jr);}}
+    if(t.players.length>18){const st=new Set(Object.values(autoLineup(t)));const x=t.players.filter(q=>!st.has(q.id)).sort((q,r)=>rating(q)-rating(r))[0];if(x){x.tm=-1;x.wage=0;x.ce=0;if(ST_C)delete ST_C[t.idx];syncTeams();t.players=W().players.filter(y=>y.tm===t.idx&&!y.jr);}}
     if(from>=0&&TEAMS[from]&&TEAMS[from].players.length<SQUAD_MIN)aiSign(TEAMS[from],p.pos);
     if(mine)news(((typeof LANG!=='undefined'&&LANG==='en')?`💰 ${t.name} strengthen the squad: ${p.first} ${p.last} (${i18nStr(POS_NAMES[p.pos])}, rating ${rating(p)})${from>=0?` from ${TEAMS[from].name} for ${fmt(fee)}`:' as a free agent'}.`:`💰 ${t.name} wzmacnia skład: ${p.first} ${p.last} (${POS_NAMES[p.pos]}, ocena ${rating(p)})${from>=0?` z ${TEAMS[from].name} za ${fmt(fee)}`:' jako wolny zawodnik'}.`));
     return fee;}
   return -1;}
-function rvInvest(){if(SAVE.team==null||!SAVE.world)return;const dom=rvDom();const myL=myLg();
+// v330: na czas zakupów składy rywali są pamiętane (ST_C) — wcześniej liczyły się od nowa przy każdym kandydacie i start sezonu trwał kilka razy dłużej;
+// po zakupach pamięć jest wyłączana, bo zostawiona na cały sezon podawałaby nieaktualne składy podstawowe
+function rvInvest(){if(SAVE.team==null||!SAVE.world)return;const _st=ST_C;ST_C={};try{rvInvestRun();}finally{ST_C=_st?{}:null;}}
+function rvInvestRun(){const dom=rvDom();const myL=myLg();
   for(let lg=0;lg<LG_LV.length;lg++){const low=LG_LV[lg]!==0;if(low&&lg!==myL)continue;// v325: w niższej lidze wzmacniają się rywale z ligi gracza (mniejsza skala)
     const ts=lgTeams(lg).filter(t=>t&&t.idx!==SAVE.team&&SAVE.ai[t.idx]&&!isYT(t.idx));
     const top=ts.slice().sort((x,y)=>teamStrength(y)-teamStrength(x)).slice(0,low?8:lg===myL?10:5).map(t=>t.idx);// v325: w lidze gracza wzmacnia się też środek tabeli
@@ -30,8 +33,7 @@ function rvInvest(){if(SAVE.team==null||!SAVE.world)return;const dom=rvDom();con
       // część budżetu transferowego idzie na pensje, żeby było z czego opłacić lepszych zawodników
       const mv=round5k(a.bud*(isAtk?0.4:0.3));const room=Math.max(0,teamWages(t.idx)+mv-a.wg);if(room>0){a.wg=round5k(a.wg+room);a.bud=Math.max(0,a.bud-round5k(room*0.6));}
       let cash=round5k(a.bud*(isAtk?0.85:0.6));const maxB=low?(LG_LV[lg]===1?2:1):isAtk?4:3;
-      for(let k=0;k<maxB;k++){const f=rvBuy(t,a,cash,lg===myL);if(f<0)break;cash-=f;}}}
-  ST_C={};}
+      for(let k=0;k<maxB;k++){const f=rvBuy(t,a,cash,lg===myL);if(f<0)break;cash-=f;}}}}
 // v325: zakupy dopiero po wyjazdach gwiazd za granicę (starsAbroad) — wcześniej kluby kupowały, a tego samego dnia traciły po 1–3 gwiazdy
 // bez możliwości zastąpienia ich; tu znane są też już właściwe limity płac (wgLg), więc działa to od pierwszego lata
 {const _sa=starsAbroad;starsAbroad=function(){const r=_sa.apply(this,arguments);try{rvInvest();}catch(e){console.error(e);}return r;};}

@@ -446,7 +446,7 @@ autoLineup=function(team){const u=new Set(),lu={};
     if(SAVE.lineup!==lu0&&validLineup(t,lu0))SAVE.lineup=lu0;}};}
 // --- codziennie: powroty z kadry (niższa świeżość, wyższa forma), obecność na obozie ---
 function ntBackDaily(d){if(SAVE.team==null||!S())return;const t=myTeam();if(!t)return;const now=new Set(t.players.filter(p=>ntAway(p)).map(p=>p.id));const prev=new Set(SAVE.ntAwPrev||[]);
-  for(const id of prev)if(!now.has(id)){const P=PLAYERS[id];if(!P||P.p.tm!==SAVE.team)continue;const p=P.p;p.fr=Math.min(frOf(p),66+Math.round(R()*10));if(typeof formAdd==='function')formAdd(p,4);
+  for(const id of prev)if(!now.has(id)){const P=PLAYERS[id];if(!P||P.p.tm!==SAVE.team)continue;const p=P.p;p.fr=66+Math.round(R()*10);/* po turnieju ma 10 dni urlopu — nie wraca z zerem, nawet jeśli wyjechał zajechany */if(typeof formAdd==='function')formAdd(p,4);
     news(`🎌 ${p.first} ${p.last} wraca ze zgrupowania reprezentacji (${natN(pNat(p))}) — dobra forma meczowa, ale świeżość tylko ${p.fr}%.`);}
   for(const id of now)if(!prev.has(id)){const P=PLAYERS[id];if(P)news(`🎌 ${P.p.first} ${P.p.last} wyjeżdża na zgrupowanie reprezentacji (${natN(pNat(P.p))}).`);}
   SAVE.ntAwPrev=[...now];
