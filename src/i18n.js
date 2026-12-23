@@ -10,7 +10,7 @@ const EN={
  'Finanse':'Finances','Strategia klubu':'Club vision','Trener':'Manager','Tabela':'Tables','Reprezentacja':'National team','Statystyki':'Statistics',
  'Historia':'History','Osiągnięcia':'Achievements','Zapis gry':'Save game','Test silnika':'Engine test','Kalendarz':'Calendar',
  // górny pasek i pasek kontekstu
- 'Szukaj zawodnika…':'Search player…','NASTĘPNY DZIEŃ':'NEXT DAY','Przejdź do następnego dnia':'Go to the next day','WRÓĆ DO MECZU':'BACK TO MATCH','GRAJ MECZ':'PLAY MATCH','DALEJ':'CONTINUE',
+ 'Szukaj zawodnika…':'Search player…','NASTĘPNY DZIEŃ':'NEXT DAY','Przejdź do następnego dnia':'Go to the next day','WRÓĆ DO MECZU':'BACK TO MATCH','PRZEJDŹ DO MECZU':'GO TO MATCH','GRAJ MECZ':'PLAY MATCH','DALEJ':'CONTINUE',
  'Sezon':'Season','Sparingi':'Friendlies','Przerwa':'Off-season','Koniec sezonu':'End of season','Play-off':'Play-offs',
  'Rozgrywki':'Competition','Następny rywal':'Next opponent','Morale':'Morale','Zgranie':'Cohesion','Zarząd':'Board','Kibice':'Fans','Pozycja':'Position','Budżet':'Budget','Saldo':'Balance',
  'Sparing {0}/{1}':'Friendly {0}/{1}','Zmień: {0} za {1}':'Swap: {0} for {1}','{0} · {1}. kolejka':'{0} · round {1}','wolny':'free agent','Brak zawodników.':'No players.',

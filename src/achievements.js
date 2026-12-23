@@ -284,6 +284,6 @@ function achView(){const A=ACHS();achCheck();const defs=achDefs();const got=defs
      <input placeholder="Szukaj osiągnięcia…" value="${esc(ui.achQ||'')}" onchange="ui.achQ=this.value;ui.achPg=0;render()"><span class="sp"></span><span class="small mut">${xs.length} wyników</span></div>
     <div class="achgrid">${page.map(card).join('')||'<p class="mut">Brak wyników.</p>'}</div>
     ${pages>1?`<div class="row" style="gap:8px;justify-content:center;margin-top:10px"><button class="ghost sm" onclick="ui.achPg=${Math.max(0,cur-1)};render()" ${cur===0?'disabled':''}>←</button><span class="small mut">strona ${cur+1} / ${pages}</span><button class="ghost sm" onclick="ui.achPg=${Math.min(pages-1,cur+1)};render()" ${cur>=pages-1?'disabled':''}>→</button></div>`:''}</div>`;}
-function achToastHtml(){const t=ui.achToast;if(!t)return '';if(Date.now()-t.t>7000){ui.achToast=null;return '';}
+function achToastHtml(){const t=ui.achToast;if(!t)return '';if(Date.now()-t.t>5200){ui.achToast=null;return '';}
   return `<div class="achtoast" onclick="ui.achToast=null;go('osiagniecia')">${t.list.map(a=>`<div><span>🏅</span><b>${esc(a.n)}</b><small>${esc(achDesc(a))}</small></div>`).join('')}${t.more?`<div class="small mut">i ${t.more} więcej…</div>`:''}</div>`;}
 function achFreshN(){try{return SAVE.ach&&SAVE.ach.fresh?SAVE.ach.fresh.length:0;}catch(e){return 0;}}

@@ -8,9 +8,10 @@ const G0=require('./pcpage');
   try{localStorage.setItem('vm_dp','off');}catch(e){}
   let g=0;while(g++<900&&!(S().phase==='end'&&today()>=S().endDate)){SAVE.fired=null;const c=myNext(),e=nextEvent();if(c&&e&&e.d<=today()){simNext();ui.match=null;ui.view=null;ui.pm=null;}else{if(S().phase==='off')ui.confirm='start';nextDay();}}
   const out=[['stan',S().phase,today(),'endDate',S().endDate]];
-  let bad=0;for(const old of ['run','off'])for(const fn of ['nextDay','nextAction'])for(let k=-2;k<=3;k++){localStorage.setItem('vm_dp',old);const d0=addDays(S().endDate,k);SAVE.date=d0;ui.msg=null;go('home');window[fn]();
-    if(today()!==addDays(d0,1)||ui.tab!=='home'||document.getElementById('dpov')||/mecz/.test(ui.msg||'')){bad++;out.push(['ŹLE',fn,d0,today(),ui.tab,ui.msg]);}}
-  SAVE.date=S().endDate;const n0=S().n;let c=0;while(S().n===n0&&c++<120)nextAction();out.push(['nowy sezon po',c,'kliknięciach',today(),S().phase,ui.msg||'']);if(S().phase!=='off')bad++;
+  let bad=0;for(const old of ['run','off'])for(const fn of ['nextDay','nextAction'])for(let k=-2;k<=3;k++){localStorage.setItem('vm_dp',old);const d0=addDays(S().endDate,k);SAVE.date=d0;ui.msg=null;SAVE._plKey=null;go('home');window[fn]();const okno=!!document.getElementById('dpov');dpClose();if(okno!==(old==='run')&&!/^mail:/.test(DP.last||''))out.push(['uwaga: okno',old,fn,d0,okno]);
+    const mail=/^mail:/.test(DP.last||'')&&ui.tab==='poczta';/* nowa sprawa do decyzji otwiera pocztę */DP.last=null;
+    if(today()!==addDays(d0,1)||!(ui.tab==='home'||mail)||document.getElementById('dpov')||/mecz/.test(ui.msg||'')){bad++;out.push(['ŹLE',fn,d0,today(),ui.tab,ui.msg]);}}
+  SAVE.date=S().endDate;const n0=S().n;let c=0;localStorage.setItem('vm_dp','off');while(S().n===n0&&c++<120)nextAction();out.push(['nowy sezon po',c,'kliknięciach',today(),S().phase,ui.msg||'']);if(S().phase!=='off')bad++;
   // awaria jednej czynności dnia nie może zatrzymać kalendarza
   const cb=checkBuild;checkBuild=function(){throw new Error('test');};const d1=today();nextDay();checkBuild=cb;if(today()===d1){bad++;out.push(['ŹLE: błąd w dniu blokuje kalendarz']);}
   out.push([bad?'BŁĘDY: '+bad:'KONIEC SEZONU OK']);

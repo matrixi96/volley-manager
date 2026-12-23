@@ -42,7 +42,7 @@ const TR_UNITS={
 const TR_ORDER=['zag','prz','ata','blo','obr','roz','tak','sil','int','reg','off'];
 const TR_SKILL=['zag','prz','ata','blo','obr','roz'];
 const TR_SLOTS=['Rano','Popołudnie','Wieczór'];
-const WD=['pn.','wt.','śr.','czw.','pt.','sob.','nd.'];
+const WD=LANG==='en'?['Mon','Tue','Wed','Thu','Fri','Sat','Sun']:['pn.','wt.','śr.','czw.','pt.','sob.','nd.'];
 const SESS_K=0.016;
 function defWeek(){return [['sil','prz','off'],['ata','blo','off'],['zag','obr','int'],['sil','roz','off'],['tak','prz','off'],['tak','off','off'],['reg','off','off']];}
 function ensTrn(){if(!SAVE.training)SAVE.training={focus:'bal',int:1};const t=SAVE.trn||(SAVE.trn={});if(!t.mode)t.mode='asy';if(!t.week)t.week=defWeek();if(!t.log)t.log=[];if(!t.tak)t.tak=[];return t;}
@@ -266,15 +266,15 @@ const IND_SUG={R:'roz',A:'ata',P:'prz',S:'blo',L:'obr'};
 function itrOf(p){const i=p.itr||{};return {f:i.f||null,i:i.i==null?1:i.i};}
 function setItr(id,k,v){const P=PLAYERS[id];if(!P)return;const p=P.p;p.itr=Object.assign(itrOf(p),{[k]:v===''?null:v});save();render();}
 // ---- mentoring ----
-function mentGroups(){const t=ensTrn();if(!t.ment)t.ment=[];const mine=new Set(myTeam().players.map(p=>p.id));t.ment=t.ment.map(g=>g.filter(id=>mine.has(id))).filter(g=>g.length>=1);return t.ment;}
+function mentGroups(){const t=ensTrn();if(!t.ment)t.ment=[];const mine=new Set(myTeam().players.map(p=>p.id));t.ment=t.ment.map(g=>g.filter(id=>mine.has(id))).filter((g,i)=>g.length>=1||ui.mentE===i);return t.ment;}// ui.mentE = świeżo dodana, jeszcze pusta grupa — wcześniej znikała od razu i mentoringu nie dało się zacząć
 function mentLead(g){const ps=g.map(id=>PLAYERS[id]&&PLAYERS[id].p).filter(Boolean);return ps.sort((a,b)=>mentScore(b)-mentScore(a))[0];}
 function mentScore(p){return p.age+(hasT(p,'lid')?6:0)+(hasT(p,'pro')?4:0)+(hasT(p,'pra')?3:0)+(hasT(p,'oby')?2:0)+rating(p)/10;}
 function mentGroupOf(id){return mentGroups().find(g=>g.includes(id));}
 function mentorK(p){const g=SAVE.trn&&SAVE.trn.ment&&SAVE.trn.ment.find(x=>x.includes(p.id));if(!g||g.length<2||p.age>24)return 1;const L=mentLead(g);if(!L||L.id===p.id)return 1;
   return 1+(hasT(L,'pro')?0.05:0)+(hasT(L,'pra')?0.05:0)+(hasT(L,'amb')||hasT(L,'suk')?0.03:0)+(L.age>=29?0.03:0)-(hasT(L,'len')?0.06:0);}
-function mentAdd(id){const gi=+(ui.mentG||0);const G=mentGroups();if(mentGroupOf(id))return;if(!G[gi]){if(G.length>=4)return;G.push([]);}const g=G[Math.min(gi,G.length-1)];if(g.length>=4)return;g.push(id);save();render();}
+function mentAdd(id){const gi=+(ui.mentG||0);if(mentGroupOf(id))return;const G=mentGroups();if(!G[gi]){if(G.length>=4)return;G.push([]);}const g=G[Math.min(gi,G.length-1)];if(g.length>=4)return;g.push(id);ui.mentE=null;save();render();}
 function mentDel(id){const t=ensTrn();t.ment=mentGroups().map(g=>g.filter(x=>x!==id)).filter(g=>g.length);save();render();}
-function mentNew(){const G=mentGroups();if(G.length>=4)return;G.push([]);ui.mentG=G.length-1;save();render();}
+function mentNew(){const G=mentGroups();if(G.length>=4)return;G.push([]);ui.mentG=ui.mentE=G.length-1;save();render();}
 const MENT_POS=['pro','pra','amb','zde','spo','oby','suk'],MENT_NEG=['len','kap','ner'];
 function mentWeekly(){for(const g of mentGroups()){if(g.length<2)continue;const L=mentLead(g);if(!L)continue;
   for(const id of g){if(id===L.id)continue;const p=PLAYERS[id]&&PLAYERS[id].p;if(!p||p.age>24)continue;ensTraits(p);p.tcTm===SAVE.team&&(p.tc=Math.min(60,(p.tc||0)+0.4));
@@ -322,7 +322,7 @@ const TR_REZ=[
  ['lekki','Lekki tydzień / regeneracja','Odpoczynek po ciężkim okresie: świeżość i forma wracają, rozwój wolniejszy.',[['reg','prz','off'],['zag','off','off'],['tak','int','off'],['reg','roz','off'],['obr','off','off'],['tak','off','off'],['off','off','off']]],
  ['mlodzi','Technika (młoda drużyna)','Najwięcej jednostek technicznych — dla drużyny z wieloma młodymi zawodnikami.',[['prz','zag','off'],['ata','roz','off'],['blo','obr','int'],['sil','prz','off'],['zag','ata','off'],['tak','off','off'],['reg','off','off']]]];
 function rezApply(k){const t=ensTrn();const r=TR_REZ.find(x=>x[0]===k)||(t.myRez||[]).find(x=>x[0]===k);if(!r)return;t.week=JSON.parse(JSON.stringify(r[3]));t.mode='own';t.rez=r[1];ui.trTab='ov';save();render();}
-function rezSave(){const t=ensTrn();const nm=(document.getElementById('rezn')||{}).value||'';if(!nm.trim())return;t.myRez=(t.myRez||[]).filter(x=>x[1]!==nm.trim()).slice(-4);t.myRez.push(['my'+Date.now().toString(36),nm.trim(),'Własny plan.',JSON.parse(JSON.stringify(t.week))]);t.rez=nm.trim();save();render();}
+function rezSave(){const t=ensTrn();const nm=(document.getElementById('rezn')||{}).value||'';if(!nm.trim()){toast(LANG==='en'?'Type a name for the plan first.':'Najpierw wpisz nazwę planu.',true);const e=document.getElementById('rezn');if(e)e.focus();return;}t.myRez=(t.myRez||[]).filter(x=>x[1]!==nm.trim()).slice(-4);t.myRez.push(['my'+Date.now().toString(36),nm.trim(),'Własny plan.',JSON.parse(JSON.stringify(t.week))]);t.rez=nm.trim();save();render();}
 function rezDel(k){const t=ensTrn();t.myRez=(t.myRez||[]).filter(x=>x[0]!==k);save();render();}
 // ---- trenerzy ----
 const TR_COACH=[['asy','Technika (zagrywka, przyjęcie, atak, blok, obrona, rozegranie)','tech'],['fiz','Przygotowanie fizyczne','phys'],['psy','Cechy mentalne','ment'],['med','Regeneracja i powrót po urazach','inj'],['jr','Juniorzy','jr'],['sta','Taktyka i analiza rywala','tac']];
@@ -338,7 +338,7 @@ function trxHead(){const trn=ensTrn();const asy=SAVE.staff&&SAVE.staff.asy;const
 function trxOvCards(){const t=myTeam();const ps=t.players;
   const sat=ps.map(p=>({p,s:trSat(p)}));const ok=sat.filter(x=>x.s.ok),bad=sat.filter(x=>!x.s.ok);
   const satC=`<div class="card"><h2>Zadowolenie z treningu</h2>${bad.length<=2?`<p>👍 <b>Ogólnie zadowoleni z treningów</b></p>`:bad.length<=5?`<p>😐 <b>Część zawodników narzeka</b></p>`:`<p>👎 <b>Drużyna jest niezadowolona z treningów</b></p>`}
-    <p class="small mut">${ok.slice(0,2).map(x=>esc(x.p.last)).join(', ')}${ok.length>2?` i ${ok.length-2} innych`:''} — zadowoleni.</p>
+    <p class="small mut">${ok.slice(0,2).map(x=>esc(x.p.last)).join(', ')}${ok.length>2?(LANG==='en'?` and ${ok.length-2} others`:` i ${ok.length-2} innych`):''} — zadowoleni.</p>
     ${bad.slice(0,6).map(x=>`<div class="res small">⚠️ <button class="link pn" onclick="openCard('${x.p.id}')">${esc(x.p.last)}</button> — ${esc(x.s.why.join(', ')||'słabe oceny')}</div>`).join('')}</div>`;
   const rated=ps.map(p=>({p,s:lastScores(p.id)})).filter(x=>x.s!=null).sort((a,b)=>b.s-a.s);
   const row=(x,best)=>`<div class="row wrap" style="gap:8px;align-items:center;padding:8px;border-radius:8px;background:${best?'rgba(34,197,94,.18)':'rgba(239,68,68,.18)'};margin:4px 0"><b><button class="link pn" onclick="openCard('${x.p.id}')">${esc(x.p.first)} ${esc(x.p.last)}</button></b><span class="sp"></span><span class="small mut">ocena treningu</span> <b>${fx1(x.s)}</b>

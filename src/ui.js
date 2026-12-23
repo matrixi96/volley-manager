@@ -29,6 +29,8 @@ function myTac(){if(!SAVE.tactics){SAVE.tactics={serve:1,dist:0};}return SAVE.ta
 function aCls(v){return v>=16?'a4':v>=13?'a3':v>=9?'a2':'a1';}
 function stars(r){const n=Math.max(1,Math.min(5,Math.round((r-66)/5)));return '★'.repeat(n)+'<span class="mut">'+'★'.repeat(5-n)+'</span>';}
 
+// okno na wierzchu: gdy jedno nie ma czego pokazać (np. przemowa z zakończonego meczu), nie może blokować następnych — inaczej karta zawodnika się nie otwierała
+function topModal(){for(const [k,f] of [['neg',negModal],['roleP',roleModal],['talk',talkModal],['card',cardModal],['pop',popModal],['teamPop',teamModal]]){if(k==='teamPop'?ui[k]==null:!ui[k])continue;const h=f();if(h)return h;if(ui[k]!=null&&!(k==='talk'&&liveMatch()))ui[k]=null;}return '';}
 function render(){
   const app=$('#app');const t=myTeam();
   if(!t){app.innerHTML=hdr(false)+`<main>${coachCreateView()}</main>`;return;}
@@ -64,7 +66,7 @@ function render(){
   else if(ui.tab==='strategia')body=visView();
   const wide=ui.tab==='mecz'&&ui.match&&!(ui.match.over&&ui.view==='post');
   const _ks={};for(const s of ['.mitems','.side','.nglog'])  {const e=document.querySelector(s);if(e)_ks[s]=e.scrollTop;}
-  app.innerHTML=`<div class="shell ${wide?'live':''}">${topBar()}${sideNav()}<main class="${wide?'wide':''}">${ctxBar()}${wide||typeof tutBar!=='function'?'':tutBar()}${wide||typeof tabGuide!=='function'?'':tabGuide()}${body}</main></div>`+(typeof achToastHtml==='function'?achToastHtml():'')+(ui.neg?negModal():ui.roleP&&typeof roleModal==='function'?roleModal():ui.talk?talkModal():ui.card?cardModal():ui.pop?popModal():ui.teamPop!=null?teamModal():'');
+  app.innerHTML=`<div class="shell ${wide?'live':''}">${topBar()}${sideNav()}<main class="${wide?'wide':''}">${ctxBar()}${wide||typeof tutBar!=='function'?'':tutBar()}${wide||typeof tabGuide!=='function'?'':tabGuide()}${body}</main></div>`+(typeof achToastHtml==='function'?achToastHtml():'')+topModal();
   for(const s in _ks){const e=document.querySelector(s);if(e)e.scrollTop=_ks[s];}
   if(ui.tab==='home'&&typeof hvClip==='function')hvClip();
   if(ui.tab==='klub'&&typeof v3Mount==='function')try{v3Mount();}catch(e){console.error(e);}
@@ -147,7 +149,7 @@ function tacticsView(){const tc=myTac();const g=ui.tacG||'srv';
    more:()=>`<div class="card"><h2>Ustawienia${tipQ('Ustawienie zawodników w poszczególnych rotacjach przy przyjęciu zagrywki.')}</h2>${p1TacHtml(tc)}</div>
   <div class="card"><h2>Piłki sytuacyjne${tipQ('Gdzie przebijać piłkę, gdy nie da się zaatakować: na środek, w rozgrywającego (utrudnia rozegranie) albo w środkowego (bez krótkiej).')}</h2>${freeTacHtml(tc)}</div>`,
   };
-  return tabs+C[g]()+`<p class="mut small">Taktykę możesz zmieniać także w trakcie meczu. Zagrywkę w konkretnego zawodnika rywala wybierasz w meczu (📋 Taktyka). Odprawa przed meczem (Mecz i sezon) podpowie ustawienia na konkretnego rywala.</p>`;}
+  return tabs+C[g]()+`<p class="mut small">Taktykę możesz zmieniać także w trakcie meczu. Zagrywkę w konkretnego zawodnika rywala wybierasz w meczu (📋 Taktyka). Odprawa na ekranie przed meczem (zakładka Rywal) podpowie ustawienia na konkretnego rywala.</p>`;}
 function setServe(i){myTac().serve=i;save();if(ui.match&&!ui.match.over)ui.match.sides[0].tactics.serve=i;render();}
 const DQ_LV=[[3,'Idealne przyjęcie (#)'],[2,'Dobre przyjęcie (+)'],[1,'Słabe przyjęcie (−)']];
 function distQHtml(t){const d=t.distQ||{};return `<div class="dqrows">${DQ_LV.map(([q,l])=>`<label class="small row" style="gap:8px;margin-top:6px"><span style="min-width:170px">${l}</span><select onchange="setDistQ(${q},+this.value)"><option value="-1" ${d[q]==null||d[q]<0?'selected':''}>jak wyżej (${esc(DIST_OPT[t.dist||0][0])})</option>${DIST_OPT.map((o,i)=>`<option value="${i}" ${d[q]===i?'selected':''}>${o[0]}</option>`).join('')}</select></label>`).join('')}<div class="small mut" style="margin-top:4px">Ten sam wybór działa też po obronie i piłce sytuacyjnej o danej jakości.</div></div>`;}
@@ -335,7 +337,7 @@ function postMatchView(){
   const m=ui.match,w=m.sides[m.winner];
   const mvp=w.pl.slice().sort((a,b)=>mvpScore(b)-mvpScore(a))[0];
   const won=m.winner===0;
-  return `<div class="card post ${won?'won':'lost'}"><h2>${won?'Zwycięstwo! 🎉':'Porażka'} <small class="mut">${m.ctx?({spar:'sparing',liga:'liga',po:'play-off'})[m.ctx.kind]:''}</small></h2>
+  return `<div class="card post ${won?'won':'lost'}"><h2>${won?'Zwycięstwo! 🎉':'Porażka'} <small class="mut">${m.ctx?({spar:'sparing',liga:'liga',po:'play-off',cup:cupName(myCountry()),euro:m.ctx.kind==='euro'?euroLab(m.ctx):'',nt:'reprezentacja'})[m.ctx.kind]||'':''}</small></h2>
   <div class="final">${esc(m.sides[0].team.name)} <b>${m.setsWon[0]}:${m.setsWon[1]}</b> ${esc(m.sides[1].team.name)}</div>
   <div class="mut">(${m.sets.map(s=>s[0]+':'+s[1]).join(', ')})</div>
   <p>MVP: <b>${esc(mvp.first)} ${esc(mvp.last)}</b> (${POS_NAMES[mvp.pos]}, ${esc(w.team.name)}): ${mvp.st.kill+mvp.st.blk+mvp.st.ace} pkt</p>

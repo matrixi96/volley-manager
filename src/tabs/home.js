@@ -12,7 +12,7 @@ function ptMail(){const f=ui.ptMf||'all';let xs=mailBox();if(f==='new')xs=xs.fil
 function ptFeed(){const out=[];const s=S();
   // ostatni mecz drużyny
   const L=SAVE.lastMatch;if(L&&L.sw){const me=L.h===SAVE.team;const w=(me?L.sw[0]:L.sw[1])>(me?L.sw[1]:L.sw[0]);
-    out.push({d:L.d||today(),k:'Mecz',big:1,score:{h:L.h,a:L.a,sw:L.sw},t:`${esc(TEAMS[L.h]?TEAMS[L.h].name:'')} – ${esc(TEAMS[L.a]?TEAMS[L.a].name:'')}`,b:w?'Wygrana — drużyna idzie za ciosem.':'Porażka — trzeba wyciągnąć wnioski.',go:"go('mecz')"});}
+    out.push({d:L.d||today(),k:'Mecz',big:1,score:{h:L.h,a:L.a,sw:L.sw},t:`${esc(TEAMS[L.h]?TEAMS[L.h].name:'')} – ${esc(TEAMS[L.a]?TEAMS[L.a].name:'')}`,b:w?'Wygrana — drużyna idzie za ciosem.':'Porażka — trzeba wyciągnąć wnioski.',go:"go('kalendarz')"});}
   // reprezentacje: ostatnie wyniki turniejów
   if(s&&s.nt)for(const cp of s.nt.comps){const done=cp.gm.concat(cp.ko).filter(x=>x.res&&x.d<=today()).sort((a,b)=>a.d<b.d?1:-1).slice(0,3);
     for(const x of done)out.push({d:x.d,k:'Reprezentacja',nt:{h:x.h,a:x.a,sw:x.res.sw},t:`${cp.n}: ${esc(natN(x.h))} ${x.res.sw.join(':')} ${esc(natN(x.a))}`,go:"ui.sub=ui.sub||{};ui.sub.kadra='k';go('kadra')"});

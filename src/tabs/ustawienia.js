@@ -4,14 +4,14 @@ IC.zapis='<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l
 // ---- preferencje graficzne i gry (zapamiętywane w urządzeniu) ----
 const SET_SPEEDS=[[1600,'0,5x'],[800,'1x'],[250,'2x'],[50,'4x']];
 function setPref(k,v){uiPrefSet(k,String(v));setApply();render();}
-function setApply(){try{const z=+uiPref('zoom','100')||100;document.documentElement.style.fontSize=z===100?'':(z/100*16)+'px';document.body.style.zoom=z===100?'':String(z/100);
+function setApply(){try{const z=Math.min(+uiPref('zoom','100')||100,Math.max(100,Math.floor(innerWidth/9.8)));/* powiększenie nie może wypchnąć górnego paska poza okno */document.documentElement.style.fontSize=z===100?'':(z/100*16)+'px';document.body.style.zoom=z===100?'':String(z/100);
   document.body.classList.toggle('calm',uiPref('calm','0')==='1');}catch(e){}}
 // domyślne ustawienia widoku meczu przy starcie gry
-(function(){try{const sp=+uiPref('speed','0');if(sp)ui.speed=sp;const mv=uiPref('mview',null);if(mv)ui.mview=mv;if(uiPref('anim','1')==='0')ui.anim=false;}catch(e){}setTimeout(setApply,0);})();
+(function(){try{const sp=+uiPref('speed','0');if(sp)ui.speed=sp;const mv=uiPref('mview',null);if(mv)ui.mview=mv;if(uiPref('anim','1')==='0')ui.anim=false;}catch(e){}setTimeout(setApply,0);addEventListener('resize',setApply);})();
 function setSeg(k,opts,cur){return `<div class="seg">${opts.map(([v,l])=>`<button class="${String(cur)===String(v)?'on':''}" onclick="${k.split('#').join("'"+v+"'")}">${l}</button>`).join('')}</div>`;}
 function setRow(label,ctrl,hint){return `<div class="setrow"><div><b>${label}</b>${hint?`<small class="mut">${hint}</small>`:''}</div><div>${ctrl}</div></div>`;}
 function setGeneral(){return `<div class="card"><h2>${_t('Ogólne')}</h2>
-  ${setRow(_t('Język / Language'),langBtns(),LANG==='en'?_t('Tłumaczenie na angielski jest w trakcie — część ekranów jest jeszcze po polsku.'):'')}
+  ${setRow(_t('Język / Language'),langBtns(),LANG==='en'?'The game reloads after changing the language.':'Po zmianie języka gra wczyta się ponownie.')}
   ${setRow(_t('Menu główne'),`<button class="ghost" onclick="ui.start=true;render()">${_t('⏏ Wyjdź do menu głównego')}</button>`,_t('Gra zapisuje się automatycznie.'))}
   ${qtCan()?setRow(_t('Wyjście z gry'),`<button class="ghost" onclick="ui.quitQ=1;render()">${_t('✕ Wyjdź z gry')}</button>`,_t('Zamyka program. Przed wyjściem możesz zapisać grę.')):''}</div>${typeof guideCard==='function'?guideCard():''}${qtModal()}`;}
 // ---- wyjście z gry (wersja PC): pytanie „czy na pewno” + zapis przed wyjściem ----

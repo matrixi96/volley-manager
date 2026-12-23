@@ -67,7 +67,7 @@ function talkCard(m){const to=ui.to;const st=talkState();const opp=onCourt(m.sid
   const isSet=to&&to.kind==='set';
   return `<div class="card talk"><div class="row"><h3 style="margin:0">${isSet?`🔄 Przerwa po ${to.setNo}. secie — zmiana stron`:`⏱ ${to&&to.side===1?`Czas dla ${esc(m.sides[1].team.short)} — możesz porozmawiać ze swoimi`:'Czas — co mówisz zawodnikom?'}`}</h3>${to?`<span class="tobar" style="width:140px;margin-left:10px"><i style="width:${Math.max(0,(to.end-Date.now())/(10*(to.dur||15)))}%"></i></span><b class="tocount" style="margin-left:6px">${Math.max(0,Math.ceil((to.end-Date.now())/1000))} s</b>`:''}<span class="sp"></span><button class="ghost" onclick="ui.talk=false;render()">${st.tone||st.hint?'Zamknij':'Bez przemowy'}</button>${to?`<button class="btn" onclick="endTimeout()">${isSet?`⏩ Zaczynamy ${m.setNo}. seta`:'↩ Wracamy na boisko'}</button>`:''}</div>
   ${isSet?setSummary(m)+setLuPanel(m):''}
-  <p class="small mut">Wybierz <b>ton przemowy</b> i <b>wskazówkę do gry</b> (po jednej na przerwę). Każdy zawodnik reaguje inaczej — zależy od jego charakteru i Twoich atrybutów trenera. Reakcje zobaczysz przy nazwiskach w panelu.</p>
+  <p class="small mut">Wybierz <b>ton przemowy</b> ${LANG==='en'?'and':'i'} <b>wskazówkę do gry</b> (po jednej na przerwę). Każdy zawodnik reaguje inaczej — zależy od jego charakteru i Twoich atrybutów trenera. Reakcje zobaczysz przy nazwiskach w panelu.</p>
   <div class="tsec">1. Ton przemowy${st.tone?` <span class="good">✓ ${TALK_TONE.find(x=>x[0]===st.tone)[1]}</span>`:''}</div><div class="opts tone4">${tone}</div>
   <div class="tsec">2. Wskazówka do gry <small class="mut">(działa ${dur} akcji)</small>${st.hint?' <span class="good">✓ wydana</span>':''}</div>
   <div class="opts tone4"><button class="opt ${st.hint==='srv'?'on':''}" ${st.hint?'disabled':''} onclick="applyHint('srv')"><b>Ryzykujcie na zagrywce</b><small>Mocniejsza zagrywka: więcej asów, ale i więcej błędów.</small></button>
@@ -155,7 +155,7 @@ function fmAdvice(m){if(m.over)return null;const a=m.sides[0],b=m.sides[1];const
   if(A.rec>=6&&A.recPos/A.rec<0.4&&a.to>0)return {k:'rec'+m.setNo,t:`Przyjęcie słabe (${pc(A.recPos,A.rec)} pozytywnego). Czas i przemowa „Skupcie się na przyjęciu” pomogą.`,btn:'Weź czas',act:'myTimeout()'};
   if(B.rec>=6&&B.recPos/B.rec<0.45&&a.tactics.serve<2)return {k:'srv'+m.setNo,t:`Rywal źle przyjmuje (${pc(B.recPos,B.rec)}). Zaryzykuj mocniejszą zagrywkę.`,btn:'Ryzykowna zagrywka',act:'setServe(2)'};
   if(B.att>=8&&B.kill/B.att>0.55&&a.tactics.dist!==2)return {k:'blk'+m.setNo,t:`Atak rywala kończy ${pc(B.kill,B.att)} piłek. Pilnuj bloku, przemowa uspokoi zespół.`,btn:null};
-  return {k:'ok',t:`Gramy swoje. Atak ${pc(A.kill,A.att)} wobec ${pc(B.kill,B.att)} rywala.`,btn:null};}
+  if(!A.att||!B.att)return {k:'ok',t:'Gramy swoje.',btn:null};return {k:'ok',t:`Gramy swoje. Atak ${pc(A.kill,A.att)} wobec ${pc(B.kill,B.att)} rywala.`,btn:null};}
 function fmAssistant(m){const ad=fmAdvice(m);if(!ad)return `<div class="card fmw"><div class="fmh"><b>Asystent</b></div><div class="small">Mecz zakończony.</div></div>`;
   const hid=ui.asstHide===ad.k;
   if(ui.asstOpen)return asstInline(m);
@@ -414,7 +414,8 @@ function setSummary(m){const ls=m.lastSet;if(!ls)return '';const T=ls.teams;cons
    ${row('Atak',t=>pc(t.kill,t.att)+` <small class="mut">${t.kill}/${t.att}</small>`)}${row('Przyjęcie+',t=>pc(t.recPos,t.rec))}${row('Asy · bloki',t=>t.ace+' · '+t.blk)}${row('Obrony',t=>t.dig)}${row('Błędy',t=>t.err)}</tbody></table>
    <table class="sst"><thead><tr><th>Twoi zawodnicy</th><th>Pkt</th><th>Atak</th><th>Prz+</th><th>Obr</th><th>Bł.</th></tr></thead><tbody>
    ${pl.map(x=>`<tr><td>${pTag(x.pos)} ${esc(x.last)}</td><td><b>${x.pts}</b></td><td>${x.att?x.kill+'/'+x.att:'–'}</td><td>${x.rec?pc(x.recPos,x.rec):'–'}</td><td>${x.dig||'–'}</td><td class="${x.err?'bad':''}">${x.err||'–'}</td></tr>`).join('')}</tbody></table></div></div>`;}
-function endTimeout(){const m=ui.match;const to=ui.to;if(!to)return;clearInterval(ui.toTimer);ui.talk=false;
+function endTimeout(){const m=ui.match;const to=ui.to;if(!to)return;clearInterval(ui.toTimer);ui.talk=false;if(!m||m.over){ui.to=null;return;}// mecz skończony w czasie przerwy (np. „Do końca”)
+ 
   const from=to.scene||formation(m);const back=formation(m);to.end=0;
   const finish=()=>{ui.to=null;if(m&&!m.over){m.comm={t:to.kind==='set'?`Set ${m.setNo}${m.setNo===5?' (tie-break)':''} — zespoły wracają na boisko.`:'Zawodnicy wracają na boisko.',w:null};if(to.wasPlaying||to.side===1){m.paused=false;}}persistLive();render();schedule(500);};
   if(document.getElementById('mcv')){ui.to.returning=true;render();animScene(m,from,back,1200,finish);}else finish();}

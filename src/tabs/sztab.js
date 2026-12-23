@@ -82,7 +82,7 @@ function dlgSponsors(){if(!dlg('spons'))return;const s=SPN();const n0=s.act.leng
 {const _ao=agOpen;agOpen=function(q){if(!dlg('agents'))return _ao(q);const X=AG();q.id='ag'+Date.now().toString(36)+Math.floor(R()*1e4);q.d=today();X.q.push(q);X.last=today();const P=PLAYERS[q.pid];if(!P)return;const p=P.p;
   const avg=myTeam().players.reduce((a,x)=>a+rating(x),0)/Math.max(1,myTeam().players.length);const key=rating(p)>=avg&&p.age<=32;
   X.q=X.q.filter(x=>x!==q);if(key&&(q.k==='pod'||q.k==='kon')){const r=dlgRenew(p,q.k==='pod'?1.1:1);const txt=r?`przedłużył kontrakt do ${ceDate(p.ce)} (${fmt(p.wage)}/rok)`:'brak miejsca w budżecie płacowym — agent jest niezadowolony';if(!r){addMor(p,-4);p.raiseReq=Math.min(0.15,(p.raiseReq||0)+0.05);}X.log.unshift({d:today(),pid:q.pid,k:q.k,txt});dlgNote(`Dyrektor rozmawiał z agentem ${agName(p)} (${p.last}): ${txt}.`);return;}
-  const opt=q.k==='kl'?'nie':q.k==='pod'?'pozn':'nie';const o=AGQ[q.k].o.find(x=>x[0]===opt);const ok=R()<o[2](p,q);const txt=o[3](p,q,ok);X.log.unshift({d:today(),pid:q.pid,k:q.k,txt});
+  const opt=q.k==='kl'?'nie':q.k==='pod'?'pozn':q.k==='min'?'walcz':'nie';const o=AGQ[q.k].o.find(x=>x[0]===opt)||AGQ[q.k].o[0];const ok=R()<o[2](p,q);const txt=o[3](p,q,ok);X.log.unshift({d:today(),pid:q.pid,k:q.k,txt});
   dlgNote(`Dyrektor odpowiedział agentowi ${agName(p)} (${p.last}): „${o[1]}” — ${txt}`);};}
 function dlgRenew(p,mult){const w=round5k(Math.max(wageNeeded(p),(p.wage||0)*(mult||1)));const dw=w-(p.wage||0);if(dw>0&&dw>budLeft().wg)return false;if(typeof budWageOver==='function')budWageOver(dw);p.wage=w;p.ce=Math.max(p.ce||0,contractEndFor(prefYears(p)));p.raiseReq=0;return true;}
 // ---- skauting ----

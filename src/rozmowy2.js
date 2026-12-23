@@ -40,7 +40,7 @@ function dgNeed(p,k){let g=null;try{const rep=(SAVE.trn&&SAVE.trn.rep)||[];const
   else if(k==='dprog'){const d=rating(p)-baseRating(p);if(d>=3){q=1.6;why.push(RZL(`duży postęp w tym sezonie (+${d})`,`big progress this season (+${d})`));}else if(d>=1){q=0.9;why.push(RZL(`widoczny postęp (+${d})`,`visible progress (+${d})`));}else{q=-0.3;why.push('brak postępu — pochwała na wyrost');}
     if(d>=1&&p.age<=23)q+=0.3;if(d<1&&hasT(p,'len'))q-=0.4;if(t===2)q-=0.2;}
   else if(k==='dgoal'){q=0.6;if(hasT(p,'amb')||hasT(p,'pra')||hasT(p,'pro')||hasT(p,'zde'))q+=0.6;if(hasT(p,'len')){q-=1;why.push('leniwy nie lubi rozliczania');}if(hasT(p,'kap'))q-=0.3;if((p.fr!=null?p.fr:100)<45){q-=0.4;why.push('jest zmęczony');}
-    const a=dgAttr(p);if(a)why.push(`cel: ${attrName(a).toLowerCase()} +${String(dgNeed(p,a)).replace('.',',')} pkt w 6 tygodni`);}
+    const a=dgAttr(p);if(a)why.push(RZL(`cel: ${attrName(a).toLowerCase()} +${String(dgNeed(p,a)).replace('.',',')} pkt w 6 tygodni`,`goal: ${i18nStr(attrName(a)).toLowerCase()} +${dgNeed(p,a)} in 6 weeks`));}
   else if(k==='slead'){q=0.7;if(hasT(p,'lid')){q+=0.7;why.push('naturalny lider');}if(hasT(p,'oby'))q+=0.3;if(hasT(p,'kap')||hasT(p,'ind')){q-=0.9;why.push('woli dbać o siebie');}
     const t0=myTeam();if(t0&&hRank(p,t0)>8){q-=0.5;why.push('nie ma autorytetu w szatni');}}
   else if(k==='scalm'){const mor=p.mor==null?60:p.mor;if(mor<45){q=1.5;why.push('potrzebował wsparcia');}else if(mor<62){q=0.9;}else{q=0.1;why.push('nie potrzebuje pocieszania');}if(hasT(p,'ner')){q+=0.4;if(t===2){q-=0.8;why.push('nerwowy źle znosi ostry ton');}}}
@@ -51,19 +51,19 @@ function dgNeed(p,k){let g=null;try{const rep=(SAVE.trn&&SAVE.trn.rep)||[];const
 {const _td=talkDo;talkDo=function(pid,k,t){if(!TALK_NEW.includes(k))return _td.apply(this,arguments);
   const P=PLAYERS[pid];if(!P)return;const p=P.p;if(talkLeft(p))return;const sc=talkScore(p,k,t);const q=sc.q;
   const out=q>=0.5?'g':q>-0.3?'n':'b';const L=TALK_LINES[k][out];const line=L[Math.floor(R()*L.length)];const m0=p.mor==null?60:p.mor,f0=fmOf(p);const fx=[];
-  if(k==='rbig'){const i=Math.max(0,ROLE_I[roleOf(p)]-1);p.role=ROLES[i][0];addMor(p,q*5);relAdd(p,3);fx.push(`nowa rola: ${ROLES[i][1].toLowerCase()}`);
-    if(ROLES[i][2]>0){ixPromise(p,'czas',28,{need:Math.max(0.4,ROLES[i][2]-0.15)});fx.push('obietnica: więcej gry w ciągu 4 tygodni');}}
-  else if(k==='rexp'){addMor(p,q*4);relAdd(p,q>0?2:-3);if(q>0&&p.unh)p.unh=Math.max(0,p.unh-1);fx.push(q>0?'mniej pretensji o czas gry':'▼ nadal ma żal o czas gry');}
-  else if(k==='dprog'){addMor(p,q*5);relAdd(p,q>0?3:-1);if(q>=1&&(hasT(p,'amb')||hasT(p,'pra'))){p.trB={v:0.15,until:addDays(today(),14)};fx.push('lepsze treningi przez 2 tygodnie');}}
+  if(k==='rbig'){const i=Math.max(0,ROLE_I[roleOf(p)]-1);p.role=ROLES[i][0];addMor(p,q*5);relAdd(p,3);fx.push(RZL(`nowa rola: ${ROLES[i][1].toLowerCase()}`,`new role: ${i18nStr(ROLES[i][1]).toLowerCase()}`));
+    if(ROLES[i][2]>0){ixPromise(p,'czas',28,{need:Math.max(0.4,ROLES[i][2]-0.15)});fx.push(RZL('obietnica: więcej gry w ciągu 4 tygodni','promise: more playing time within 4 weeks'));}}
+  else if(k==='rexp'){addMor(p,q*4);relAdd(p,q>0?2:-3);if(q>0&&p.unh)p.unh=Math.max(0,p.unh-1);fx.push(q>0?RZL('mniej pretensji o czas gry','less upset about playing time'):RZL('▼ nadal ma żal o czas gry','▼ still upset about playing time'));}
+  else if(k==='dprog'){addMor(p,q*5);relAdd(p,q>0?3:-1);if(q>=1&&(hasT(p,'amb')||hasT(p,'pra'))){p.trB={v:0.15,until:addDays(today(),14)};fx.push(RZL('lepsze treningi przez 2 tygodnie','better training for 2 weeks'));}}
   else if(k==='dgoal'){const a=dgAttr(p);if(a){const need=dgNeed(p,a);p.dg={k:a,v0:dgProg(p,a),need,until:addDays(today(),42),d:today()};
-      fx.push(`cel: ${attrName(a).toLowerCase()} +${String(need).replace('.',',')} pkt do ${fmtShort(p.dg.until)}`);
-      if(q>0){p.trB={v:Math.round((0.15+q*0.08)*100)/100,until:addDays(today(),21)};fx.push('lepsze treningi przez 3 tygodnie');}else{addMor(p,-2);fx.push('▼ przyjął cel bez entuzjazmu');}}}
-  else if(k==='slead'){if(q>0){const t0=myTeam();const lu=new Set(Object.values(myLineup()));let n=0;for(const x of t0.players)if(x!==p&&(x.age<=23||!lu.has(x.id))){addMor(x,q>=1?3:2);n++;}relAdd(p,3);p.ldr=today();fx.push(RZL(`młodsi i zmiennicy +${q>=1?3:2} morale (${n})`,`younger players and back-ups +${q>=1?3:2} morale (${n})`));}else{addMor(p,-3);fx.push('▼ nie chce brać tego na siebie');}}
+      fx.push(RZL(`cel: ${attrName(a).toLowerCase()} +${String(need).replace('.',',')} pkt do ${fmtShort(p.dg.until)}`,`goal: ${i18nStr(attrName(a)).toLowerCase()} +${need} by ${fmtShort(p.dg.until)}`));
+      if(q>0){p.trB={v:Math.round((0.15+q*0.08)*100)/100,until:addDays(today(),21)};fx.push('lepsze treningi przez 3 tygodnie');}else{addMor(p,-2);fx.push(RZL('▼ przyjął cel bez entuzjazmu','▼ took the goal without enthusiasm'));}}}
+  else if(k==='slead'){if(q>0){const t0=myTeam();const lu=new Set(Object.values(myLineup()));let n=0;for(const x of t0.players)if(x!==p&&(x.age<=23||!lu.has(x.id))){addMor(x,q>=1?3:2);n++;}relAdd(p,3);p.ldr=today();fx.push(RZL(`młodsi i zmiennicy +${q>=1?3:2} morale (${n})`,`younger players and back-ups +${q>=1?3:2} morale (${n})`));}else{addMor(p,-3);fx.push(RZL('▼ nie chce brać tego na siebie','▼ does not want to take it on'));}}
   else if(k==='scalm'){addMor(p,q*6);if(hasT(p,'ner'))formAdd(p,q*0.8);relAdd(p,2);}
-  else if(k==='sdisc'){if(q>0){p.unh=Math.max(0,(p.unh||0)-2);addMor(p,-1);for(const x of myTeam().players)if(x!==p&&(hasT(x,'pro')||hasT(x,'oby')))addMor(x,1);fx.push('mniej narzekania w szatni');fx.push('profesjonaliści docenili stanowczość');}
-    else{p.unh=(p.unh||0)+1;addMor(p,-5);relAdd(p,-6);fx.push('▼ psuje atmosferę jeszcze bardziej');}}
-  else if(k==='hinj'){addMor(p,q*5);relAdd(p,3);if(q>=1&&p.inj>=8&&(hasT(p,'pro')||hasT(p,'pra')||hasT(p,'zde'))){p.inj=Math.max(1,p.inj-2);fx.push('sumienna rehabilitacja: wróci 2 dni szybciej');}}
-  p.talkD=today();const res={pid,k,t,line,out,m0,m1:p.mor,f0,f1:fmOf(p),fx,why:sc.why};ui.talkRes=res;save();render();};}
+  else if(k==='sdisc'){if(q>0){p.unh=Math.max(0,(p.unh||0)-2);addMor(p,-1);for(const x of myTeam().players)if(x!==p&&(hasT(x,'pro')||hasT(x,'oby')))addMor(x,1);fx.push(RZL('mniej narzekania w szatni','less complaining in the dressing room'));fx.push(RZL('profesjonaliści docenili stanowczość','the professionals liked your firmness'));}
+    else{p.unh=(p.unh||0)+1;addMor(p,-5);relAdd(p,-6);fx.push(RZL('▼ psuje atmosferę jeszcze bardziej','▼ spoils the mood even more'));}}
+  else if(k==='hinj'){addMor(p,q*5);relAdd(p,3);if(q>=1&&p.inj>=8&&(hasT(p,'pro')||hasT(p,'pra')||hasT(p,'zde'))){p.inj=Math.max(1,p.inj-2);fx.push(RZL('sumienna rehabilitacja: wróci 2 dni szybciej','diligent rehab: back 2 days earlier'));}}
+  p.talkD=today();const res={pid,k,t,line,out,m0,m1:p.mor==null?60:p.mor,f0,f1:fmOf(p),fx,why:sc.why};ui.talkRes=res;save();render();};}
 // tematy, które teraz nie mają sensu, są ukryte
 {const _tm=talkModal;talkModal=function(){const P=typeof ui.talk==='string'&&PLAYERS[ui.talk];if(!P)return _tm.apply(this,arguments);const p=P.p;
   const K0=TALK_K.slice(),G0=TALK_G.map(g=>[g[0],g[1],g[2].slice()]);

@@ -6,7 +6,7 @@ function mdQList(P,ctx,fn){return P.qs.map((x,i)=>{const q=mdBuildQ(x,ctx);if(!q
   return `<div class="mdq"><b>🎤 ${esc(q.t)}</b>${x.ans?`<div class="small" style="margin-top:4px">${x.ans==='_asy'?'':'Twoja odpowiedź: „'+esc((q.o.find(a=>a[0]===x.ans)||['',''])[1])+'” — '}<span class="mut">${esc(x.res||'')}</span></div>`
     :`<div class="mdopts">${q.o.map(o=>`<button class="ghost sm" onclick="${fn}(${i},'${o[0]}')">${esc(o[1])}</button>`).join('')}</div>`}</div>`;}).join('');}
 function mdMailHtml(m){const b=m.b;const M=MD();
-  const P=b.w==='pre'?M.pre:M.post;const live=P&&P.key===b.key;
+  const P=b.w==='pre'?M.pre:M.post;const live=P&&P.key===b.key;if(m.act&&(!live||P.qs.every(x=>x.ans)))m.act=0;// konferencja załatwiona (też przez asystenta) — nie „wymaga działania”
   if(live){const ctx=b.w==='pre'?{op:P.op}:{m:P.m,me:P.me};const done=P.qs.every(x=>x.ans);
     return `<p class="mtext">${b.w==='pre'?`Dziennikarze czekają na konferencję przed meczem z <b>${esc(tmN2(P.op))}</b>. Twoje słowa wpływają na morale zawodników, motywację rywala, zarząd i relacje z mediami.`:`Konferencja po meczu z <b>${esc(tmN2(P.op))}</b> (${P.won?'wygrana':'porażka'} ${P.sc}).`}</p>
      ${mdQList(P,ctx,b.w==='pre'?'mdAnsPre':'mdAnsPost')}

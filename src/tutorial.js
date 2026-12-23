@@ -12,7 +12,7 @@ function tutState(){
   if(SAVE.tut==null){const fresh=!(SAVE.coach&&SAVE.coach.seasons)&&daysBetween(SAVE.coach.joined||GAME_START,today())<14;
     SAVE.tut=fresh?{i:0}:{done:1};}
   return SAVE.tut;}
-function tutBar(){if(SAVE.team==null||!SAVE.coach)return '';const t=tutState();if(t.done)return '';
+function tutBar(){if(SAVE.team==null||!SAVE.coach||SAVE.coach.seasons)return '';/* tylko pierwszy sezon */const t=tutState();if(t.done)return '';
   const [tab,ti,tx]=TUT[t.i]||TUT[0];const here=ui.tab===tab;
   return `<style>.side .nav[onclick*="go('${tab}')"]{box-shadow:inset 3px 0 0 var(--acc);background:rgba(234,179,8,.12)}</style>
   <div class="card" style="border:1px solid var(--acc);margin-bottom:12px"><div class="row wrap" style="gap:10px;align-items:center">
@@ -68,7 +68,7 @@ function preSet(k,v){try{preRemember(k==='tgt'?{k:'tgt',id:v}:k==='blkR'||k==='b
 function preDistQ(q,i){try{preRemember({k:'distQ'});}catch(e){}setDistQ(q,i);}
 function preCard(opI){let L=[];try{L=preTips(opI);}catch(e){console.error(e);}if(!L.length)return '';
   return `<div class="card"><h2>Odprawa przed meczem${tipQ('Rady asystenta i analityka na tego rywala. „Zastosuj” zmienia taktykę na ten mecz (zagrywka w zawodnika obowiązuje tylko w tym meczu, reszta zostaje w taktyce).')}</h2>
-   ${L.map(x=>`<div class="asr" style="display:flex;gap:10px;align-items:flex-start;margin:8px 0"><span class="asg" style="min-width:90px">${esc(x.g)}</span><div style="flex:1"><b>${esc(x.t)}</b><div class="small mut">Dlaczego: ${esc(x.why)}</div></div>${x.btn?`<button class="btn sm" onclick="${x.act}">✓ ${esc(x.btn)}</button>`:''}</div>`).join('')}</div>`;}
+   ${L.map(x=>`<div class="asr" style="display:flex;gap:10px;align-items:flex-start;margin:8px 0"><span class="asg" style="min-width:90px">${esc(x.g)}</span><div style="flex:1"><b>${esc(x.t)}</b><div class="small mut">Dlaczego: ${esc(x.why)}</div></div>${x.on?`<span class="good small" style="white-space:nowrap">✓ ${LANG==='en'?'applied':'zastosowane'}</span>`:x.btn?`<button class="btn sm" onclick="${x.act}">${esc(x.btn)}</button>`:''}</div>`).join('')}</div>`;}
 // Skład: osobne zakładki „Skład wyjściowy” i „Kadra”, żeby ekran był krótszy (szczególnie na telefonie)
 {const _sqAll=squadView;squadView=function(){if(ui.sqTab==='dyn')return _sqAll();const h=_sqAll();
   const M1='<div class="card"><div class="row"><h2>Skład wyjściowy',M2='<div class="card"><div class="row"><h2>Kadra (';const i1=h.indexOf(M1),i2=h.indexOf(M2);if(i1<0||i2<0)return h;

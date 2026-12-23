@@ -44,7 +44,7 @@ function asyName(){const a=SAVE.staff&&SAVE.staff.asy;return a?`${a.first[0]}. $
 function mailTraining(kind,days){if(!days.length||kind==='D')return;const o=mailOpts();if(kind==='D'&&!o.trD||kind==='W'&&!o.trW||kind==='M'&&!o.trM)return;
   const sm=trSumm(days);const rated=sm.ag.filter(x=>x[3]!=null).sort((a,b)=>b[3]-a[3]);if(!rated.length&&kind==='D')return;
   const best=rated[0],worst=rated[rated.length-1];const tired=sm.ag.filter(x=>x[6]!=null&&x[6]<55).map(x=>x[1]);const ups=sm.ag.filter(x=>x[8].length);
-  const ttl=kind==='D'?`Trening ${fmtShort(days[0].d)}: ${days[0].u.map(u=>TR_UNITS[u].n.toLowerCase()).join(', ')||'dzień wolny'}`:kind==='W'?`Raport tygodniowy z treningów (${fmtShort(sm.from)} – ${fmtShort(sm.to)})`:`Raport miesięczny z treningów: ${MON_NOM[+sm.to.slice(5,7)-1]||''}`;
+  const ttl=kind==='D'?`Trening ${fmtShort(days[0].d)}: ${days[0].u.map(u=>TR_UNITS[u].n.toLowerCase()).join(', ')||'dzień wolny'}`:kind==='W'?`Raport tygodniowy z treningów (${sm.from===sm.to?fmtShort(sm.to):fmtShort(sm.from)+' – '+fmtShort(sm.to)})`:`Raport miesięczny z treningów: ${MON_NOM[+sm.to.slice(5,7)-1]||''}`;
   const {top,low}=trStand(rated);
   const sn=`${top.length?`Wyróżnili się: ${top.map(x=>trWho(x,true)).join(', ')}.`:'Nikt wyraźnie się nie wyróżnił.'}${low.length?` Poniżej oczekiwań: ${low.map(x=>trWho(x,false)).join(', ')}.`:''}${ups.length?` Podniesione atrybuty: ${ups.length} zawodn.`:''}${tired.length?` Zmęczeni: ${tired.length}.`:''}`;
   sendMail({cat:'trening',from:asyName(),t:ttl,s:sn,b:{type:'train',k:kind,sm},lab:kind==='D'?'Raport dzienny':kind==='W'?'Raport tygodniowy':'Raport miesięczny'});}
@@ -78,7 +78,7 @@ function mailInitials(f){const w=String(f).replace(/\(.*\)/,'').trim().split(/\s
 function mailTime(m){const n=parseInt(String(m.id).replace(/\D/g,''))||0;const h=(n*2654435761>>>0)%100;
   const base=m.cat==='mecz'?[21,2]:m.cat==='trening'?[17,3]:m.cat==='fin'&&m.b&&m.b.type==='md'?[22,1]:m.cat==='med'?[9,6]:[8,10];const H=base[0]+h%base[1],M=(h*7)%60;return String(H).padStart(2,'0')+':'+String(M).padStart(2,'0');}
 function mailList(){const f=ui.mailF||'all',c=ui.mailC||'';let xs=mailBox();
-  if(c==='star')xs=xs.filter(m=>m.st);else if(c==='arch')xs=xs.filter(m=>m.ar);else{xs=xs.filter(m=>!m.ar);if(c)xs=xs.filter(m=>m.cat===c);}
+  if(f==='act')xs=xs.filter(m=>!m.ar);else if(c==='star')xs=xs.filter(m=>m.st);else if(c==='arch')xs=xs.filter(m=>m.ar);else{xs=xs.filter(m=>!m.ar);if(c)xs=xs.filter(m=>m.cat===c);}// „Zadania” pokazują wszystko, co czeka — wybrana kategoria ani archiwum ich nie chowają
   if(f==='unread')xs=xs.filter(m=>!m.r);else if(f==='act')xs=xs.filter(m=>m.act);
   const q=(ui.mailQ||'').trim().toLowerCase();if(q)xs=xs.filter(m=>(m.t+' '+m.s+' '+m.from).toLowerCase().includes(q));return xs;}
 function dayHdr(d){const n=daysBetween(d,today());const x=fmtShort(d);return n===0?'dziś, '+x:n===1?'wczoraj, '+x:x;}
@@ -92,11 +92,11 @@ function mailView(){const box=mailBox();const xs=mailList();const c=ui.mailC||''
   const sel=box.find(m=>m.id===ui.mailSel);
   return `<div class="mail mail2 ${sel?'hasSel':''}">
    <div class="mlist"><div class="mxh1"><b>Skrzynka</b></div>
-    <div class="mxtabs">${[['all','Wszystkie'],['unread',`Nowe (${un})`],['act',`Zadania (${ac})`]].map(([k,l])=>`<button class="${f===k?'on':''}" onclick="ui.mailF='${k}';render()">${l}</button>`).join('')}</div>
+    <div class="mxtabs">${[['all','Wszystkie'],['unread',`Nowe (${un})`],['act',`Zadania (${ac})`]].map(([k,l])=>`<button class="${f===k?'on':''}" onclick="ui.mailF='${k}';ui.mailQ='';render()">${l}</button>`).join('')}</div>
     <div class="mxtools"><button class="mxi ${ui.mailS?'on':''}" title="Szukaj" onclick="ui.mailS=!ui.mailS;if(!ui.mailS)ui.mailQ='';render();setTimeout(()=>{const e=document.getElementById('mxq');if(e)e.focus()},0)">⌕</button>
      <select class="mxcat" onchange="ui.mailC=this.value;ui.mailSel=null;render()"><option value="">Wszystkie kategorie</option><option value="star" ${c==='star'?'selected':''}>Oznaczone ★</option>${Object.entries(MAIL_CAT).map(([k,[n]])=>{const u=box.filter(m=>!m.ar&&!m.r&&m.cat===k).length;return `<option value="${k}" ${c===k?'selected':''}>${n}${u?` (${u})`:''}</option>`;}).join('')}<option value="arch" ${c==='arch'?'selected':''}>Archiwum</option></select>
      <button class="mxi" title="Oznacz wszystkie jako przeczytane" onclick="mailAllRead()">✓</button></div>
-    ${ui.mailS?`<input id="mxq" class="mxq" placeholder="Szukaj w poczcie…" value="${esc(ui.mailQ||'')}" oninput="ui.mailQ=this.value;const p=this.selectionStart;render();const e=document.getElementById('mxq');if(e){e.focus();e.setSelectionRange(p,p);}">`:''}
+    ${ui.mailS?`<input id="mxq" class="mxq" placeholder="${LANG==='en'?'Search the inbox…':'Szukaj w poczcie…'}" value="${esc(ui.mailQ||'')}" oninput="ui.mailQ=this.value;const p=this.selectionStart;render();const e=document.getElementById('mxq');if(e){e.focus();e.setSelectionRange(p,p);}">`:''}
     <div class="mitems">${list||'<p class="mut small" style="padding:14px">Brak wiadomości.</p>'}</div></div>
    <div class="mpane">${sel?mailPane(sel):'<div class="mempty"><div style="font-size:40px">✉️</div><p class="mut">Wybierz wiadomość z listy.</p></div>'}</div></div>`;}
 function mailRel(m){const b=m.b||{};const out=[];const c=myNext();const s=S();
@@ -227,11 +227,11 @@ function talkDo(pid,k,t){const P=PLAYERS[pid];if(!P)return;const p=P.p;if(talkLe
   if(res.neg)sendMail({cat:'druz',from:`${p.first} ${p.last}`,t:`Rozmowa: ${TALK_K.find(x=>x[0]===k)[1].toLowerCase()} (${p.last})`,s:`„${line}”`,b:{type:'talk',res},ic:'💬'});
   save();render();}
 function talkOpen(pid){ui.talk=pid;ui.talkK=ui.talkK||'praise';ui.talkT=ui.talkT==null?1:ui.talkT;ui.talkRes=null;ui.pop=null;render();}
-function talkFx(r){const md=Math.round(r.m1-r.m0),fd=Math.round((r.f1-r.f0)*10)/10;
-  return `<div class="tkfx"><span class="tkp ${md>0?'g':md<0?'r':'y'}">Morale: ${morLabel(r.m0)} → ${morLabel(r.m1)} (${md>0?'+':''}${md})</span><span class="tkp ${fd>0?'g':fd<0?'r':'y'}">Forma ${fd>0?'+':''}${String(fd).replace('.',',')}</span>${r.fx.map(x=>`<span class="tkp ${/słabsze|psuje/.test(x)?'r':'g'}">${x}</span>`).join('')}</div>`;}
+function talkFx(r){const md=Math.round(r.m1-r.m0)||0,fd=Math.round((r.f1-r.f0)*10)/10;
+  return `<div class="tkfx"><span class="tkp ${md>0?'g':md<0?'r':'y'}">Morale: ${morLabel(r.m0)} → ${morLabel(r.m1)} (${md>0?'+':''}${md})</span><span class="tkp ${fd>0?'g':fd<0?'r':'y'}">Forma ${fd>0?'+':''}${String(fd).replace('.',',')}</span>${r.fx.map(x=>`<span class="tkp ${/słabsze|psuje|worse|spoils/.test(x)?'r':'g'}">${x}</span>`).join('')}</div>`;}
 function talkModal(){if(typeof ui.talk!=='string')return '';// ui.talk=true to przemowa w meczu, nie rozmowa z zawodnikiem
   const P=PLAYERS[ui.talk];if(!P){ui.talk=null;return '';}const p=P.p;ensTraits(p);const r=wkRating(p);const left=talkLeft(p);const res=ui.talkRes;
-  const head=`<div class="row" style="gap:12px"><span>${pFace(p,60)}</span><div><h2 style="margin:0">${esc(p.first)} ${esc(p.last)}</h2><div class="small mut">${pTag(p.pos)} ${p.age} l. · charakter: ${p.tr.map(k=>TRAITS[k][0].toLowerCase()).join(', ')}</div></div><span class="sp"></span><button class="ghost" onclick="ui.talk=null;ui.talkRes=null;render()">✕</button></div>
+  const head=`<div class="row" style="gap:12px"><span>${pFace(p,60)}</span><div><h2 style="margin:0">${esc(p.first)} ${esc(p.last)}</h2><div class="small mut">${pTag(p.pos)} ${p.age} l. · charakter: ${p.tr.map(k=>i18nStr(TRAITS[k][0]).toLowerCase()).join(', ')}</div></div><span class="sp"></span><button class="ghost" onclick="ui.talk=null;ui.talkRes=null;render()">✕</button></div>
    <div class="tkkv"><div><span>Trening (7 dni)</span><b class="${r==null?'mut':scCls(r)}">${r==null?'–':fx1(r)}</b></div><div><span>Morale</span><b>${morLabel(p.mor==null?60:p.mor)}</b></div><div><span>Forma</span><b>${Math.round(fmOf(p))}</b></div></div>`;
   let body;
   if(res&&res.pid===p.id){body=`<div class="tklab">Odpowiedź zawodnika</div><div class="tkbub ${res.out}">„${esc(res.line)}”</div><div class="tklab">Skutek</div>${talkFx(res)}

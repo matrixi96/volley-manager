@@ -40,7 +40,7 @@ function sideNav(){const mini=ui.tab==='mecz'&&(liveMatch()||(ui.match&&!(ui.mat
 // ---- pasek górny ----
 function myLineupPlayers(){const t=myTeam();const lu=SAVE.lineup||{};return Object.values(lu).map(id=>t.players.find(p=>p.id===id)).filter(Boolean);}
 function phaseName(s){return !s?'':s.phase==='spar'?_t('Sparingi'):s.phase==='liga'?LG_N[myLg()]:s.phase==='po'?_t('Play-off'):s.phase==='off'?_t('Przerwa'):_t('Koniec sezonu');}
-function actLabel(){if(liveMatch())return _t('WRÓĆ DO MECZU');const e=nextEvent();const c=myNext();if(e&&e.d<=today()&&c)return _t('GRAJ MECZ');return _t('DALEJ');}
+function actLabel(){if(liveMatch())return _t('WRÓĆ DO MECZU');const e=nextEvent();const c=myNext();if(e&&e.d<=today()&&c)return _t('PRZEJDŹ DO MECZU');return _t('DALEJ');}
 function topBar(){const t=myTeam();const s=S();const d=today();
   return `<div class="topbar">
    <button class="burger" onclick="ui.navOpen=!ui.navOpen;render()" aria-label="Menu">☰</button>
@@ -49,8 +49,8 @@ function topBar(){const t=myTeam();const s=S();const d=today();
    <div class="tsearch">${ico('search',16)}<input id="psq" placeholder="${_t('Szukaj zawodnika…')}" value="${esc(ui.q||'')}" oninput="ui.q=this.value;searchDrop()" onfocus="searchDrop()" autocomplete="off"><kbd>Ctrl + K</kbd><div id="psd" class="psd"></div></div>
    <span class="sp"></span>
    <div class="tdate"><span class="lab">${s?_t('Sezon')+' '+sLabel(s.n)+' · '+esc(phaseName(s)):''}</span><b>${DOW[dow(d)].replace(/^./,c=>c.toUpperCase())}, ${fmtDMY(d)}</b></div>
-   <button class="tbtn" onclick="nextDay()" title="${_t('Przejdź do następnego dnia')}">${_t('NASTĘPNY DZIEŃ')}</button>
-   <button class="tplay" onclick="nextAction()">${ico('play',15)} ${actLabel()}</button>
+   ${liveMatch()||typeof pmDay==='function'&&pmDay()?'':`<button class="tbtn" onclick="nextDay()" title="${_t('Przejdź do następnego dnia')}">${_t('NASTĘPNY DZIEŃ')}</button>`}
+   ${liveMatch()&&ui.tab==='mecz'?'':`<button class="tplay" onclick="nextAction()">${ico('play',15)} ${actLabel()}</button>`}
   </div>`;}
 function searchDrop(){const el=document.getElementById('psd');if(!el)return;const q=(ui.q||'').trim().toLowerCase();if(q.length<2){el.innerHTML='';el.classList.remove('on');return;}
   const res=W().players.filter(p=>(p.first+' '+p.last).toLowerCase().includes(q)).sort((a,b)=>(b.tm===SAVE.team)-(a.tm===SAVE.team)||rating(b)-rating(a)).slice(0,8);
@@ -75,7 +75,7 @@ function nextAction(){if(liveMatch()){go('mecz');return;}const s=S();if(!s||SAVE
   const c=myNext();if(c&&(s.phase==='spar'||s.phase==='liga'||s.phase==='po'||s.phase==='end'||s.phase==='off')){playNext();return;}
   go('mecz');}
 function nextDay(){if(liveMatch()){go('mecz');return;}const e=nextEvent();const t=addDays(today(),1);
-  if(e&&t>e.d&&myNext()){ui.msg='Dziś jest dzień meczowy — najpierw rozegraj mecz („Następna akcja”).';ui.tab='home';render();return;}
+  if(e&&t>e.d&&myNext()){ui.msg='Dziś jest dzień meczowy — najpierw rozegraj mecz (żółty przycisk u góry).';ui.tab='home';render();return;}
   advanceTo(t);save();ui.tab='home';render();}
 // ---- ekran główny ----
 function teamForm(i){const s=S();const out=[];
@@ -86,9 +86,9 @@ function teamForm(i){const s=S();const out=[];
 function formDots(i){const f=teamForm(i);const pad=Array(Math.max(0,5-f.length)).fill(null);return `<div class="hdots">${pad.concat(f).map(w=>`<span class="${w==null?'n':w?'w':'l'}"></span>`).join('')}</div>`;}
 function hNext(){const s=S();
   if(SAVE.fired)return `<div class="pan hnext"><div class="ttl">Następny mecz</div><div class="hvs"><b>Jesteś bez klubu</b><div class="mut">Sprawdź oferty w zakładce Trener.</div><button class="btn" onclick="go('trener')">Oferty pracy</button></div></div>`;
-  if((s.phase==='off'&&!myNext())||(s.phase==='end'&&!myNext()))return `<div class="pan hnext"><div class="ttl">Następny mecz</div><div class="hvs"><b>${s.phase==='off'?'Przerwa między sezonami':'Sezon zakończony'}</b><div class="mut">${s.phase==='off'?'Okno transferowe otwarte. Kontrakty, transfery i przygotowania.':'Podsumowanie sezonu czeka w zakładce Mecz i sezon.'}</div><button class="btn" onclick="go('mecz')">Przejdź</button></div></div>`;
+  if((s.phase==='off'&&!myNext())||(s.phase==='end'&&!myNext()))return `<div class="pan hnext"><div class="ttl">Następny mecz</div><div class="hvs"><b>${s.phase==='off'?'Przerwa między sezonami':'Sezon zakończony'}</b><div class="mut">${s.phase==='off'?'Okno transferowe otwarte. Kontrakty, transfery i przygotowania.':'Podsumowanie sezonu czeka w zakładce Tabela.'}</div><button class="btn" onclick="go('${s.phase==='off'?'kalendarz':'tabela'}')">Przejdź</button></div></div>`;
   const c=myNext();const e=nextEvent();
-  if(!c)return `<div class="pan hnext"><div class="ttl">Następny mecz</div><div class="hvs"><b>Brak planowanych spotkań</b><div class="mut">Twoja drużyna nie gra w tej fazie.</div><button class="btn" onclick="go('mecz')">Pozostałe mecze</button></div></div>`;
+  if(!c)return `<div class="pan hnext"><div class="ttl">Następny mecz</div><div class="hvs"><b>Brak planowanych spotkań</b><div class="mut">Twoja drużyna nie gra w tej fazie.</div><button class="btn" onclick="go('tabela')">Pozostałe mecze</button></div></div>`;
   const home=c.h===SAVE.team,op=home?c.a:c.h;
   const comp=c.kind==='nt'?(S().nt?S().nt.comps[c.ci].n:'Reprezentacja'):c.kind==='cup'?cupName(myCountry()):c.kind==='euro'?euroLab(c):s.phase==='spar'?`Sparing ${s.spar.res.length+1}/${nSpar()}`:s.phase==='liga'?`${LG_N[myLg()]} · ${s.round+1}. kolejka`:`Play-off · ${STAGE[s.po.series.find(x=>x.id===c.sid).st]}`;
   const days=e?daysBetween(today(),e.d):0;const isDay=days<=0;
@@ -143,15 +143,14 @@ function hvNotes(c,op){const out=[];const lu=SAVE.lineup||{};const t=myTeam();co
   const a=teamStrength(t),b=teamStrength(TEAMS[op]);out.push(b>a+2?`Rywal jest silniejszy (siła ${b} wobec naszej ${a}).`:b<a-2?`Jesteśmy faworytem (siła ${a} wobec ${b}).`:`Wyrównany mecz (siła ${a} wobec ${b}).`);
   return out.slice(0,4);}
 function hvHero(){const s=S();const c=myNext();const e=nextEvent();const asy=SAVE.staff&&SAVE.staff.asy;
-  if(!c)return `<div class="card hvhero"><div class="hvlab"><span class="acc">Prowadzisz</span> ${SAVE.coach?esc(SAVE.coach.first+' '+SAVE.coach.last):''}</div><div class="hvteam">${teamCrest(SAVE.team,58)}<div><div class="hvtn">${esc(myTeam().name)}</div><div class="hvsub">${hvPos(SAVE.team)} ${hvForm(SAVE.team)}</div></div></div><p class="mut">Brak zaplanowanych meczów w tej fazie sezonu.</p><button class="btn" onclick="nextAction()">Dalej</button></div>`;
+  if(!c)return '';// brak meczu — karta się nie pokazuje; wszystko robi żółty przycisk w górnym pasku
   const home=c.h===SAVE.team,op=home?c.a:c.h;const days=e?daysBetween(today(),e.d):0;
   const comp=c.kind==='nt'?(S().nt?S().nt.comps[c.ci].n:'Reprezentacja'):c.kind==='cup'?cupName(myCountry()):c.kind==='euro'?euroLab(c):s.phase==='spar'?`Sparing ${s.spar.res.length+1}/${nSpar()}`:s.phase==='liga'?`${s.round+1}. kolejka`:`Play-off · ${STAGE[s.po.series.find(x=>x.id===c.sid).st]}`;
   const side=(i,right)=>`<div class="hvteam ${right?'r':''}">${right?'':teamCrest(i,58)}<div><button class="link hvtn" onclick="openTeam(${i})">${esc(TEAMS[i].name)}</button><div class="hvsub">${right?hvForm(i)+' '+hvPos(i):hvPos(i)+' '+hvForm(i)}</div></div>${right?teamCrest(i,58):''}</div>`;
   return `<div class="card hvhero"><div><div class="hvlab"><span class="acc">Prowadzisz</span> ${SAVE.coach?esc(SAVE.coach.first+' '+SAVE.coach.last):''}</div>
     <div class="hvvs">${side(SAVE.team,false)}<b class="acc hvv">vs</b>${side(op,true)}</div>
-    <div class="hvmi"><b>${comp}</b><span>${e?fmtLong(e.d)+(e.t?', '+e.t:''):''}</span><span>${home?'u siebie':'wyjazd'}</span>${days>0?`<span class="mut">za ${days} ${days===1?'dzień':'dni'}</span>`:'<span class="acc">dzień meczowy</span>'}<button class="link" onclick="go('kalendarz')">Terminarz →</button><span class="sp"></span>
-     ${days<=0?`<button class="ghost" onclick="simNext()">Szybki wynik</button><button class="btn" onclick="playNext()">▶ Graj mecz</button>`:`<button class="btn" onclick="nextAction()">▶ Dalej</button>`}</div></div>
-   <div class="hvnotes"><div class="hvlab acc">Notatki przed meczem</div><div class="small mut" style="margin-bottom:6px">${asy?`Asystent: ${esc(asy.first[0]+'. '+asy.last)}`:'Brak asystenta trenera'}</div>${hvNotes(c,op).map(x=>`<div class="hvn">${x}</div>`).join('')}<button class="link" onclick="ui._sqLu=1;go('sklad')">Sprawdź skład ›</button></div></div>`;}
+    <div class="hvmi"><b>${comp}</b><span>${e?fmtLong(e.d)+(e.t?', '+e.t:''):''}</span><span>${home?'u siebie':'wyjazd'}</span>${days>0?`<span class="mut">za ${days} ${days===1?'dzień':'dni'}</span>`:'<span class="acc">dzień meczowy</span>'}</div></div>
+   <div class="hvnotes"><div class="hvlab acc">Notatki przed meczem</div><div class="small mut" style="margin-bottom:6px">${asy?`Asystent: ${esc(asy.first[0]+'. '+asy.last)}`:'Brak asystenta trenera'}</div>${hvNotes(c,op).map(x=>`<div class="hvn">${x}</div>`).join('')}</div></div>`;}
 function hvTodo(){const it=[];const t=myTeam();
   const ex=typeof expiring==='function'?expiring():[];if(ex.length)it.push([`${ex.length} ${ex.length===1?'kontrakt kończy się':'kontraktów kończy się'} w tym sezonie`,"go('transfery')"]);
   const un=mailBox().filter(m=>!m.r&&!m.ar).length;if(un)it.push([`${un} nieprzeczytanych wiadomości`,"go('poczta')"]);

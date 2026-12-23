@@ -4,8 +4,8 @@
 // Przy włączonych podpowiedziach asystent raz wyjaśnia też rzeczy, które zdarzają się później: dzień meczowy, kontuzja, koniec sezonu.
 // SAVE.tips: 'on' | 'off' (brak = jeszcze nie wybrano); SAVE.tipsSeen: {klucz:1}
 const TIPS={
- _pm:['Dzień meczowy','„Graj mecz” prowadzi przez skład, taktykę i przemowę. W trakcie meczu masz czasy i zmiany — najlepiej działają, gdy rywal zdobywa kilka punktów z rzędu. „Symuluj” daje wynik od razu.',
-  'Match day','“Play match” takes you through squad, tactics and the team talk. During the match you have timeouts and substitutions — best used when the opponent is on a run. “Simulate” gives the result at once.'],
+ _pm:['Dzień meczowy','Zajrzyj w zakładki: rywal, skład, taktyka, konferencja i przemowa — kolejność dowolna. „Graj mecz” zaczyna spotkanie (masz w nim czasy i zmiany), „Symuluj mecz” daje wynik od razu.',
+  'Match day','Look through the tabs: opponent, squad, tactics, press and team talk — in any order. “Play match” starts the game (with timeouts and substitutions), “Simulate match” gives the result at once.'],
  _inj:['Kontuzja','Jeden z zawodników jest kontuzjowany i do powrotu nie zagra — sprawdź skład. Dobry fizjoterapeuta skraca przerwy.',
   'Injury','One of your players is injured and can\'t play until he\'s back — check your squad. A good physio shortens lay-offs.'],
  _end:['Koniec sezonu','Sezon dobiegł końca: przeczytaj raport sezonu w poczcie, przedłuż kontrakty kluczowych zawodników i zaplanuj wzmocnienia.',
@@ -24,7 +24,7 @@ function tipsSet(v){const first=SAVE.tips==null;SAVE.tips=v;SAVE.tipsSeen=SAVE.t
 {const _rs=guideReset;guideReset=function(){if(SAVE){SAVE.tips='on';SAVE.tipsSeen={};}return _rs.apply(this,arguments);};}
 {const _tt=tutTips;tutTips=function(){if(SAVE&&SAVE.tips==='off')return;return _tt.apply(this,arguments);};}
 // podpowiedzi o zdarzeniach
-function tipKey(){if(!tipsOn()||!SAVE.coach||ui.start||SAVE.fired)return null;if(typeof liveMatch==='function'&&liveMatch())return null;
+function tipKey(){if(!tipsOn()||!SAVE.coach||ui.start||SAVE.fired)return null;if(typeof liveMatch==='function'&&liveMatch())return null;if(document.getElementById('dpov'))return null;
   const seen=SAVE.tipsSeen||{};const s=S();if(!s)return null;
   if(s.phase==='end'&&!seen._end)return '_end';
   if(ui.pm&&!seen._pm)return '_pm';
