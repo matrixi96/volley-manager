@@ -179,7 +179,7 @@ function tick(){const m=ui.match;if(!m||m.over||m.paused||m.animating||ui.to||ui
   const sl=m.sets.length,sc=m.score.slice();m._pre=animOn()&&typeof snapPre==='function'?snapPre(m):null;
   const ev=doRally(m,true);if(!m.over&&!ev.pend)persistLive();const cm=ev.pend?null:rallyComment(m,ev,m.sets.length>sl,sc);
   const after=()=>{if(ev.pend){chStart(m,ev,sl,sc);return true;}m.comm=cm;if(ev.setEnd&&!m.over){ui.toReq=false;startSetBreak();return true;}if(ui.toReq&&!m.over){ui.toReq=false;startTimeout(0);return true;}return false;};
-  if(animOn()){m.animating=true;const fin=()=>{m.animating=false;m._pre=null;if(after())return;render();schedule(ui.speed>=1600?650:380);};if(hall)hallAnim(m,pre,ev,fin);else animateRally(ev,fin);}
+  if(animOn()){m.animating=true;const an=++ANT;const fin=()=>{if(an!==ANT)return;m.animating=false;m._pre=null;if(after())return;render();schedule(ui.speed>=1600?650:380);};if(hall)hallAnim(m,pre,ev,fin);else animateRally(ev,fin);}
   else{m._pre=null;if(after())return;render();schedule();}}
 function animateRally(ev,done){
   const court=document.querySelector('.court'),ball=document.getElementById('vball');
@@ -236,8 +236,17 @@ function setSpeed(ms){ui.speed=ms;ui.imp=false;const m=ui.match;if(m&&!m.over){m
 function togglePause(){const m=ui.match;if(!m||m.over)return;if(ui.to){endTimeout();return;}m.paused=!m.paused;persistLive();
   if(m.animating){document.querySelectorAll('.ppbtn').forEach(b=>{b.textContent=m.paused?'▶ Graj':'⏸ Pauza';b.classList.toggle('go',m.paused);});return;}
   if(!m.paused)ui.subSel=null;render();schedule();}
-function simToSetEnd(){const m=ui.match;if(!m||m.over)return;const s=m.setNo;while(!m.over&&m.setNo===s)doRally(m);m.paused=true;persistLive();render();}
-function simToEnd(){const m=ui.match;if(!m)return;while(!m.over)doRally(m);render();}
+// Przerywa pokazywaną właśnie akcję (wynik jest już policzony). Bez tego „Do końca meczu” w trakcie akcji zostawiało na ekranie
+// wynik sprzed niej (np. „wygrywa 0:0”), a obraz 3D grał dalej. ANT = numer pokazu; wszystko, co zaczęło się pod starym numerem, już się nie odezwie.
+let ANT=0;
+function animStop(m){if(!m)return;ANT++;clearTimeout(timer);m._pre=null;m.animating=false;
+  try{if(typeof SND!=='undefined'){SND.q=null;SND.q2=null;SND.after=null;sndClear();}}catch(e){console.error(e);}
+  try{const M=typeof V3D!=='undefined'&&V3D.mod;if(M&&M.stop)M.stop();if(typeof V3D!=='undefined')V3D.prev=null;}catch(e){console.error(e);}// bez odgrywania zmian zrobionych podczas symulacji
+  // akcja czekająca na decyzję o wideoweryfikacji: bez sprawdzania
+  if(m.pendR&&typeof chResolve==='function'){if(ui.chq){clearTimeout(ui.chq.tm);ui.chq=null;}rallyPost(m,chResolve(m,false));}
+  if(ui.to){clearInterval(ui.toTimer);ui.to=null;}ui.toReq=false;ui.talk=false;ui.subSel=null;}
+function simToSetEnd(){const m=ui.match;if(!m||m.over)return;animStop(m);const s=m.setNo;while(!m.over&&m.setNo===s)doRally(m);m.paused=true;persistLive();render();}
+function simToEnd(){const m=ui.match;if(!m)return;animStop(m);while(!m.over)doRally(m);render();}
 function selSub(slot){const m=ui.match;if(!m||m.over||!m.paused){if(m&&!m.over){m.paused=true;}}ui.subSel=slot;render();}
 function doDblSub(){const m=ui.match;if(!m||m.over)return;const s=m.sides[0];const [r,a]=dblCands(s)||[];const oR=s.slots.find(x=>x.role==='R').p,oA=s.slots.find(x=>x.role==='A').p;
   if(dblSub(m,0)){achEv('dblSub');m.log.push({t:`Podwójna zmiana: <b>${esc(a.last)}</b> za ${esc(oR.last)} i <b>${esc(r.last)}</b> za ${esc(oA.last)} — trzech atakujących pod siatką.`,c:'sys'});}

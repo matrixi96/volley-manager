@@ -36,8 +36,8 @@ function mySeasonOver(){try{const s=S();if(!s||SAVE.team==null)return false;cons
 {const _ta=trainingActive;trainingActive=function(d){if(!_ta.apply(this,arguments))return false;return !mySeasonOver();};}
 
 // wiadomości o transferach między innymi klubami: tylko w „Wiadomościach ze świata”, nie w poczcie (porządki w starych zapisach)
-function mailTrClean(){try{if(SAVE.team==null||!SAVE.mail||SAVE.mailTrCl)return;const me=TEAMS[SAVE.team]&&TEAMS[SAVE.team].name;SAVE.mail=SAVE.mail.filter(m=>!(m&&/^Wolny zawodnik .* podpisuje kontrakt z /.test(m.t||'')&&me&&!String(m.t).includes(me)));SAVE.mailTrCl=1;}catch(e){}}
-{const _rd2=render;render=function(){if(SAVE&&SAVE.team!=null&&!SAVE.mailTrCl)mailTrClean();return _rd2.apply(this,arguments);};}
+function mailTrClean(){try{if(SAVE.team==null||!SAVE.mail||SAVE.mailTrCl===2)return;if(SAVE.world&&typeof newsForeign==='function'){const nm=newsMyNames();SAVE.mail=SAVE.mail.filter(m=>!(m&&!m.act&&m.b&&m.b.type==='text'&&/^(trans|liga|klub|druz)$/.test(m.cat)&&m.b.x===m.t&&newsForeign(m.t,nm)));}const me=TEAMS[SAVE.team]&&TEAMS[SAVE.team].name;SAVE.mail=SAVE.mail.filter(m=>!(m&&/^Wolny zawodnik .* podpisuje kontrakt z /.test(m.t||'')&&me&&!String(m.t).includes(me)));SAVE.mailTrCl=2;}catch(e){}}
+{const _rd2=render;render=function(){if(SAVE&&SAVE.team!=null&&SAVE.mailTrCl!==2)mailTrClean();return _rd2.apply(this,arguments);};}
 
 // Skład: po wejściu w zakładkę najpierw Kadra (skład wyjściowy jest drugą zakładką); linki „Sprawdź skład” otwierają skład wyjściowy
 {const _go=go;go=function(tab){try{if(tab==='sklad'&&ui.tab!=='sklad'){if(ui._sqLu){ui._sqLu=0;ui.sqTab=null;}else if(ui.sqTab==null)ui.sqTab='kadra';}}catch(e){}return _go.apply(this,arguments);};}

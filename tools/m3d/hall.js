@@ -6,9 +6,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 const ROW = 0.85, STEP = 0.42, SEAT = 0.54, UP = new Vector3(0, 1, 0), ONE = new Vector3(1, 1, 1);
 // zasięg ścian: x od–do, z od–do; dach; barwy; jak jasno świecą trybuny
 export const HALLS = {
-  small: { x: [-10.6, 28.6], z: [-12.3, 21.3], roof: 10.4, wall: '#69737f', low: '#8a6a48', beam: '#8d6b45', deck: '#565d66', fans: 0.8, screen: [3.9, 1.95, 9, 7.2, -12.0] },
-  mid: { x: [-17.6, 35.6], z: [-18.2, 27.2], roof: 15.4, wall: '#232b39', low: '#1a212d', beam: '#2a323e', deck: '#141922', fans: 0.72, screen: [7.2, 3.6, 9, 10.2, -17.9] },
-  big: { x: [-26, 44], z: [-27, 36], roof: 23, wall: '#12161f', low: '#12161f', beam: '#252c38', deck: '#0b0e14', fans: 0.62, screen: null },
+  small: { x: [-10.6, 28.6], z: [-12.3, 21.3], roof: 10.4, wall: '#69737f', low: '#8a6a48', beam: '#8d6b45', deck: '#565d66', fans: 0.68, screen: [3.9, 1.95, 9, 7.2, -12.0] },
+  mid: { x: [-17.6, 35.6], z: [-18.2, 27.2], roof: 15.4, wall: '#232b39', low: '#1a212d', beam: '#2a323e', deck: '#141922', fans: 0.64, screen: [7.2, 3.6, 9, 10.2, -17.9] },
+  big: { x: [-26, 44], z: [-27, 36], roof: 23, wall: '#12161f', low: '#12161f', beam: '#252c38', deck: '#0b0e14', fans: 0.58, screen: null },
 };
 const boxAt = (w, h, d, x, y, z) => new BoxGeometry(w, h, d).translate(x, y, z);
 
@@ -68,7 +68,7 @@ export function makeHall(cfg, scoreMaterial) {
         if (i % 15 === 7) continue; // schody
         const d = (i - (n - 1) / 2) * SEAT, sx = x + px * d, sz = z + pz * d;
         places.push([sx, top, sz, q, (Math.floor(i / 15) + r) % 5]);
-        seats.push([sx, top, sz, tier ? 0.72 : 1 - 0.018 * r]);
+        seats.push([sx, top, sz, tier ? 0.72 : 1 - 0.018 * r, -ox, -oz]); // ostatnie dwie: kierunek do boiska
       }
     }
     add(M.rail, Math.abs(px) * len + 0.03, 0.9, Math.abs(pz) * len + 0.03, cx - ox * ROW * 0.55, y0 + 0.7, cz - oz * ROW * 0.55);
@@ -239,7 +239,7 @@ export function makeHall(cfg, scoreMaterial) {
   root.add(bottom, back);
   trash.push(bottom, back);
   return {
-    root, seats, scroll, fans: K.fans, kind: cfg.kind,
+    root, seats, scroll, fans: K.fans, kind: cfg.kind, lamps: M.lamp,
     dispose() {
       root.removeFromParent();
       trash.forEach((o) => o.dispose && o.dispose());

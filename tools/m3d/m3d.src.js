@@ -1,6 +1,6 @@
 // Mecz 3D Golden Set. Budowanie: patrz build.mjs w tym folderze.
 // Układ: x od 0 do 18 wzdłuż boiska, y w górę, z od 0 do 9 w poprzek, siatka na x = 9.
-import { HIT, JUMP, LAG, RUNUP, clasp, pathAt, platformPoint, stepFeet } from './ruchy.js';
+import { runFeet, HIT, JUMP, LAG, RUNUP, clasp, pathAt, platformPoint, stepFeet } from './ruchy.js';
 import {
   Vector3,
   MeshStandardMaterial,
@@ -34,8 +34,7 @@ import {
   NoColorSpace,
   CylinderGeometry,
   SphereGeometry,
-  Line,
-  LineBasicMaterial,
+  MeshPhysicalMaterial,
   Uint16BufferAttribute,
   SkinnedMesh,
   Group,
@@ -51,6 +50,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { posOn, runTo, smoothPose, spinBall, bounce } from './motion.js';
 import { makeHall } from './hall.js';
+import { fitShorts, closeSeams } from './shorts.js';
 import { faceMarks, skinMaterial, dressHead, shirtMaterial } from './look.js';
 import { JOY_ARMS, JOY_BODY, reactions } from './joy.js';
 import { view, SHOTS, heroShot, heroCam } from './director.js';
@@ -185,24 +185,96 @@ var floorGrain = canvasTexture(
 );
 floorGrain.repeat.set(12, 6);
 floorGrain.colorSpace = NoColorSpace;
+// rysunek podłogi, płytka 4 × 4 m: w małej sali klepki parkietu, w większych gładka wykładzina z lekkim śladem użytkowania
+var floorPlank = canvasTexture(
+  1024,
+  1024,
+  (n, e, t) => {
+    let r = mulberry(11);
+    let rows = 36;
+    let h = t / rows;
+    for (let y = 0; y < rows; y++) {
+      let x = -r() * 420;
+      while (x < e) {
+        let w = 190 + r() * 260;
+        let v = 224 + r() * 31;
+        n.fillStyle = `rgb(${v},${v - 3},${v - 7})`;
+        n.fillRect(x, y * h, w, h);
+        n.fillStyle = 'rgba(60,40,20,.05)';
+        for (let k = 0; k < 5; k++) {
+          n.fillRect(x, y * h + r() * h, w, 1);
+        }
+        n.fillStyle = 'rgba(40,25,10,.28)';
+        n.fillRect(x, y * h, 1.5, h);
+        x += w;
+      }
+      n.fillStyle = 'rgba(40,25,10,.2)';
+      n.fillRect(0, y * h, e, 1.2);
+    }
+  },
+  true,
+);
+var floorSport = canvasTexture(
+  1024,
+  1024,
+  (n, e, t) => {
+    let r = mulberry(5);
+    n.fillStyle = '#f6f6f6';
+    n.fillRect(0, 0, e, t);
+    for (let k = 0; k < 70; k++) {
+      let x = r() * e;
+      let y = r() * t;
+      let q = 60 + r() * 170;
+      let g = n.createRadialGradient(x, y, 0, x, y, q);
+      let c = k % 2 ? '255,255,255' : '205,205,205';
+      g.addColorStop(0, `rgba(${c},.16)`);
+      g.addColorStop(1, `rgba(${c},0)`);
+      n.fillStyle = g;
+      n.fillRect(x - q, y - q, 2 * q, 2 * q);
+    }
+    // smugi po butach
+    for (let k = 0; k < 26; k++) {
+      n.strokeStyle = 'rgba(70,70,70,.09)';
+      n.lineWidth = 1.5 + r() * 2.5;
+      n.beginPath();
+      let x = r() * e;
+      let y = r() * t;
+      n.moveTo(x, y);
+      n.quadraticCurveTo(x + r() * 50 - 25, y + r() * 50 - 25, x + r() * 90 - 45, y + r() * 90 - 45);
+      n.stroke();
+    }
+  },
+  true,
+);
+function mulberry(a) {
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 var matGround = mat(1185830, {
   roughness: 0.9,
 });
 addBox(90, 0.1, 70, matGround, 9, -0.05, 4.5);
-// mapa ziarna ma średnio 0,5, więc rzeczywista chropowatość to połowa tej liczby (niższa dawała białe plamy od reflektorów)
-var matOut = mat(2055326, {
-  roughness: 1.25,
-  metalness: 0,
-  roughnessMap: floorGrain,
-});
+// mapa ziarna ma średnio 0,5, więc rzeczywista chropowatość to połowa tej liczby;
+// specularIntensity gasi białe plamy od reflektorów, a odbicie lamp, band i trybun daje obraz hali (hallShine)
+var floorMat = (color, su, sv) => {
+  let maps = [floorPlank, floorSport].map((t) => {
+    let c = t.clone();
+    c.repeat.set(su / 4, sv / 4);
+    c.needsUpdate = true;
+    return c;
+  });
+  let m = new MeshPhysicalMaterial({ color, roughness: 0.4, metalness: 0, roughnessMap: floorGrain, specularIntensity: 0.3, map: maps[1] });
+  m.userData.maps = maps;
+  return m;
+};
+var matOut = floorMat(2055326, 26, 17);
 var floorOut = addBox(26, 0.004, 17, matOut, 9, 0.002, 4.5);
-matOut.envMapIntensity = 0.3;
-var matCourt = mat(13594419, {
-  roughness: 1.05,
-  roughnessMap: floorGrain,
-});
+var matCourt = floorMat(13594419, 18, 9);
 addBox(18, 0.004, 9, matCourt, 9, 0.006, 4.5);
-matCourt.envMapIntensity = 0.3;
 var matLine = new MeshStandardMaterial({
   color: 16777215,
   roughness: 0.5,
@@ -250,11 +322,36 @@ function setHall(cfg) {
   const [col, warm] = cfg.floor || ['#1f5c9e', '#cf6f33'];
   matOut.color.set(col);
   matCourt.color.set(warm);
+  hallShine(cfg.kind);
   scene.background.set(cfg.kind === 'small' ? '#2a3038' : '#05070d');
   scene.fog.color.copy(scene.background);
   sky.intensity = cfg.kind === 'small' ? 0.85 : cfg.kind === 'big' ? 0.45 : 0.55;
   if (crowd) {
     crowd.fill();
+  }
+}
+// obraz hali odbity w podłodze: jedno zdjęcie dookoła po zbudowaniu hali, rozmyte tak jak chropowatość podłogi
+var shine = null;
+function hallShine(kind) {
+  let tmp = new Scene();
+  tmp.background = scene.background;
+  tmp.add(new HemisphereLight(0xdfe8f5, 0x30363f, 0.9));
+  tmp.add(hall.root);
+  let lamps = hall.lamps;
+  let c = lamps.color.clone();
+  lamps.color.multiplyScalar(5);
+  let old = shine;
+  shine = pmrem.fromScene(tmp, 0.012, 0.1, 120, { size: 256, position: new Vector3(9, 1.6, 4.5) });
+  lamps.color.copy(c);
+  scene.add(hall.root); // wraca z tymczasowej sceny na swoje miejsce
+  if (old) {
+    old.dispose();
+  }
+  for (let m of [matOut, matCourt]) {
+    m.envMap = shine.texture;
+    m.envMapIntensity = kind === 'small' ? 3.2 : 5.5;
+    m.map = m.userData.maps[kind === 'small' ? 0 : 1];
+    m.needsUpdate = true;
   }
 }
 var lastScore = '';
@@ -392,18 +489,59 @@ var ball = new Mesh(
 );
 ball.castShadow = true;
 scene.add(ball);
-var TRAIL_N = 14;
+// ślad piłki: wstążka zwrócona do kamery, z ostatnich 0,2 s lotu (tak samo długa przy 30 i przy 144 klatkach)
+var TRAIL_N = 24;
+var TRAIL_T = 0.2;
 var trailGeo = new BufferGeometry();
-trailGeo.setAttribute('position', new Float32BufferAttribute(new Float32Array(TRAIL_N * 3), 3));
-var trail = new Line(
+trailGeo.setAttribute('position', new Float32BufferAttribute(new Float32Array(TRAIL_N * 6), 3));
+trailGeo.setAttribute('color', new Float32BufferAttribute(new Float32Array(TRAIL_N * 8), 4));
+{
+  let idx = [];
+  for (let k = 0; k < TRAIL_N - 1; k++) {
+    idx.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 1, k * 2 + 3, k * 2 + 2);
+  }
+  trailGeo.setIndex(idx);
+}
+var trail = new Mesh(
   trailGeo,
-  new LineBasicMaterial({
-    color: 16773320,
+  new MeshBasicMaterial({
+    vertexColors: true,
     transparent: true,
-    opacity: 0.35,
+    depthWrite: false,
+    side: DoubleSide,
+    toneMapped: false,
   }),
 );
+trail.frustumCulled = false;
 scene.add(trail);
+var vT = new Vector3();
+var vU = new Vector3();
+function drawTrail() {
+  let P = trailGeo.attributes.position;
+  let C = trailGeo.attributes.color;
+  let n = trailPts.length;
+  let far = camera.position.distanceTo(ball.position);
+  let base = 0.075 * ball.scale.x;
+  for (let k = 0; k < TRAIL_N; k++) {
+    let p = trailPts[Math.min(k, n - 1)];
+    let q = trailPts[Math.min(k + 1, n - 1)];
+    let o = q === p && n > 1 ? trailPts[n - 2] : p;
+    vT.set(q.p[0] - o.p[0], q.p[1] - o.p[1], q.p[2] - o.p[2]);
+    let speed = vT.length() / Math.max(1e-4, q.t - o.t);
+    vU.set(camera.position.x - p.p[0], camera.position.y - p.p[1], camera.position.z - p.p[2]);
+    vT.cross(vU).normalize();
+    let age = clamp(1 - (clock - p.t) / TRAIL_T, 0, 1);
+    let w = base * (0.25 + 0.75 * age);
+    P.setXYZ(k * 2, p.p[0] + vT.x * w, p.p[1] + vT.y * w, p.p[2] + vT.z * w);
+    P.setXYZ(k * 2 + 1, p.p[0] - vT.x * w, p.p[1] - vT.y * w, p.p[2] - vT.z * w);
+    // wolna piłka (wystawa) prawie nie zostawia śladu, mocny atak wyraźny; z bliska ślad znika
+    let a = age * age * clamp((speed - 4) / 14, 0, 1) * 0.55 * clamp((far - 4) / 8, 0, 1);
+    C.setXYZW(k * 2, 1, 0.96, 0.8, a);
+    C.setXYZW(k * 2 + 1, 1, 0.96, 0.8, a);
+  }
+  P.needsUpdate = true;
+  C.needsUpdate = true;
+}
 var trailPts = [];
 var gltf = new GLTFLoader();
 var baseUrl = './';
@@ -814,7 +952,8 @@ async function buildFigure(n) {
     let Z = ae / 2;
     let se = ae / q / (Z / j);
     let Me = '#' + new Color(r ? s.lib : s.jersey).getHexString();
-    let Ce = r ? s.libNum : s.num;
+    // rezerwowi dostają komplet z gry, w którym kolor napisów nazywa się „ink”
+    let Ce = (r ? s.libNum || s.libInk : s.num || s.ink) || '#ffffff';
     let ue = (le) => (1 - (le - z) / j) * Z;
     let Ne = canvasTexture(ae, Z, (le) => {
       le.fillStyle = Me;
@@ -876,7 +1015,8 @@ async function buildFigure(n) {
           le.fillStyle = G;
         }
       } else if (B === 'sash') {
-        for (let Ae of [0, 0.5]) {
+        // szarfa tylko z przodu: plecy zostają gładkie pod nazwisko i numer
+        for (let Ae of [0]) {
           for (let je of [0, ae, -ae]) {
             le.beginPath();
             let Be = Ae * ae + je;
@@ -887,6 +1027,29 @@ async function buildFigure(n) {
             le.closePath();
             le.fill();
           }
+        }
+      }
+      // jak w przepisach: nazwisko i numer leżą na gładkim polu, wzór koszulki kończy się przy jego brzegu
+      let ink = Ce;
+      if (String(n.num) !== '' && !['plain', 'side', 'ref'].includes(B)) {
+        let field = (u0, top, bottom, width) => {
+          let w = width * u * ee * se;
+          let y0 = ue(S.y + top * u);
+          let h = ue(S.y + bottom * u) - y0;
+          let q = 0.035 * u * ee;
+          le.fillStyle = Me;
+          for (let k of [0, 1, -1]) {
+            let x0 = (u0 + k) * ae - w / 2;
+            le.beginPath();
+            le.roundRect(x0, y0, w, h, [q * se, q * se, q * se, q * se].map((v) => Math.min(v, h / 2)));
+            le.fill();
+          }
+        };
+        if (B !== 'sash') {
+          field(0.5, 0.092, -0.25, 0.3);
+        }
+        if (B === 'v' || B === 'hoops') {
+          field(0, 0.022, -0.158, 0.24);
         }
       }
       // napis wyśrodkowany w punkcie (u, wysokość); `max` — najwięcej metrów szerokości, dłuższe nazwiska się zwężają
@@ -901,12 +1064,12 @@ async function buildFigure(n) {
           le.textAlign = 'center';
           le.textBaseline = 'middle';
           if (B !== 'plain' && B !== 'side' && B !== 'ref') {
-            le.lineWidth = px * 0.14;
+            le.lineWidth = px * (u0 === 0 ? 0.3 : 0.14);
             le.strokeStyle = Me;
             le.lineJoin = 'round';
             le.strokeText(txt, 0, 0, lim);
           }
-          le.fillStyle = color || Ce;
+          le.fillStyle = color || ink;
           le.fillText(txt, 0, 0, lim);
           le.restore();
         }
@@ -2060,6 +2223,7 @@ function poseActor(n, e, t, i, s, r) {
     }
   }
   n.loco = (n.loco || 0) + i * (T ? _ / 1.42 : runCadence(_)) * (p < -0.3 ? -1 : 1);
+  n.gait = { ok: !f && !l && !E && !T && !h, cad: runCadence(_) };
   let g = clipByName;
   for (let B in n.acts) {
     let G = n.acts[B];
@@ -2961,6 +3125,7 @@ function netArms(o) {
     }
   }
 }
+var RUN_TOOLS = { legIK: (...a) => legIK(...a), aimBone: (...a) => aimBone(...a), fromFacing: (...a) => fromFacing(...a) };
 function moveActors(n, e, t, i, s = actors, r = plan) {
   let apart = s === actors && r === plan && !huddle;
   if (apart) {
@@ -3046,6 +3211,11 @@ function moveActors(n, e, t, i, s = actors, r = plan) {
     let fresh = o._reset;
     poseActor(o, a, n, e, t, i);
     smoothPose(o, e, fresh || !o.wrap.visible);
+    if (fresh) {
+      o.run = null;
+    } else {
+      runFeet(o, e, o.gait, RUN_TOOLS);
+    }
     if (apart && !(rally && rally.greet)) {
       netArms(o);
     }
@@ -3074,6 +3244,8 @@ var flight = [];
 var touches = [];
 var hops = [];
 var tPoint = 1e9;
+var tLast = 0; /* koniec ostatniego zaplanowanego lotu; piłka może jeszcze spadać do tPoint */
+var timeline = null;
 var tEnd = 0;
 var actorById = new Map();
 var getActor = (n) => actorById.get(n);
@@ -3189,6 +3361,19 @@ async function syncActorsNow(n) {
   }
 }
 var rally = null;
+// Piłka lecąca na drugą stronę przechodzi NAD taśmą (2,43 m) — także mocna, płaska zagrywka i atak z drugiej linii. Gdy tor wypadłby niżej,
+// podnosimy łuk dokładnie o tyle, ile brakuje. Wyjątek: zagranie, które ma skończyć w siatce.
+var NET_CLEAR = 2.43 + 0.105 + 0.07;
+function overNet(a, b, peak, kind) {
+  if (kind === 'net' || (a[0] - 9) * (b[0] - 9) >= 0) {
+    return peak;
+  }
+  let k = (9 - a[0]) / (b[0] - a[0]);
+  let arc = 4 * k * (1 - k);
+  let y = a[1] + (b[1] - a[1]) * k + peak * arc;
+  // tuż przy siatce (blok, plas) łuk nic nie zmieni; tam wysokość wynika z punktu odbicia
+  return y >= NET_CLEAR || arc < 0.12 ? peak : peak + (NET_CLEAR - y) / arc;
+}
 function planRally(n) {
   plan = {};
   flight = [];
@@ -3609,7 +3794,7 @@ function planRally(n) {
         q.pose.push([D, x + 1, 'dive']);
       }
     }
-    flight.push([g, x, m, R, S.peak || 0, S.ph || '', v === 0 ? (n.spin === 2 ? 'srvJump' : 'srvFloat') : s === 'att' && p[v - 1].s && p[v - 1].s.d === 'tip' ? 'tip' : s]);
+    flight.push([g, x, m, R, overNet(m, R, S.peak || 0, L), S.ph || '', v === 0 ? (n.spin === 2 ? 'srvJump' : 'srvFloat') : s === 'att' && p[v - 1].s && p[v - 1].s.d === 'tip' ? 'tip' : s]);
     _.push({
       t: g,
       ph: S.ph || '',
@@ -3623,16 +3808,25 @@ function planRally(n) {
   for (let [v, S, E] of t) {
     e(E).pose.push([v, S, 'deff']);
   }
-  let w = y;
+  // Punkt zapada, gdy piłka dotknie parkietu. Po nieudanym przyjęciu, obronie albo bloku ostatni ruch kończy się w powietrzu,
+  // więc doliczamy czas spadania. Gwizdek za błąd (siatka, linia 3 m) jest od razu.
+  let last = y;
+  let drop = m[1] > 0.3 && s !== 'whistle' ? clamp(Math.sqrt((2 * m[1]) / 9.81), 0.3, 0.75) : 0;
+  let w = last + drop;
   tPoint = w;
+  tLast = last;
+  timeline = { serve: u, starts: _.slice(1).map((q) => q.t), last, point: w };
   {
     let q = flight[flight.length - 1];
     let dq = q[1] - q[0] || 1;
     let vel = [(q[3][0] - q[2][0]) / dq, 0, (q[3][2] - q[2][2]) / dq];
     let stuck = p.some((S) => S.k === 'net');
     if (m[1] > 0.3) {
-      flight.push([w, w + 0.5, m, [m[0] + vel[0] * 0.1, 0.11, m[2] + vel[2] * 0.1], 0.25, '', 'roll']);
-      bounce(flight, w + 0.5, [m[0] + vel[0] * 0.1, 0.11, m[2] + vel[2] * 0.1], vel, true);
+      let fall = drop || 0.5;
+      let at = [m[0] + vel[0] * 0.1, 0.11, m[2] + vel[2] * 0.1];
+      // parabola od wysokości odbicia do parkietu: najpierw wolno, potem coraz szybciej
+      flight.push([last, last + fall, m, at, m[1] / 4, '', 'roll']);
+      bounce(flight, last + fall, at, vel, true);
     } else {
       bounce(flight, w, m, vel, stuck);
     }
@@ -3662,6 +3856,7 @@ var rallyNo = 0;
 var idleT = 0; /* zegar przerwy między akcjami: zawodnicy dochodzą na swoje miejsca */
 var idleKey = '';
 var waiting = null; /* akcja czeka, aż wszyscy staną na miejscach */
+var playNo = 0; /* numer akcji: stop() w trakcie jej przygotowania unieważnia ją, zanim się zacznie */
 var clock = 0;
 var running = false;
 var camPos = [9, 10.5, 25];
@@ -4043,22 +4238,14 @@ function frame(n, e) {
       spinBall(ball, c[6], [c[3][0] - c[2][0], 0, c[3][2] - c[2][2]], t * (rally.replay ? rally.replay.rate : 1));
     }
   }
-  trailPts.push(s.p.slice());
-  if (trailPts.length > TRAIL_N) {
+  trailPts.push({ p: s.p.slice(), t: clock });
+  while (trailPts.length > TRAIL_N || (trailPts.length && clock - trailPts[0].t > TRAIL_T)) {
     trailPts.shift();
   }
   if (!rally) {
     trailPts.length = 0;
   }
-  {
-    let c = trailGeo.attributes.position;
-    for (let h = 0; h < TRAIL_N; h++) {
-      let u = trailPts[Math.min(h, trailPts.length - 1)] || s.p;
-      c.setXYZ(h, u[0], u[1], u[2]);
-    }
-    c.needsUpdate = true;
-    trail.visible = trailPts.length > 2;
-  }
+  trail.visible = trailPts.length > 2;
   let shot = pickCamera(s.p);
   let [r, o, a] = [shot.pos, shot.at, shot.fov];
   let l = camCut || shot.key !== camKey ? 1 : Math.min(1, t * 2.4);
@@ -4074,6 +4261,11 @@ function frame(n, e) {
   camera.fov = (camFov * 180) / Math.PI;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
+  // z daleka piłka jest rysowana trochę większa, żeby nie ginęła na tle trybun; z bliska ma prawdziwy rozmiar
+  ball.scale.setScalar(lerp(1, 1.4, clamp((camera.position.distanceTo(ball.position) - 7) / 9, 0, 1)));
+  if (trail.visible) {
+    drawTrail();
+  }
   viewProj = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
   if (e !== 'nr') {
     for (let c of actors) {
@@ -4370,6 +4562,7 @@ var REF_SIGNALS = {
 };
 // ostatnia decyzja; gest kończy się także wtedy, gdy akcja już zeszła z ekranu
 var refCall = null;
+var allowAt = null; /* { t, dur, team } — trwa gest zgody na zagrywkę */
 function callOf(sig) {
   let o = sig.type;
   return o === 'serr' ? (sig.how === 'net' ? 'net' : 'out') : o === 'attErr' ? 'out' : o === 'blockout' ? 'touch' : o === 'netTouch' ? 'net' : o === 'setErr' ? 'two' : o === 'f3m' ? 'att' : 'in';
@@ -4381,13 +4574,18 @@ function refSignal(n) {
   }
   // strona gestu: sędziowie stoją naprzeciw siebie, więc lewa ręka jednego to prawa drugiego
   let side = (c) => (c === 0 ? 1 : -1) * (first ? 1 : -1);
+  // zgoda na zagrywkę: gwizdek i gest są PRZED ruchem zagrywającego (gra woła allow() razem z gwizdkiem, akcja rusza po geście)
+  if (allowAt) {
+    let k = (clock - allowAt.t) / allowAt.dur;
+    if (k >= 0 && k < 1.25) {
+      refCall = null;
+      return !first ? null : k < 0.24 ? REF_SIGNALS.whistle() : REF_SIGNALS.allow(side(allowAt.team), (k - 0.24) / 0.66);
+    }
+    allowAt = null;
+  }
   if (rally && rally.srvId && tRally < rally.tServe) {
     refCall = null;
-    let k = tRally - (rally.tServe - 1.25);
-    if (!first || k < 0) {
-      return null;
-    }
-    return k < 0.3 ? REF_SIGNALS.whistle() : REF_SIGNALS.allow(side(rally.srvTeam), (k - 0.3) / 0.9);
+    return null;
   }
   if (rally && rally.sig && tRally > tPoint) {
     refCall = { at: clock - (tRally - tPoint), call: callOf(rally.sig), win: rally.winner };
@@ -4484,6 +4682,41 @@ function poseOfficial(n, e, ball) {
   }
 }
 var cheerTeam = -1;
+// Jak siedzi rezerwowy. lean — pochylenie tułowia w przód (rad), far — jak daleko stopy (1 = nad kostkami kolana), wide — rozstaw,
+// arm(m) — [ramię, przedramię] w układzie postaci: [przód, góra, na zewnątrz], m = -1 lewa, 1 prawa
+var SITS = [
+  { lean: 0.1, far: 0.98, wide: 0.1, arm: () => [[0.3, -0.94, 0.12], [0.92, -0.38, -0.05]] }, // dłonie na kolanach
+  { lean: 0.52, far: 0.9, wide: 0.17, arm: () => [[0.62, -0.76, 0.2], [0.72, -0.42, -0.55]] }, // łokcie na kolanach, splecione dłonie
+  { lean: 0.02, far: 1.12, wide: 0.08, arm: (m) => [[0.3, -0.93, 0.2], [0.5, m > 0 ? 0.12 : 0.02, -0.86]] }, // skrzyżowane ręce
+  { lean: -0.16, far: 1.4, wide: 0.13, arm: () => [[-0.34, -0.9, 0.28], [-0.12, -0.99, 0.06]] }, // odchylony, podparty z tyłu, nogi przed siebie
+  { lean: 0.34, far: 0.95, wide: 0.15, arm: (m) => (m > 0 ? [[0.52, -0.85, 0.05], [0.5, 0.74, -0.44]] : [[0.5, -0.85, 0.1], [0.55, -0.3, -0.78]]) }, // broda na dłoni
+  { lean: 0.22, far: 1.05, wide: 0.2, arm: (m) => (m > 0 ? [[0.42, -0.88, 0.2], [0.85, -0.5, 0.1]] : [[0.55, -0.8, 0.15], [0.8, -0.45, -0.35]]) }, // luźno, ręce między kolanami
+];
+// płynne przejście między sposobami siedzenia; zmiana co 14–32 s, u każdego w innej chwili
+function sitNow(n, e) {
+  let h = hash(n.key);
+  let every = 14 + (h % 19);
+  let turn = Math.floor((clock + (h % 97)) / every);
+  let S = SITS[scramble(h + turn * 7919) % SITS.length];
+  let k = Math.min(1, e * 1.8);
+  let arms = [S.arm(-1), S.arm(1)];
+  if (!n.sit) {
+    n.sit = { lean: S.lean, far: S.far, wide: S.wide, arms: arms.map((a) => a.map((v) => v.slice())) };
+    return n.sit;
+  }
+  let c = n.sit;
+  c.lean = lerp(c.lean, S.lean, k);
+  c.far = lerp(c.far, S.far, k);
+  c.wide = lerp(c.wide, S.wide, k);
+  for (let m = 0; m < 2; m++) {
+    for (let j = 0; j < 2; j++) {
+      for (let q = 0; q < 3; q++) {
+        c.arms[m][j][q] = lerp(c.arms[m][j][q], arms[m][j][q], k);
+      }
+    }
+  }
+  return c;
+}
 // ręce rezerwowych i trenera: [ramię, przedramię]; klaskanie ma swój rytm u każdego
 function staffArms(kind, m, key) {
   if (kind === 'clap') {
@@ -4554,6 +4787,13 @@ function poseStaff(n, e, t) {
     n.wrap.updateMatrixWorld(true);
     let y = fromFacing(n, [1, 0, 0]);
     let m = fromFacing(n, [0, 0, 1]);
+    let sit = sitNow(n, e);
+    // miednica przed nogami: pochylona po ustawieniu stóp obracała całe nogi i stopy wchodziły pod parkiet
+    rotateWorld(n.bones.pelvis, m, -0.12 * u);
+    // oddech i pochylenie; ręce ustawiają się już względem pochylonego tułowia
+    let lean = (sit.lean + 0.012 * Math.sin(clock * 1.4 + (hash(n.key) % 6))) * u;
+    rotateWorld(n.bones.spine[0], m, -lean * 0.55);
+    rotateWorld(n.bones.spine[1], m, -lean * 0.45);
     for (let [p, T] of [
       [0, -1],
       [1, 1],
@@ -4561,16 +4801,17 @@ function poseStaff(n, e, t) {
       n.bones.th[p].getWorldPosition(vA);
       vStaff
         .copy(vA)
-        .addScaledVector(y, n.Lt * 0.95)
-        .addScaledVector(m, 0.07 * T);
+        .addScaledVector(y, n.Lt * sit.far)
+        .addScaledVector(m, sit.wide * T * (T > 0 ? 1 : 0.92));
       vStaff.y = n.footY;
       legIK(n, p, vStaff, y.clone().addScaledVector(UP, 0.3), u);
       let w = n.footD[p];
       aimBone(n.bones.ft[p], n.bones.ball[p], fromFacing(n, w), u);
-      aimBone(n.bones.ua[p], n.bones.la[p], fromFacing(n, [0.3, -0.94, 0.12 * T]), u);
-      aimBone(n.bones.la[p], n.bones.ha[p], fromFacing(n, [0.92, -0.38, -0.05 * T]), u);
+      let [ua, la] = sit.arms[p];
+      aimBone(n.bones.ua[p], n.bones.la[p], fromFacing(n, [ua[0], ua[1], ua[2] * T]), u);
+      aimBone(n.bones.la[p], n.bones.ha[p], fromFacing(n, [la[0], la[1], la[2] * T]), u);
+      aimBone(n.bones.ha[p], n.bones.fing[p], fromFacing(n, [la[0], la[1] - 0.25, la[2] * T]), u * 0.7);
     }
-    rotateWorld(n.bones.pelvis, fromFacing(n, [0, 0, 1]), -0.12 * u);
   }
   if ((n.hw || 0) > 0.05 && n.mode !== 'stand') {
     let y = n.hw;
@@ -4753,8 +4994,20 @@ async function buildCrowd() {
     setHall({ kind: 'mid' });
   }
   let E = null;
-  let card = new PlaneGeometry(1, 1);
+  // Kartka z postacią łamie się na wysokości siedziska: tułów nad krzesłem, uda na siedzisku, łydki i stopy przed nim.
+  // Wysokości złamań w metrach (postać ma na kartce 2,48 m razem z miejscem na podniesione ręce).
+  let folds = [0, 0.44, 0.5, 0.64, 2.48];
+  let card = new PlaneGeometry(1, 1, 1, folds.length - 1);
   card.translate(0, 0.5, 0);
+  {
+    let P = card.attributes.position;
+    let U = card.attributes.uv;
+    for (let k = 0; k < P.count; k++) {
+      let row = folds.length - 1 - Math.floor(k / 2);
+      P.setY(k, folds[row] / 2.48);
+      U.setY(k, folds[row] / 2.48);
+    }
+  }
   let T = [
     '#d6d3d1',
     '#9ca3af',
@@ -4781,10 +5034,12 @@ async function buildCrowd() {
     let y = new Float32Array(d * 3);
     let m = new Float32Array(d * 4);
     let p = new Float32Array(d * 4);
+    let q = new Float32Array(d * 2);
     let hs = cfg.homeSide || 0;
     let dir = hs === 0 ? 1 : -1;
-    seats.forEach(([px, py, pz, light], A) => {
+    seats.forEach(([px, py, pz, light, dx, dz], A) => {
       y.set([px, py, pz], A * 3);
+      q.set([dx || 0, dz || 0], A * 2);
       let away = cfg.neutral ? px > 9 === (hs === 0) : pz < 0 && (px - 9) * dir > (cfg.kind === 'small' ? 11 : 13.5);
       let side = away ? 1 - hs : hs;
       let R = Math.floor(Math.random() * FAN_KINDS);
@@ -4800,6 +5055,7 @@ async function buildCrowd() {
     f.setAttribute('aPos', new InstancedBufferAttribute(y, 3));
     f.setAttribute('aInfo', new InstancedBufferAttribute(m, 4));
     f.setAttribute('aTint', new InstancedBufferAttribute(p, 4));
+    f.setAttribute('aDir', new InstancedBufferAttribute(q, 2));
     f.instanceCount = d;
     v.uBright.value = hall.fans;
     if (E) {
@@ -4837,7 +5093,7 @@ async function buildCrowd() {
   let S = new ShaderMaterial({
     uniforms: v,
     vertexShader: `
-  attribute vec3 aPos;attribute vec4 aInfo;attribute vec4 aTint;uniform float uTime;uniform vec2 uCheer;uniform float uFill;
+  attribute vec3 aPos;attribute vec2 aDir;attribute vec4 aInfo;attribute vec4 aTint;uniform float uTime;uniform vec2 uCheer;uniform float uFill;
   varying vec2 vUv;varying vec4 vTint;varying float vG;
   void main(){float r=aInfo.z;float side=aInfo.w;float ch=side<0.5?uCheer.x:uCheer.y;
    if(r>uFill){gl_Position=vec4(2.0,2.0,2.0,1.0);return;}
@@ -4846,7 +5102,9 @@ async function buildCrowd() {
    float f=aInfo.x*3.0+pose;vec2 cell=vec2(mod(f,${FAN_COLS}.0),floor(f/${FAN_COLS}.0));
    vUv=(cell+uv*vec2(0.98,0.985)+0.01)/vec2(${FAN_COLS}.0,${FAN_ROWS}.0);vG=aInfo.y;vTint=aTint;
    vec3 right=normalize(vec3(viewMatrix[0][0],0.0,viewMatrix[2][0]));float sc=0.98+fract(r*91.0)*0.08;
-   vec3 wp=aPos+vec3(0.0,hop,0.0)+right*(position.x*1.24*sc)+vec3(0.0,position.y*2.48*sc,0.0);
+   // siedzący: 0 m nad siedziskiem, 0,3 m do przodu przy kolanach, stopy trochę dalej; stojący: na stopniu przed krzesłem
+   float hm=position.y*2.48;float fw=pose<0.5?(hm>0.6?0.0:(hm>0.47?0.27:(hm>0.2?0.30:0.36))):0.31;
+   vec3 wp=aPos+vec3(0.0,hop,0.0)+vec3(aDir.x,0.0,aDir.y)*fw+right*(position.x*1.24*sc)+vec3(0.0,position.y*2.48*(pose<0.5?1.0:sc),0.0);
    gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.0);}`,
     fragmentShader: `uniform sampler2D uC;uniform sampler2D uM;uniform vec3 uHome;uniform vec3 uAway;uniform float uBright;varying vec2 vUv;varying vec4 vTint;varying float vG;
   void main(){vec4 c=texture2D(uC,vUv);if(c.a<0.5)discard;float m=texture2D(uM,vUv).r;vec3 t=vG<0.5?uHome*0.85:(vG<1.5?uAway*0.85:vTint.rgb);
@@ -5128,7 +5386,7 @@ function startRally(n) {
     sig: n.sig || null,
     id: ++rallyNo,
     srvTeam: (n.pre.find((o) => o.id === n.srv) || {}).i || 0,
-    tServe: n.srv ? (n.jump ? 1.6 : 1.3) : 0.4,
+    tServe: timeline ? timeline.serve : 0.4,
     setEnd: !!n.setEnd,
     endCam: !!n.srv && (n.spin === 2 || !!n.big),
     hero: heroOf(n),
@@ -5145,7 +5403,7 @@ function startReplay(want) {
   let hit = [...marks].reverse().find((q) => q.S.k === 'att');
   let blk = [...marks].reverse().find((q) => q.S.k === 'blk');
   let team = (id) => (n.pre.find((o) => o.id === id) || {}).i;
-  let land = flight.filter((f) => f[1] <= tPoint + 1e-6).pop() || flight[flight.length - 1];
+  let land = flight.filter((f) => f[1] <= tLast + 1e-6).pop() || flight[flight.length - 1];
   let from;
   let to = tPoint + 0.4;
   let cam = want || (type === 'block' ? 'block' : type === 'ace' ? 'end' : 'net');
@@ -5229,7 +5487,7 @@ var M3D = {
           clipByName[t.name] = t;
         }
         [bodyGlbs] = await Promise.all([Promise.all([0, 1, 2, 3, 4, 5].map((t) => loadGlb('b' + t + '.glb'))), loadLod(baseUrl + 'lod.bin')]);
-        bodyGlbs.forEach((g, i) => prepareBody(g.scene, i));
+        bodyGlbs.forEach((g, i) => (prepareBody(g.scene, i), fitShorts(g.scene), closeSeams(g.scene)));
         await syncBench(null);
         await buildCrowd();
       })()),
@@ -5260,10 +5518,14 @@ var M3D = {
   },
   // n: { pre, steps, srv, jump, spin, big, winner, sig, label, wcol, short, sb, replay, snap, onPh, onReplay, paused, done }
   async play(n) {
+    let no = ++playNo;
     huddle = false;
     setHuddle(false);
     ball.visible = true;
     await syncActors(n.pre);
+    if (no !== playNo) {
+      return;
+    }
     if (!n.snap) {
       planIdle(n);
     }
@@ -5277,7 +5539,11 @@ var M3D = {
       }
       return;
     }
+    let no = playNo;
     await syncActors(lastPlay.pre);
+    if (no !== playNo) {
+      return;
+    }
     startRally({ ...lastPlay, snap: true, done, onPh: null, onReplay, label: null });
     startReplay(cam);
   },
@@ -5386,7 +5652,12 @@ var M3D = {
           y: n.bench[1],
         }),
       ]);
+    let no = playNo;
     await syncActors(e);
+    if (no !== playNo) {
+      hiddenStaff.clear();
+      return;
+    }
     for (let o of actors) {
       o.idlePose = null;
       o.lt = null;
@@ -5560,7 +5831,11 @@ var M3D = {
     };
   },
   async greet(n) {
+    let no = playNo;
     await syncActors(n.pre);
+    if (no !== playNo) {
+      return;
+    }
     for (let e of actors) {
       e.idlePose = null;
       e.lt = null;
@@ -5675,6 +5950,17 @@ var M3D = {
     }
     return n;
   },
+  // sędzia pozwala zagrywać drużynie `team`; `dur` — ile sekund minie do początku ruchu zagrywającego
+  allow(team, dur) {
+    allowAt = { t: clock, dur: dur || 1, team };
+  },
+  // oś czasu bieżącej akcji (sekundy od startu): uderzenie zagrywki, początki kolejnych lotów, koniec ostatniego i upadek piłki
+  timeline() {
+    return timeline;
+  },
+  clock() {
+    return rally && !rally.replay ? tRally : null;
+  },
   debugCam(n) {
     camOverride = n;
     camCut = true;
@@ -5728,6 +6014,7 @@ var M3D = {
     frame(lastNow + n, e ? 'nr' : true);
   },
   stop() {
+    playNo++;
     waiting = null;
     if (rally) {
       let n = rally;

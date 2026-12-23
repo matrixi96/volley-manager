@@ -47,7 +47,7 @@ export function faceMarks(root, body) {
 
 // ---- skóra ----
 const SKIN_PARS = `
-uniform vec3 uSkin,uHairC,uEye;uniform vec4 uHead;uniform vec2 uMouth;uniform float uBeard,uScalp,uSeed,uLine;
+uniform vec3 uSkin,uHairC,uEye;uniform vec4 uHead;uniform vec2 uMouth;uniform float uBeard,uScalp,uSeed,uLine,uRoot;
 float hairLine(vec3 p){float zr=p.z-uHead.y;float d=mix(uLine,.150,smoothstep(.052,.012,zr));d=mix(d,.196,smoothstep(-.012,-.05,zr));
  float ear=smoothstep(.066,.074,abs(p.x))*smoothstep(-.035,-.022,zr)*(1.-smoothstep(.016,.03,zr));return mix(d,.104,ear);}`;
 const SKIN_BODY = `{
@@ -81,13 +81,21 @@ const SKIN_BODY = `{
   c=mix(c,uHairC*(.55+.95*n)*(.8+.45*m2)+c*(uBeard<1.5?.12:.05),clamp(a*k*dens,0.,.95));}
  // skóra głowy i nasada włosów
  {float d=uHead.x-p.y;float hl=hairLine(p)+(vn(p*150.)-.5)*.012;float a=1.-smoothstep(hl-.014,hl+.004,d);float n=vn(p*vec3(520.,300.,520.));
-  c=mix(c,uHairC*(.7+.6*n),clamp(a*uScalp*(uScalp>.6?mix(.75,1.15,n):1.),0.,.95));}
+  c=mix(c,uHairC*uRoot*(.7+.6*n),clamp(a*uScalp*(uScalp>.6?mix(.75,1.15,n):1.),0.,.95));
+  // łysina odbija światło, a pod skórą widać cień odrastających włosów
+  c*=1.-.1*a*step(uScalp,.45);}
  diffuseColor.rgb=c;}`;
 const SKIN_ROUGH = `{float up=vBind.y-uEye.y;float t=smoothstep(.02,.05,up)*step(up,.12)+.6*exp(-(pow(vBind.x/.012,2.)+pow((up+.045)/.03,2.)));roughnessFactor=mix(.60,.44,clamp(t,0.,1.)*step(-.2,up));}`;
 // jasna skóra w mocnym świetle hali traci kolor, więc dostaje trochę ciepła
 function litSkin(hex) {
   const c = new Color(hex), k = Math.max(0, Math.min(1, (c.r * 0.3 + c.g * 0.6 + c.b * 0.1 - 0.2) / 0.4));
   return c.setRGB(c.r * (1 - 0.1 * k), c.g * (1 - 0.23 * k), c.b * (1 - 0.32 * k));
+}
+// włosy przy skórze są ciemniejsze niż ich końce; bez tego jasny blondyn ostrzyżony na zero wygląda jak łysy manekin
+function rootShade(look) {
+  if (look.style > 1) return 1;
+  const c = new Color(look.hair), l = c.r * 0.3 + c.g * 0.6 + c.b * 0.1;
+  return look.style === 1 ? 1 - 0.5 * Math.min(1, l / 0.3) : 0.75;
 }
 export function skinMaterial(look, mk, seed) {
   const u = {
@@ -100,13 +108,14 @@ export function skinMaterial(look, mk, seed) {
     uScalp: { value: SCALP[look.style] ?? 0.55 },
     uSeed: { value: (seed % 97) / 7 },
     uLine: { value: LINE[look.style] ?? 0.055 },
+    uRoot: { value: rootShade(look) },
   };
   return patch(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), 'gsSkin', u, SKIN_PARS, SKIN_BODY, SKIN_ROUGH);
 }
 
 // ---- włosy: 14 fryzur z portretów ----
 // 0 łysy, 1 na zero, 2 krótka, 3 przedziałek, 4 zaczes, 5 kręcone, 6 afro, 7 twisty, 8 warkoczyki, 9 długie, 10 grzywka, 11 irokez, 12 kok, 13 falowane
-const SCALP = [0.1, 0.8, 0.6, 0.55, 0.6, 0.7, 0.8, 0.85, 0.85, 0.5, 0.5, 0.72, 0.8, 0.55];
+const SCALP = [0.34, 0.95, 0.6, 0.55, 0.6, 0.7, 0.8, 0.85, 0.85, 0.5, 0.5, 0.72, 0.8, 0.55];
 const LINE = [0.055, 0.056, 0.052, 0.05, 0.048, 0.05, 0.05, 0.05, 0.05, 0.05, 0.06, 0.05, 0.05, 0.05];
 const MESH = { 2: 3, 3: 0, 4: 2, 10: 1, 13: 0 }; // fryzury z gotowych siatek modelu
 const HAIR_PARS = 'uniform vec3 uHairC;uniform vec4 uHead;uniform float uCurl;';
@@ -119,7 +128,7 @@ const HAIR_BODY = `{
  diffuseColor.rgb*=mix(.72,1.08,smoothstep(.16,.02,q.y));}`;
 const HAIR_ROUGH = 'roughnessFactor=uCurl>.5?.9:.62;';
 export function hairMaterial(look, mk, curl) {
-  const u = { uHairC: { value: new Color(look.hair) }, uHead: { value: { x: mk.top, y: mk.mid, z: 0, w: 0, isVector4: true } }, uCurl: { value: curl ? 1 : 0 } };
+  const u = { uHairC: { value: new Color(look.hair).multiplyScalar(look.style === 1 ? rootShade(look) * 1.25 : 1) }, uHead: { value: { x: mk.top, y: mk.mid, z: 0, w: 0, isVector4: true } }, uCurl: { value: curl ? 1 : 0 } };
   return patch(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, side: DoubleSide }), 'gsHair', u, HAIR_PARS, HAIR_BODY, HAIR_ROUGH);
 }
 // powłoka z włosów: skóra głowy odsunięta o grubość liczoną w każdym wierzchołku (na brzegach wchodzi pod skórę, więc krawędź jest gładka)
@@ -179,6 +188,8 @@ export function dressHead(root, bodyMesh, look, mk) {
   const line = LINE[st] ?? 0.05;
   const mask = (x, y, z) => scalpMask(mk, line, x, y, z);
   let f = null, curl = false;
+  // na zero: cienka warstwa krótkich włosów, żeby głowa miała włosy także w zarysie
+  if (st === 1) (f = (x, y, z) => mask(x, y, z) * (0.0032 + 0.0012 * smooth(0.1, 0.01, mk.top - y))), (curl = true);
   if (st === 5) (f = (x, y, z) => mask(x, y, z) * (0.017 + 0.009 * smooth(0.12, 0.02, mk.top - y) + 0.006 * wob(x, y, z, 190))), (curl = true);
   if (st === 6) (f = (x, y, z) => mask(x, y, z) * (0.046 + 0.018 * smooth(0.14, 0, mk.top - y) + 0.004 * wob(x, y, z, 230))), (curl = true);
   if (st === 7) (f = (x, y, z) => mask(x, y, z) * (0.012 + 0.012 * Math.max(0, wob(x, y, z, 260)) + 0.008 * smooth(0.1, 0.01, mk.top - y))), (curl = true);

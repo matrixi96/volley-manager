@@ -91,20 +91,34 @@ function dcTrend(ms){if(ms.length<2)return '';const L=ms.map(m=>(TEAMS[m.op]?TEA
 {const _ov=dcOverview;dcOverview=function(ms){if(ui.dcT==='lg')return dcLeague(ms);const h=_ov.apply(this,arguments);try{const t=dcTrend(ms);if(!t)return h;const i=h.indexOf('<div class="sgrid2">');return i<0?h+t:h.slice(0,i)+t+h.slice(i);}catch(e){console.error(e);return h;}};}
 
 // ---------- CENTRUM DANYCH: mapa kierunków ataku ----------
-const DM_O={L4:[1.3,9.6],R2:[7.7,9.6],M:[4.5,9.6]};
-const DM_T={L4:{cross:[7.4,2.6],line:[1.1,1.6],tip:[2.6,7.6],midS:[4.5,4.2],midL:[2.2,4.6],midR:[6.8,4.6]},R2:{cross:[1.6,2.6],line:[7.9,1.6],tip:[6.4,7.6],midS:[4.5,4.2],midL:[2.2,4.6],midR:[6.8,4.6]},M:{midS:[4.5,3.6],midL:[1.8,4.4],midR:[7.2,4.4],tip:[4.5,7.4],cross:[2.4,3.2],line:[6.6,3.2]}};
-function dirMap(o,who){const keys=Object.keys(o).filter(k=>!k.endsWith(':free'));const tot=keys.reduce((s,k)=>s+Object.values(o[k]).reduce((a,b)=>a+b,0),0);if(!tot)return `<p class="small mut">${T6('Brak danych.','No data.')}</p>`;
-  const sc=34,W=9*sc,H=10.4*sc;const P=([x,y])=>[x*sc,y*sc];let arrows='',labels='';const mx=Math.max(...keys.map(k=>Object.values(o[k]).reduce((a,b)=>a+b,0)));
-  for(const k of keys.sort((a,b)=>Object.values(o[a]).reduce((x,y)=>x+y,0)-Object.values(o[b]).reduce((x,y)=>x+y,0))){const [w,d]=k.split(':');const O=DM_O[w],T=(DM_T[w]||{})[d];if(!O||!T)continue;const e=o[k];const n=Object.values(e).reduce((a,b)=>a+b,0);
-    const kl=e.kill||0;const p=Math.round(kl/n*100);const good=who==='me'?p:100-p;const col=good>=50?'#22c55e':good>=38?'#eab308':'#ef4444';const sw=2+10*n/mx;const [x1,y1]=P(O),[x2,y2]=P(T);
-    arrows+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${sw.toFixed(1)}" stroke-linecap="round" opacity="0.8" marker-end="url(#dmA${who})"><title>${esc((WING_N[w]||w)+' · '+(DIR_N[d]||d))}: ${n} ${T6('ataków','attacks')}, ${p}% ${T6('skończonych','kills')}</title></line>`;
-    if(n/tot>=0.04)labels+=`<text x="${x2}" y="${y2-11}" text-anchor="middle" class="dmlab">${Math.round(n/tot*100)}% · ${p}%</text>`;}
-  return `<svg viewBox="-8 -8 ${W+16} ${H+16}" class="dmsvg"><defs><marker id="dmA${who}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e6ecf7"/></marker></defs>
-    <rect x="0" y="0" width="${W}" height="${9*sc}" class="rvcourt"/><line x1="0" x2="${W}" y1="${6*sc}" y2="${6*sc}" class="rv3m"/><line x1="-6" x2="${W+6}" y1="${9*sc}" y2="${9*sc}" class="rvnet"/>${arrows}${labels}
-    <text x="${DM_O.L4[0]*sc}" y="${H}" text-anchor="middle" class="dmlab">4</text><text x="${DM_O.M[0]*sc}" y="${H}" text-anchor="middle" class="dmlab">${T6('środek','middle')}</text><text x="${DM_O.R2[0]*sc}" y="${H}" text-anchor="middle" class="dmlab">2</text></svg>`;}
+// osobne boisko dla każdego miejsca ataku: strzałki wychodzą z jednego punktu, więc się nie krzyżują
+const DM_O={L4:[1.3,9],R2:[7.7,9],M:[4.5,9]};
+const DM_T={L4:{cross:[7.5,2.9],line:[1.3,1.5],tip:[3.15,4.5]},R2:{cross:[1.5,2.9],line:[7.7,1.5],tip:[5.85,4.5]},M:{midL:[1.6,2.6],midS:[4.5,1.5],midR:[7.4,2.6],tip:[7.5,6.4]}};
+const DM_W=[['L4','Ze strefy 4','From zone 4','lewe skrzydło','left wing'],['M','Ze środka','From the middle','krótka i pipe','quick and pipe'],['R2','Ze strefy 2','From zone 2','prawe skrzydło','right wing']];
+const DM_D={cross:['skos','cross'],line:['prosta','line'],tip:['kiwka','tip'],midL:['w lewo','left'],midS:['prosto','straight'],midR:['w prawo','right']};
+const dmCol=(p,who)=>who==='me'?(p>=50?'g':p>=40?'y':'r'):(p<=40?'g':p<=50?'y':'r');const DM_MIN=5;
+function dirMap(o,who){const cnt=k=>Object.values(o[k]||{}).reduce((a,b)=>a+b,0);const keys=Object.keys(o).filter(k=>{const [w,d]=k.split(':');return DM_T[w]&&DM_T[w][d]&&cnt(k);});const tot=keys.reduce((s,k)=>s+cnt(k),0);
+  if(!tot)return `<p class="small mut">${T6('Brak danych.','No data.')}</p>`;
+  const sc=20,S9=9*sc;const box=DM_W.map(([w,pl,en,spl,sen])=>{const ks=keys.filter(k=>k.startsWith(w+':')).sort((a,b)=>cnt(b)-cnt(a));const n=ks.reduce((a,k)=>a+cnt(k),0);const kl=ks.reduce((a,k)=>a+(o[k].kill||0),0);
+    const [ox,oy]=DM_O[w].map(v=>v*sc);let ar='',bb='',rows='';
+    for(const k of ks.slice().reverse()){const d=k.split(':')[1];const c=cnt(k),p=Math.round((o[k].kill||0)/c*100);const cl=c<DM_MIN?'n':dmCol((o[k].kill||0)/c*100,who);const [tx,ty]=DM_T[w][d].map(v=>v*sc);const len=Math.hypot(tx-ox,ty-oy),ux=(tx-ox)/len,uy=(ty-oy)/len;const sw=3+13*c/n;const hw=sw/2+4.5;const R=16.5;
+      const ex=tx-ux*(R+1),ey=ty-uy*(R+1),bx=ex-ux*11,by=ey-uy*11;
+      ar+=`<g class="dm-${cl}"><line x1="${ox}" y1="${oy}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke-width="${sw.toFixed(1)}"/><path d="M${ex.toFixed(1)} ${ey.toFixed(1)}L${(bx-uy*hw).toFixed(1)} ${(by+ux*hw).toFixed(1)}L${(bx+uy*hw).toFixed(1)} ${(by-ux*hw).toFixed(1)}z"/></g>`;
+      bb+=`<g class="dmb dm-${cl}"><circle cx="${tx}" cy="${ty}" r="${R}"/><text x="${tx}" y="${ty+4.2}" text-anchor="middle">${p}%</text></g>`;}
+    for(const k of ks){const d=k.split(':')[1];const c=cnt(k),p=Math.round((o[k].kill||0)/c*100);const cl=c<DM_MIN?'n':dmCol((o[k].kill||0)/c*100,who);
+      rows+=`<div class="dmr"><span>${T6(DM_D[d][0],DM_D[d][1])}</span><span>${c}</span><span>${Math.round(c/n*100)}%</span><b class="dm-${cl}">${p}%</b></div>`;}
+    return `<div class="dmx"><div class="dmt"><b>${T6(pl,en)}</b><small>${T6(spl,sen)}</small></div>
+      <svg viewBox="-4 -4 ${S9+8} ${S9+12}" class="dmsvg" role="img" aria-label="${T6(pl,en)}"><rect x="0" y="0" width="${S9}" height="${S9}" class="rvcourt"/><line x1="0" x2="${S9}" y1="${6*sc}" y2="${6*sc}" class="rv3m"/>${ar}<line x1="-4" x2="${S9+4}" y1="${S9}" y2="${S9}" class="rvnet"/><circle cx="${ox}" cy="${oy}" r="5.5" class="dmo"/>${bb}</svg>
+      ${n?`<div class="dmr dmrh"><span>${T6('kierunek','direction')}</span><span>${T6('ataki','attacks')}</span><span>${T6('udział','share')}</span><b>${T6('skończone','kills')}</b></div>${rows}<div class="dmr dmrs"><span>${T6('razem','total')}</span><span>${n}</span><span></span><b>${Math.round(kl/n*100)}%</b></div>`:`<p class="small mut">${T6('Brak ataków.','No attacks.')}</p>`}</div>`;}).join('');
+  // najważniejszy wniosek jednym zdaniem
+  const nm=k=>{const [w,d]=k.split(':');const W=DM_W.find(x=>x[0]===w);return `${T6(DM_D[d][0],(d==='midL'||d==='midR'?'to the ':'')+DM_D[d][1])} ${T6(W[1],W[2]).replace(/^./,c=>c.toLowerCase())}`;};const pc=k=>Math.round((o[k].kill||0)/cnt(k)*100);
+  const big=keys.filter(k=>cnt(k)>=Math.max(8,tot*0.05)&&!k.endsWith(':tip')).sort((a,b)=>pc(b)-pc(a));const most=keys.slice().sort((a,b)=>cnt(b)-cnt(a))[0];let sum='';
+  if(big.length>=2){const x=big[0],y=big[big.length-1];sum=who==='me'?T6(`Najlepiej kończymy: <b>${nm(x)}</b> (${pc(x)}%). Najsłabiej: <b>${nm(y)}</b> (${pc(y)}%).`,`We finish best: <b>${nm(x)}</b> (${pc(x)}%). Worst: <b>${nm(y)}</b> (${pc(y)}%).`):T6(`Rywale najczęściej: <b>${nm(most)}</b> (${Math.round(cnt(most)/tot*100)}% ich ataków). Najwięcej kłopotu sprawia nam: <b>${nm(x)}</b> (kończą ${pc(x)}%).`,`Opponents most often: <b>${nm(most)}</b> (${Math.round(cnt(most)/tot*100)}% of their attacks). Hardest for us to stop: <b>${nm(x)}</b> (they finish ${pc(x)}%).`);}
+  return `${sum?`<p class="dmsum">${sum}</p>`:''}<div class="dmtri">${box}</div>`;}
 {const _av=dcAttView;dcAttView=function(ms){const h=_av.apply(this,arguments);try{const me=dcDir(ms,'dir'),op=dcDir(ms,'dirO');
-  const card=`<div class="card"><h2>${T6('Mapa kierunków ataku','Attack direction map')}</h2><div class="dmgrid"><div><h4>${T6('Nasze ataki','Our attacks')}</h4>${dirMap(me,'me')}</div><div><h4>${T6('Ataki rywali','Opponent attacks')}</h4>${dirMap(op,'op')}</div></div>
-   <p class="small mut">${T6('Grubość strzałki = liczba ataków w tym kierunku, kolor = skuteczność (dla ataków rywali: zielony, gdy dobrze się bronimy). Podpis: udział w atakach · procent skończonych.','Arrow width = number of attacks in that direction, colour = success (for opponent attacks: green when we defend well). Label: share of attacks · kill percentage.')}</p></div>`;
+  const card=`<div class="card"><h2>${T6('Mapa kierunków ataku','Attack direction map')}</h2>
+   <div class="dmleg"><span><i class="dm-g"></i>${T6('dobrze dla nas','good for us')}</span><span><i class="dm-y"></i>${T6('średnio','average')}</span><span><i class="dm-r"></i>${T6('źle dla nas','bad for us')}</span><span><i class="dm-n"></i>${T6(`mniej niż ${DM_MIN} ataków`,`fewer than ${DM_MIN} attacks`)}</span><span class="mut">${T6('Liczba w kółku: ile ataków kończy się punktem. Grubsza strzałka: częstszy kierunek. Patrzymy zza pleców atakującego, siatka jest na dole.','Number in the circle: share of attacks that score. Thicker arrow: more frequent direction. Seen from behind the attacker, the net is at the bottom.')}</span></div>
+   <div class="dmgrid"><div><h4>${T6('Nasze ataki','Our attacks')}</h4>${dirMap(me,'me')}</div><div><h4>${T6('Ataki rywali','Opponent attacks')}</h4>${dirMap(op,'op')}</div></div></div>`;
   const i=h.indexOf('<div class="card"><h2>Nasze ataki');return i<0?h+card:h.slice(0,i)+card+h.slice(i);}catch(e){console.error(e);return h;}};}
 
 // ---------- CENTRUM DANYCH: zawodnicy na tle ligi ----------

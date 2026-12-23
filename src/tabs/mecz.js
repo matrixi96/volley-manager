@@ -204,9 +204,9 @@ function fmTop(m){const [a,b]=m.sides;const kc=kitColors(m);const sp=[[1600,'0,5
      <button class="ghost sm tobtn ${ui.toReq?'on':''}" ${a.to<=0||ui.to?'disabled':''} onclick="myTimeout()">${ui.toReq?'⏱ Czas po akcji…':`⏱ Czas (${a.to})`}</button>
      <button class="ghost sm ${ui.fmPanel==='stats'?'on':''}" onclick="ui.fmPanel=ui.fmPanel==='stats'?null:'stats';render()">📊 Statystyki</button>
      <button class="ghost sm ${ui.asstOpen?'on':''}" onclick="ui.asstOpen=ui.asstOpen?0:1;render()">💬 Asystent</button>`}</div>
-   <div class="fmsc"><span class="fmset">${m.over?'KONIEC':'SET '+m.setNo}</span>${chip(0)}<b class="fmsw">${m.setsWon[0]}</b>
-     <b class="fmpt ${m.serving===0&&!m.over?'srv':''}">${m.over?'–':m.score[0]}</b><span class="fmcol">:</span><b class="fmpt ${m.serving===1&&!m.over?'srv':''}">${m.over?'–':m.score[1]}</b>
-     <b class="fmsw">${m.setsWon[1]}</b>${chip(1)}
+   <div class="fmsc"><span class="fmset">${m.over?'KONIEC':'SET '+m.setNo}</span>${chip(0)}${m.over?'':`<b class="fmsw">${m.setsWon[0]}</b>`}
+     <b class="fmpt ${m.serving===0&&!m.over?'srv':''}">${m.over?m.setsWon[0]:m.score[0]}</b><span class="fmcol">:</span><b class="fmpt ${m.serving===1&&!m.over?'srv':''}">${m.over?m.setsWon[1]:m.score[1]}</b>
+     ${m.over?'':`<b class="fmsw">${m.setsWon[1]}</b>`}${chip(1)}
      <span class="fmsets small mut">${m.sets.map(s=>`${s[0]}:${s[1]}`).join(' · ')}</span></div>
    <div class="fmtr2">${m.over?'':`<button class="ghost sm ${ui.imp?'on':''}" onclick="toggleImp()" title="Zwykłe akcje liczą się szybko w tle. Mecz zwalnia do normalnego tempa przy wyniku od 20 pkt w secie, przy serii 3 punktów, w tie-breaku i przy radzie asystenta.">⚡ Tylko ważne</button><button class="ghost sm" onclick="setSpeed(${nxt})" title="Prędkość">⏩ ${ui.imp?'1x':curSp>=0?sp[curSp][1]:'1x'}</button>
      <button class="ghost sm ${ui.fmPanel==='more'?'on':''}" onclick="ui.fmPanel=ui.fmPanel==='more'?null:'more';render()" aria-label="Więcej">⋯</button>`}</div></div>`;}

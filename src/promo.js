@@ -28,30 +28,22 @@ const LG_TIX=[1.3,1.1,1];
 {const _rp=refPrice;refPrice=function(ti){const v=_rp.apply(this,arguments);try{if(ti!=null&&SAVE.lg)return v*(LG_TIX[LG_LV[lgOf(ti)]]||1);}catch(e){}return v;};}
 // Sponsorzy przy zmianie ligi:
 //  awans — każdy sponsor albo zgadza się płacić więcej (połowa różnicy między ligami), albo zostaje przy starej stawce;
-//          przez 45 dni każdą umowę można rozwiązać za porozumieniem stron, bez kary (sponsor nie chce płacić więcej
-//          albo klub ma lepszą ofertę od innego sponsora);
+//          przez 45 dni zwykły przycisk „Rozwiąż” przy sponsorze nie nalicza kary;
 //  spadek — część sponsorów sama rozwiązuje umowę za porozumieniem stron, pozostali obniżają stawkę
 //          (połowa różnicy między ligami); klub przez 45 dni może rozwiązać umowę bez kary, jeśli dostanie lepszą ofertę.
 function spFree(c){return !!(c&&c.free&&today()<=c.free.until);}
 function spMove(oldLg,newLg,up){const s=SPN();if(!s.act.length&&!up)return;const r=(LG_ECO[newLg]||1)/(LG_ECO[oldLg]||1);const until=addDays(today(),45);const rows=[];
   for(const c of s.act.slice()){const m0=c.m;
-    if(up){const pAcc=c.t>=4?0.65:c.t>=3?0.5:0.4;const ok=R()<pAcc;if(ok)c.m=Math.round(m0*(1+(r-1)*0.5)/1000)*1000;c.free={until,why:ok?'awans — klub może szukać lepszej oferty':'sponsor nie chce płacić więcej po awansie'};rows.push({id:c.id,n:c.n,m0,m1:c.m,st:ok?'raise':'keep'});}
+    if(up){const pAcc=c.t>=4?0.65:c.t>=3?0.5:0.4;const ok=R()<pAcc;if(ok)c.m=Math.round(m0*(1+(r-1)*0.5)/1000)*1000;c.free={until};rows.push({id:c.id,n:c.n,m0,m1:c.m,st:ok?'raise':'keep'});}
     else{const pLeave=c.t>=4?0.4:c.t>=3?0.25:0.15;if(R()<pLeave){spBudRemove(c);s.act=s.act.filter(x=>x!==c);rows.push({id:c.id,n:c.n,m0,m1:0,st:'left'});news(`🤝 Sponsor ${c.n} rozwiązał umowę za porozumieniem stron po spadku klubu.`);continue;}
-      c.m=Math.round(m0*(1-(1-r)*0.5)/1000)*1000;c.free={until,why:'spadek — sponsor obniżył stawkę'};rows.push({id:c.id,n:c.n,m0,m1:c.m,st:'cut'});}}
+      c.m=Math.round(m0*(1-(1-r)*0.5)/1000)*1000;c.free={until};rows.push({id:c.id,n:c.n,m0,m1:c.m,st:'cut'});}}
   try{genSpOffers();}catch(e){console.error(e);}
-  if(typeof sendMail==='function')sendMail({cat:'fin',from:'Dział marketingu',t:up?'Sponsorzy po awansie':'Sponsorzy po spadku',s:up?'Nowe warunki umów i lepsze oferty':'Część sponsorów obniża stawki',b:{type:'spmove',up,rows,until},act:1,lab:'Sponsorzy'});}
-function spFreeEnd(id){const s=SPN();const c=s.act.find(x=>x.id===id);if(!c||!spFree(c))return;if(ui.confirm!=='spf'+id){ui.confirm='spf'+id;render();return;}ui.confirm=null;
-  spBudRemove(c);s.act=s.act.filter(x=>x!==c);news(`🤝 Umowa ze sponsorem ${c.n} rozwiązana za porozumieniem stron (bez kary).`);ui.spMsg={ok:true,t:`Umowa z ${c.n} rozwiązana za porozumieniem stron — bez kary.`};save();render();}
-// rozwiązanie za porozumieniem nie kosztuje i nie psuje opinii u innych sponsorów (także przy podpisie nowego tytularnego)
+  if(typeof sendMail==='function')sendMail({cat:'fin',from:'Dział marketingu',t:up?'Sponsorzy po awansie':'Sponsorzy po spadku',s:up?'Nowe warunki umów i lepsze oferty':'Część sponsorów obniża stawki',b:{type:'spmove',up,rows,until},lab:'Sponsorzy'});}
+// przez 45 dni po zmianie ligi zwykłe rozwiązanie umowy nie kosztuje i nie psuje opinii (także przy podpisie nowego tytularnego)
 {const _sp=spPenalty;spPenalty=function(c){return spFree(c)?0:_sp.apply(this,arguments);};}
-{const _bs=breakSponsor;breakSponsor=function(id,silent){const s=SPN();const c=s.act.find(x=>x.id===id);if(c&&spFree(c)){if(!silent)return spFreeEnd(id);spBudRemove(c);s.act=s.act.filter(x=>x!==c);news(`🤝 Umowa ze sponsorem ${c.n} rozwiązana za porozumieniem stron (bez kary).`);return true;}return _bs.apply(this,arguments);};}
-function spFreeCard(){const L=SPN().act.filter(spFree);if(!L.length)return '';
-  return `<div class="card"><h2>Umowy do rozwiązania za porozumieniem stron</h2><p class="small mut">Po zmianie ligi do ${fmtDMY(L[0].free.until)} możesz rozwiązać te umowy bez kary — na przykład gdy dostaniesz lepszą ofertę od innego sponsora. Nowe oferty są już na poziomie nowej ligi.</p>
-   <div class="tw"><table><thead><tr><th class="l">Sponsor</th><th class="l">Powód</th><th>Miesięcznie</th><th></th></tr></thead><tbody>${L.map(c=>`<tr><td class="l">${esc(c.n)}</td><td class="l small mut">${esc(c.free.why)}</td><td>${fmt(c.m)}</td><td><button class="btn sm" onclick="spFreeEnd('${c.id}')">${ui.confirm==='spf'+c.id?'Na pewno? Rozwiąż bez kary':'Rozwiąż za porozumieniem'}</button></td></tr>`).join('')}</tbody></table></div></div>`;}
-{const _sv=sponsorView;sponsorView=function(){return spFreeCard()+_sv.apply(this,arguments);};}
 {const _mb=mailBodyHtml;mailBodyHtml=function(m){const b=m.b||{};if(b.type!=='spmove')return _mb.apply(this,arguments);
-  const st={raise:'zgodził się płacić więcej',keep:'nie chce płacić więcej — możesz rozwiązać umowę bez kary',cut:'obniżył stawkę — możesz rozwiązać umowę bez kary',left:'rozwiązał umowę za porozumieniem stron'};
-  return `<p class="mtext">${b.up?'Po awansie rozmawialiśmy ze wszystkimi sponsorami. Nowe oferty od innych firm są już na poziomie nowej ligi — jeśli któraś jest lepsza, obecną umowę możesz rozwiązać za porozumieniem stron, bez kary.':'Po spadku sponsorzy renegocjują umowy. Jeśli dostaniesz lepszą ofertę, obecną umowę możesz rozwiązać za porozumieniem stron, bez kary.'} Termin: do ${fmtDMY(b.until)}.</p>
+  const st={raise:'zgodził się płacić więcej',keep:'zostaje przy starej stawce',cut:'obniżył stawkę',left:'zakończył współpracę'};
+  return `<p class="mtext">${b.up?'Po awansie rozmawialiśmy ze wszystkimi sponsorami. Nowe oferty od innych firm są już na poziomie nowej ligi.':'Po spadku sponsorzy renegocjowali umowy.'}</p>
    ${b.rows.length?`<div class="tw"><table><thead><tr><th class="l">Sponsor</th><th>Było</th><th>Jest</th><th class="l">Decyzja sponsora</th></tr></thead><tbody>${b.rows.map(r=>`<tr><td class="l">${esc(r.n)}</td><td>${fmt(r.m0)}</td><td>${r.m1?fmt(r.m1):'—'}</td><td class="l small">${st[r.st]}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mtext">Klub nie miał aktywnych umów sponsorskich.</p>'}
    <div class="row" style="margin-top:10px"><button class="btn" onclick="go('sponsorzy')">Sponsorzy i nowe oferty →</button></div>`;};}
 // bilety: dział marketingu dopasowuje ceny do nowej ligi

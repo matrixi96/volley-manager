@@ -28,6 +28,12 @@ function campStale(m){try{return !!(m&&m.b&&m.b.type==='camp'&&typeof campOf==='
 function mailLgMode(){return (SAVE&&SAVE.mailLg)||'mine';}
 function mailLgSet(v){SAVE.mailLg=v;save();render();}
 function mailAboutMe(t){const T=SAVE.team!=null&&TEAMS[SAVE.team];if(!T)return true;const s=String(t);return s.includes(T.name)||new RegExp('\\('+T.short+'\\)').test(s)||(T.players||[]).some(p=>s.includes(p.first+' '+p.last));}
+// Wieść o obcym klubie (transfer, wzmocnienie składu, trener, liga…) nigdy nie idzie do poczty, bez względu na to, jaką ikonką się zaczyna.
+// Obca = pada w niej nazwa innego klubu, a nie ma nic o moim: ani nazwy, ani mojego zawodnika (także wypożyczonego, juniora i takiego, który właśnie odszedł).
+function newsMyNames(){const me=SAVE.team;const o=[];for(const p of W().players)if(p.tm===me||(p.loan&&p.loan.from===me)||(p.mv||[]).some(x=>x.f===me||x.t===me))o.push(p.first+' '+p.last);return o;}
+function newsForeign(t,names){if(SAVE.team==null||!SAVE.world)return false;const s=String(t);if(mailAboutMe(s)||/(^|[^\p{L}])(tw(ój|oj|ó)|nasz|ciebie|cię |your|our )/iu.test(s)||/\p{Ll}(amy|emy|imy|ymy)(?!\p{L})/u.test(s))return false;// „zagramy z…”, „odpadamy” — to o nas
+  if(!TEAMS.some(x=>x&&x.idx>=0&&x.idx!==SAVE.team&&x.name&&s.includes(x.name)))return false;return !(names||newsMyNames()).some(n=>s.includes(n));}
+{const _mn=mailFromNews;mailFromNews=function(t){try{if(newsForeign(t))return;}catch(e){console.error(e);}return _mn.apply(this,arguments);};}
 {const _mn=mailFromNews;mailFromNews=function(t){if(mailLgMode()==='mine'&&/^(⭐|📣|📈|😮)/u.test(String(t))&&!mailAboutMe(t))return;return _mn.apply(this,arguments);};}
 {const _mv=mailView;mailView=function(){const h=_mv.apply(this,arguments);const m=mailLgMode();
   const bar=`<div class="mlgset small"><span class="mut">${PZL('Wiadomości ligi w poczcie:','League news in your inbox:')}</span><button class="ghost sm ${m==='mine'?'on':''}" onclick="mailLgSet('mine')">${PZL('tylko o moim klubie','only about my club')}</button><button class="ghost sm ${m==='all'?'on':''}" onclick="mailLgSet('all')">${PZL('wszystkie','all')}</button><span class="mut">${PZL('Pozostałe są w „Wiadomościach ze świata” na ekranie głównym.','The rest are in “World news” on the home screen.')}</span></div>`;

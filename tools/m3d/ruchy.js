@@ -97,3 +97,93 @@ export function stepFeet(n, dt, fresh, fwd, legIK) {
     b.ft[i].updateMatrixWorld(true);
   }
 }
+
+// ---- bieg i bieg bokiem: stopa w podporze stoi w miejscu ----
+// Nagrany bieg ma jeden krok (ok. 6,4 m na cykl) i zawsze idzie prosto, a zawodnicy biegają z różną prędkością, często bokiem albo tyłem do kierunku
+// patrzenia. Tułów i ręce zostają z nagrania, a stopy liczymy: podpór w tym samym miejscu parkietu, potem przeniesienie tam, gdzie za chwilę będzie ciało.
+const MIDST = [0.09, 0.59]; // chwila środka podporu lewej i prawej stopy w cyklu nagranego biegu
+const FWD = new Vector3(), SIDE = new Vector3(), POLE = new Vector3(), G0 = new Vector3();
+const frac = (v) => ((v % 1) + 1) % 1;
+// `g` = { ok — można biec (bez wyskoku, padu i nagranego odbicia), cad — cykli na sekundę }
+export function runFeet(n, dt, g, tools) {
+  const { legIK, aimBone, fromFacing } = tools;
+  const v = Math.hypot(n.vx, n.vz);
+  let R = n.run;
+  if (!R) R = n.run = { w: 0, on: false, ph: 0, f: [null, null] };
+  const on = !!g && g.ok && (n.y || 0) < 0.02 && v > (R.on ? 0.5 : 0.85);
+  if (on && !R.on) R.ph = frac(n.loco || 0), (R.f = [null, null]);
+  R.on = on;
+  // po wyskoku albo nagranym ruchu stopy oddajemy szybko, przy zwykłym hamowaniu łagodnie
+  R.w = Math.max(0, Math.min(1, R.w + (on ? dt * 9 : -dt * (g && g.ok ? 7 : 16))));
+  if (R.w <= 0) return;
+  const cad = (g && g.cad) || 1.3, T = 1 / cad;
+  if (on) R.ph = frac(R.ph + dt * cad);
+  const b = n.bones, vx = n.vx, vz = n.vz, ux = v > 0.05 ? vx / v : 0, uz = v > 0.05 ? vz / v : 0;
+  FWD.copy(fromFacing(n, [1, 0, 0]));
+  SIDE.copy(fromFacing(n, [0, 0, 1]));
+  const across = Math.abs(ux * SIDE.x + uz * SIDE.z);
+  // długość podporu: przy szybszym biegu stopa jest na ziemi krócej
+  const len = 0.42 + 0.09 * Math.min(4, v), duty = Math.min(0.56, len / Math.max(0.3, v * T)), hw = duty / 2;
+  const q = b.ft[0].quaternion.clone(), pq = q.clone();
+  for (let i = 0; i < 2; i++) {
+    const s = i ? 1 : -1;
+    b.ft[i].getWorldPosition(W);
+    let f = R.f[i];
+    if (!f) f = R.f[i] = { x: W.x, z: W.z, down: true, tot: 0.2, rx: 0, rz: 0, y: 0 };
+    // miejsce pod biodrem po stronie tej nogi
+    const off = s * (n.hipW * (1.05 + 0.5 * across));
+    const hx = n.x + SIDE.x * off + FWD.x * 0.03, hz = n.z + SIDE.z * off + FWD.z * 0.03;
+    const from = frac(R.ph - (MIDST[i] - hw)); // ile cyklu minęło od początku podporu
+    const inWin = from < duty;
+    const next = (1 - from) * T; // czas do następnego postawienia
+    let heel = 0, y = 0;
+    if (on) {
+      const gone = Math.hypot(f.x - hx, f.z - hz);
+      if (f.down && ((!inWin && gone > 0.1) || gone > 0.62)) {
+        f.down = false;
+        f.rx = f.x - hx;
+        f.rz = f.z - hz;
+        f.tot = Math.max(0.14, inWin ? T * 0.45 : next);
+        f.left = f.tot;
+      }
+      if (!f.down) {
+        f.left -= dt;
+        // droga stopy względem biodra: z tyłu, pod ciałem (zgięte kolano), trochę przed ciało i tuż przed lądowaniem z powrotem,
+        // żeby stopa stanęła bez poślizgu i bez wyprostowanej nogi daleko z przodu
+        const k = Math.max(0, Math.min(1, 1 - f.left / f.tot)), k2 = k * k, k3 = k2 * k;
+        const ahead = Math.min(0.3, (v * duty * T) / 2), m0 = -0.25 * f.tot, m1 = -0.38 * f.tot;
+        const h0 = 2 * k3 - 3 * k2 + 1, h1 = k3 - 2 * k2 + k, h2 = 3 * k2 - 2 * k3, h3 = k3 - k2;
+        // przy biegu bokiem noga mija drugą z przodu, a nie przez nią
+        const pass = 0.15 * across * Math.sin(Math.PI * k) * (s > 0 ? 1 : -0.6);
+        f.x = hx + f.rx * h0 + vx * m0 * h1 + ux * ahead * h2 + vx * m1 * h3 + FWD.x * pass;
+        f.z = hz + f.rz * h0 + vz * m0 * h1 + uz * ahead * h2 + vz * m1 * h3 + FWD.z * pass;
+        y = Math.sin(Math.PI * Math.pow(k, 0.85)) * (0.07 + 0.075 * Math.min(4.2, v)) * (1 - 0.45 * across);
+        heel = 0.9 * (1 - k) * (1 - k) - 0.18 * k;
+        if (k >= 1) f.down = true;
+      } else {
+        // końcówka podporu: pięta w górę, wybicie z palców
+        heel = Math.max(0, Math.min(1, (from / duty - 0.62) / 0.38)) * 0.55 * (inWin ? 1 : 0);
+        y = heel * 0.12;
+      }
+      f.y = y;
+      f.heel = heel;
+      // układ kroków dla postawy stojącej przejmuje stopy dokładnie tu, gdzie stoją
+      n.pf[i] = new Vector3(f.x, n.footY, f.z);
+      n.stp[i] = null;
+    } else {
+      y = f.y = Math.max(0, (f.y || 0) - dt * 1.2);
+      heel = f.heel = (f.heel || 0) * Math.max(0, 1 - dt * 10);
+    }
+    G0.set(f.x, n.footY + y, f.z).lerp(W, 1 - R.w);
+    b.ft[i].getWorldQuaternion(q);
+    POLE.copy(FWD).addScaledVector(SIDE, s * 0.12);
+    POLE.x += ux * 0.25;
+    POLE.z += uz * 0.25;
+    legIK(n, i, G0, POLE.normalize(), 1);
+    b.ft[i].parent.getWorldQuaternion(pq);
+    b.ft[i].quaternion.copy(pq.invert().multiply(q));
+    b.ft[i].updateMatrixWorld(true);
+    const d = n.footD[i];
+    aimBone(b.ft[i], b.ball[i], fromFacing(n, [d[0], d[1] - heel, d[2] + s * 0.08]), R.w);
+  }
+}

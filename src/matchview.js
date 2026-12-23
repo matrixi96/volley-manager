@@ -49,8 +49,8 @@ function standsCanvas(m){
       col=isAway?(r()<0.8?away.color:'#e5e7eb'):(r()<0.85?home.color:'#e5e7eb');}
     g.fillStyle=col;g.beginPath();g.arc(s[0],s[1],3.5,0,7);g.fill();}
   // parkiet
-  g.fillStyle='#2f5f8f';g.fillRect(fx0,fy0,fx1-fx0,fy1-fy0);
-  g.fillStyle='#c9773a';g.fillRect(MV.X0,MV.Y0,18*MV.SC,9*MV.SC);
+  const FL=typeof v3dFloor==='function'?v3dFloor(m):['#2f5f8f','#c9773a'];g.fillStyle=FL[0];g.fillRect(fx0,fy0,fx1-fx0,fy1-fy0);
+  g.fillStyle=FL[1];g.fillRect(MV.X0,MV.Y0,18*MV.SC,9*MV.SC);
   g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(MV.X0,MV.Y0,18*MV.SC,9*MV.SC);
   g.beginPath();g.moveTo(MV.X0+6*MV.SC,MV.Y0);g.lineTo(MV.X0+6*MV.SC,MV.Y0+9*MV.SC);g.moveTo(MV.X0+12*MV.SC,MV.Y0);g.lineTo(MV.X0+12*MV.SC,MV.Y0+9*MV.SC);g.stroke();
   // ławki
@@ -107,12 +107,12 @@ function v3dSubs(m,list,M,then){const mk=m.sides.map(x=>x.team.name).join('|');c
   const jobs=[];for(const i of [0,1]){const a=pv.filter(o=>o.i===i),b=list.filter(o=>o.i===i);const outs=a.filter(o=>o.role!=='L'&&!b.some(x=>x.id===o.id)),ins=b.filter(o=>o.role!=='L'&&!a.some(x=>x.id===o.id));
     for(const n of ins){let bo=n.slot!=null?outs.find(o=>o.slot===n.slot):null;if(!bo&&outs.length===1&&ins.length===1)bo=outs[0];if(bo){outs.splice(outs.indexOf(bo),1);jobs.push({i,out:bo,inn:Object.assign({},n,{x:bo.x,y:bo.y})});}}}// ta sama pozycja w ustawieniu (slot), niezależnie od rotacji
   if(!jobs.length||jobs.length>3)return then();
-  let cur=pv.slice();const next=()=>{const j=jobs.shift();if(!j){then();return;}
+  let cur=pv.slice();const an=ANT;const next=()=>{if(an!==ANT)return;const j=jobs.shift();if(!j){then();return;}
     M.sub({pre:cur,out:j.out.id,inP:j.inn,i:j.i,done:()=>{cur=cur.map(o=>o.id===j.out.id?Object.assign({},j.inn,{x:j.out.x,y:j.out.y}):o);next();}});};next();}
-function v3dPlay(m,pre,ev,steps,label,sf,done){const M=V3D.mod;const srv=ev.seq[0]&&ev.seq[0].k==='srv'?String(ev.seq[0].id):null;const so=pre.find(o=>String(o.id)===srv);
+function v3dPlay(m,pre,ev,steps,label,sf,done){const M=V3D.mod,an=ANT;const srv=ev.seq[0]&&ev.seq[0].k==='srv'?String(ev.seq[0].id):null;const so=pre.find(o=>String(o.id)===srv);
   const kc=kitColors(m);
   M.bench(v3dBench(m,pre));
-  v3dSubs(m,v3dList(m,pre),M,()=>{const dl=typeof sndServeWhistle==='function'?sndServeWhistle(m):0;if(typeof SND!=='undefined'&&SND.q)SND.q.l=srv?(v3dJump(ev)?1.5:1.3):0.4;setTimeout(()=>M.play({pre:v3dList(m,pre),srv,jump:v3dJump(ev),spin:(ev.seq[0]&&ev.seq[0].ty)||0,big:v3dBig(m,ev),setEnd:!!(ev.setEnd||m.over),replay:typeof v3dWantRep==='function'&&v3dWantRep(m,ev),onReplay:typeof v3dOnRep==='function'?v3dOnRep:null,steps:steps.map(x=>Object.assign({},x,{id:x.id!=null?String(x.id):null,moves:x.moves.map(v=>Object.assign({},v,{id:String(v.id)}))})),winner:ev.winner,label,wcol:kc[ev.winner],sig:{type:ev.type,how:((ev.seq||[]).find(x=>x.srv)||{}).how||null},short:ui.speed<1600,sb:v3dSb(m),
+  v3dSubs(m,v3dList(m,pre),M,()=>{if(an!==ANT)return;const sT=srv?(pre.find(o=>String(o.id)===srv)||{}).i:null;const dl=typeof sndServeWhistle==='function'?sndServeWhistle(m,sT!=null&&typeof M.allow==='function'?d=>M.allow(sT,d):null):0;if(typeof SND!=='undefined'&&SND.q)SND.q.l=srv?(v3dJump(ev)?1.5:1.3):0.4;setTimeout(()=>an!==ANT?0:M.play({pre:v3dList(m,pre),srv,jump:v3dJump(ev),spin:(ev.seq[0]&&ev.seq[0].ty)||0,big:v3dBig(m,ev),setEnd:!!(ev.setEnd||m.over),replay:typeof v3dWantRep==='function'&&v3dWantRep(m,ev),onReplay:typeof v3dOnRep==='function'?v3dOnRep:null,steps:steps.map(x=>Object.assign({},x,{id:x.id!=null?String(x.id):null,moves:x.moves.map(v=>Object.assign({},v,{id:String(v.id)}))})),winner:ev.winner,label,wcol:kc[ev.winner],sig:{type:ev.type,how:((ev.seq||[]).find(x=>x.srv)||{}).how||null},short:ui.speed<1600,sb:v3dSb(m),
     onPh:t=>{try{if(typeof sndPhShow==='function')sndPhShow(t);else{const e=document.getElementById('mph');if(e&&t)e.textContent=t;}if(typeof sndPh==='function')sndPh(t,label);}catch(x){console.error(x);}},paused:()=>!!m.paused,done:()=>{try{if(typeof sndDone==='function')sndDone();}catch(x){console.error(x);}done();}}),dl);});}
 // ważna piłka: końcówka seta (wynik sprzed akcji)
 function v3dBig(m,ev){const p=m._pre&&m._pre.score||m.score;const t=(m._pre&&m._pre.setNo||m.setNo)>=5?14:24;return Math.max(p[0],p[1])>=t;}
@@ -266,13 +266,13 @@ function hallAnim(m,pre,ev,done){
   if(ev.close&&steps.length)steps[steps.length-1].ph=ev.callIn?'Sędzia: piłka w boisku!':'Sędzia: aut!';
   try{if(typeof sndSteps==='function')sndSteps(m,ev,steps,!!(v3dOn()&&V3D.mod));}catch(e){}
   if(v3dOn()&&V3D.mod){v3dPlay(m,pre,ev,steps,label,sf,done);return;}
-  let k=0;const phEl=()=>document.getElementById('mph');
-  const run=()=>{if(!document.getElementById('mcv')){done();return;}
+  let k=0;const an=ANT;const phEl=()=>document.getElementById('mph');
+  const run=()=>{if(an!==ANT)return;if(!document.getElementById('mcv')){done();return;}
     if(k>=steps.length){if(phEl()&&steps.length)phEl().textContent=steps[steps.length-1].ph;try{if(typeof sndFin2d==='function')sndFin2d();}catch(e){}drawHall(m,scene,ball,{t:label,w:ev.winner});const wEnd=()=>m.paused?setTimeout(wEnd,100):done();setTimeout(wEnd,ui.speed>=1600?750:560);return;}
     if(k===0){try{if(typeof sndEv2d==='function')sndEv2d(0);}catch(e){}}
     const st=steps[k++];const from={...ball};const fromP={};for(const o of scene)fromP[o.id]=[o.x,o.y];const tgt={};for(const mv of st.moves)tgt[mv.id]=mv;
     if(phEl()&&k<steps.length&&st.ph!==steps[steps.length-1].ph)phEl().textContent=st.ph;let el=0,last=null;
-    const fr=now=>{if(last!=null&&!m.paused)el+=now-last;last=now;const t=Math.min(1,el/st.dur),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+    const fr=now=>{if(an!==ANT)return;if(last!=null&&!m.paused)el+=now-last;last=now;const t=Math.min(1,el/st.dur),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
       ball={x:from.x+(st.to.x-from.x)*t,y:from.y+(st.to.y-from.y)*t,h:from.h+(st.to.h-from.h)*t+st.peak*4*t*(1-t)};
       for(const o of scene){const mv=tgt[o.id];if(!mv){o.j=0;continue;}const f=fromP[o.id];o.x=f[0]+(mv.x-f[0])*e;o.y=f[1]+(mv.y-f[1])*e;o.j=mv.j?Math.sin(Math.PI*Math.min(1,t*1.15))*mv.j:0;}
       if(t>=1&&st.touch)ui._touch={id:st.touch.id,n:st.touch.n,t0:performance.now()};if(t>=1){try{if(typeof sndEv2d==='function')sndEv2d(k);}catch(e){}}drawHall(m,scene,ball,null);if(t<1)requestAnimationFrame(fr);else run();};

@@ -1155,7 +1155,14 @@ button.xs{padding:1px 6px;font-size:10px;line-height:1.4;min-height:0}
 .rcvsvg{width:100%;height:auto;display:block}.rvcourt{fill:#c46a2e33;stroke:#e6ecf7aa;stroke-width:1.2}.rvnet{stroke:#e6ecf7;stroke-width:3}.rv3m{stroke:#e6ecf766;stroke-width:1;stroke-dasharray:3 3}
 .rvc{fill:#3b4a6b;stroke:#8b99b6;stroke-width:1}.rvc.rvrec{fill:var(--acc);stroke:#fff}.rvc.rvset{fill:#38bdf8;stroke:#fff}.rvt{font-size:9px;font-weight:700;fill:#0b1220}.rvn{font-size:7.5px;fill:var(--txt);paint-order:stroke;stroke:#2a1d14;stroke-width:2px}
 .dcwl{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}.dcwl span{width:20px;height:20px;border-radius:4px;display:inline-grid;place-items:center;font-size:10px;font-weight:700}.dcwl .w{background:#22c55e33;color:#22c55e}.dcwl .l{background:#ef444433;color:#ef4444}
-.dmgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.dmgrid h4{margin:0 0 4px}.dmsvg{width:100%;max-width:380px;height:auto;display:block;margin:0 auto}.dmlab{font-size:11px;fill:var(--txt);paint-order:stroke;stroke:#0b1220;stroke-width:3px}
+.dmgrid{display:grid;grid-template-columns:1fr 1fr;gap:56px}.dmgrid>div{position:relative}.dmgrid>div+div::before{content:'';position:absolute;left:-28px;top:0;bottom:0;border-left:1px solid var(--line)}.dmgrid h4{margin:0 0 4px;font-size:17px}
+.dmtri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.dmsvg{width:100%;height:auto;display:block;margin:6px 0 8px}.dmt{display:flex;flex-direction:column;align-items:center;line-height:1.25}.dmt b{font-size:15px}.dmt small{color:var(--mut);font-size:12px}.dmsum{margin:0 0 12px;font-size:14px;line-height:1.45;min-height:2.95em}
+.dm-g{--dc:#22c55e;--dt:#4ade80}.dm-y{--dc:#eab308;--dt:#facc15}.dm-r{--dc:#ef4444;--dt:#f87171}.dm-n{--dc:#64748b;--dt:#94a3b8}
+.dmsvg line[stroke-width]{stroke:var(--dc);opacity:.75}.dmsvg g>path{fill:var(--dc)}.dmo{fill:#fff}.dmb circle{fill:#0b1220;stroke:var(--dc);stroke-width:3}.dmb text{fill:#fff;font-weight:700;font-size:12px}
+.dmr{display:grid;grid-template-columns:minmax(0,1fr) 40px 44px 64px;gap:6px;align-items:center;font-size:13.5px;padding:3px 0;font-variant-numeric:tabular-nums}.dmr>*+*{text-align:right}.dmr>b{color:var(--dt,var(--txt))}
+.dmrh{font-size:12px;color:var(--mut)}.dmrh>b{font-weight:400;color:var(--mut)}.dmrs{border-top:1px solid var(--line);margin-top:2px;padding-top:5px}
+.dmleg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12.5px;margin:0 0 14px;align-items:center}.dmleg i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--dc);margin-right:6px;vertical-align:-1px}
+@media(max-width:1700px){.dmgrid{grid-template-columns:1fr}.dmtri{max-width:940px}.dmsum{min-height:0}.dmgrid{gap:28px}.dmgrid>div+div::before{left:0;right:0;bottom:auto;top:-14px;border-left:0;border-top:1px solid var(--line)}}
 .dclg td small{font-size:10px}
 .sptab .sphd td{background:var(--panel2);font-weight:700;text-transform:capitalize;font-size:12px;color:var(--acc)}.spm{display:inline-block;font-size:11px;padding:1px 6px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);margin:1px 0}
 .spm.sp-po,.spm.sp-cup,.spm.sp-euro{border-color:var(--acc);color:var(--acc)}.spm.sp-camp{border-color:#38bdf8;color:#38bdf8}.sprec{font-size:12px;font-weight:700}.sprec.r0{color:#38bdf8}.sprec.r1{color:var(--txt)}.sprec.r2{color:#f97316}
@@ -1184,5 +1191,7 @@ body:has(.tipbox) main{padding-bottom:230px}body:has(.tipbox) .achtoast{bottom:a
 @media (min-width:901px){.topbar{gap:12px;min-width:0}.topbar .tclub{flex:0 1 auto;min-width:66px}.topbar .tcn{min-width:0}.topbar .tcn b,.topbar .tcn small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.topbar .tsearch{flex:0 1 300px;min-width:44px;overflow:visible}.topbar .tsearch input{min-width:0;width:100%}.topbar .tplay,.topbar .tbtn,.topbar .tdate,.topbar .tpage{flex:none}.topbar>.sp{flex:1 1 0;min-width:0}}
 .mail2 .mxq{background:#0f141d;color:var(--txt);border:1px solid #ffffff22;border-radius:6px;padding:8px 10px;font-size:14px}
 .ntwhen{color:#fcd34d;margin:6px 0 10px}.ntp[disabled]{cursor:not-allowed;opacity:.6}.ntp.on[disabled]{opacity:.85}
+.tlpr{color:#fbbf24}
+.tvdr.tvana .am-sv{max-width:290px}.tvdr.tvana .dmap{margin:4px 0 10px}.tvdr.tvana .dmap>.small.mut:last-of-type{font-size:11px;line-height:1.35}.tvdr.tvana .am-row{font-size:12px;line-height:1.45}
 </style></head><body><div id="app"></div>
 <script>

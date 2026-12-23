@@ -20,12 +20,17 @@ function tvBar(m){const a=m.sides[0];const sp=SET_SPEEDS;const cur=sp.findIndex(
    ${P('shout','🗣 '+ZL('Okrzyk','Shout'))}<i class="tvsep"></i>${P('tac','📋 '+ZL('Taktyka','Tactics'))}${P('subs','🔁 '+ZL('Zmiany','Subs'))}${P('stats','📊 '+ZL('Statystyki','Stats'))}${P('tvas','💬 '+ZL('Asystent','Assistant'))}<i class="tvsep"></i>
    <button class="ghost sm" onclick="setSpeed(${nxt})">⏩ ${ui.imp?'1x':cur>=0?sp[cur][1]:'1x'}</button><button class="ghost sm ${ui.imp?'on':''}" onclick="toggleImp()">⚡ ${ZL('Tylko ważne','Key rallies')}</button>
    <button class="ghost sm" onclick="tvCam()">🎥 ${cam}</button>${P('more','⋯')}<button class="ghost sm" onclick="tvSet(false)" title="Esc">▦ ${ZL('Panele','Panels')}</button></div></div>`;}
+// panel „Asystent” na pełnym ekranie: zamiast samych słupków rywala — mapa kierunków jego ataku i mapa rozegrania
+function tvAnalyst(m){let h=fmAnalyst(m);try{const sk=anaSkill();const bars=anaBars(m,1,anaData(m,1));
+    const maps=oppDirMap(m)+(sk>=9?setDistMap(m,1):`<div class="small mut dmh">${ZL('Rozegranie rywala pokaże dobry analityk (od 9/20). Zatrudnisz go w zakładce Sztab.','A good analyst (9/20 or better) will show the opponent’s setting. Hire one on the Staff screen.')}</div>`);
+    h=h.replace(/<div class="small mut"[^>]*>Mapy ataków i rozegrania: pod dynamiką meczu\.<\/div>/,'');
+    return h.includes(bars)?h.replace(bars,()=>maps):h+`<div class="card fmw">${maps}</div>`;}catch(e){console.error(e);return h;}}
 function tvDrawer(m,sub){const box=(h,w)=>h?`<aside class="tvdr ${w||''}">${h}</aside>`:'';
   if(ui.talk)return box(talkCard(m),'wide');
   if(ui.to&&ui.to.kind==='set')return box(`<div class="card talk"><div class="row"><h3 style="margin:0">🔄 ${ZL(`Przerwa po ${ui.to.setNo}. secie`,`Break after set ${ui.to.setNo}`)}</h3><span class="sp"></span><button class="ghost" onclick="ui.talk=true;render()">🗣️ ${ZL('Przemowa','Team talk')}</button></div>${setSummary(m)}${setLuPanel(m)}</div>`,'wide');
   const k=ui.fmPanel;if(ui.subSel!==null&&ui.subSel!==undefined&&ui.subSel!=='srv'&&sub&&k!=='subs')return box(`${fmStrip(m)}${fmBench(m)}<div class="fmsub">${sub}</div>`,'wide');
   if(k==='subs')return box(`${sub?`<div class="fmsub">${sub}</div>`:''}${fmStrip(m)}${fmBench(m)}`,'wide');
-  if(k==='tvas')return box(`${fmAssistant(m)}${fmAnalyst(m)}`);
+  if(k==='tvas')return box(`${fmAssistant(m)}${tvAnalyst(m)}`,'tvana');
   if(k&&k!=='shout')return box(`${fmPanel(m)}${k==='stats'?fmPlayerStats(m,0)+fmPlayerStats(m,1)+fmMomentum(m):''}`,'wide');
   return '';}
 function tvView(m,sub){const ch=typeof chCard==='function'?chCard(m):'';
@@ -66,11 +71,18 @@ function v3dCrestUrl(t){let s=v3dCrest(t,128);if(!s)return '';if(!/xmlns=/.test(
 const M3C={};
 {const _k=v3dKits;v3dKits=function(m){const K=_k.apply(this,arguments);try{m.sides.forEach((sd,i)=>{const t=sd.team;const k=t.idx+'|'+(m.ctx&&m.ctx.kind==='nt'?t.name:'');if(!M3C[k]||M3C[k].d!==today())M3C[k]={d:today(),crest:v3dCrestUrl(t),sponsor:m.ctx&&m.ctx.kind==='nt'?'':v3dSpons(t.idx).main};K[i].crest=M3C[k].crest;K[i].sponsor=M3C[k].sponsor;});}catch(e){console.error(e);}return K;};}
 // ---- hala gospodarza: wielkość z poziomu hali, barwy, flagi, sponsorzy na bandach ----
-// podłoga wokół boiska: kolor, na którym widać koszulki gospodarza (niebieski klub nie gra na niebieskim)
-function v3dFloor(c){const n=parseInt(String(c||'#1f5c9e').slice(1,7),16);const r=n>>16&255,g=n>>8&255,b=n&255,mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx-mn<60)return ['#1f5c9e','#cf6f33'];
-  if(b===mx)return r>b*0.55?['#2b5f86','#cf7a3c']:['#1d5f63','#cf7a3c'];if(r===mx&&g<r*0.42)return ['#2a3f63','#cf7a3c'];return ['#1f5c9e','#cf6f33'];}
+// podłoga: [wokół boiska, boisko]. Hala ma swój stały zestaw barw, a inny bierze tylko wtedy, gdy któraś koszulka zlałaby się z boiskiem
+const FLOORS=[['#1f5c9e','#cf6f33'],['#1d5f63','#cf7a3c'],['#2a3f63','#cf7a3c'],['#1c4272','#4a93c9'],['#123f3a','#46a18c'],['#2b2150','#8468c0'],['#7a2f36','#cfa06a']];
+function labOf(c){let h=String(c||'#888888').slice(1);if(h.length<6)h=h.split('').slice(0,3).map(x=>x+x).join('');const n=parseInt(h.slice(0,6),16)||0;const [r,g,b]=[n>>16&255,n>>8&255,n&255].map(v=>{v/=255;return v>.04045?Math.pow((v+.055)/1.055,2.4):v/12.92;});
+  const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;const x=f((.4124*r+.3576*g+.1805*b)/.95047),y=f(.2126*r+.7152*g+.0722*b),z=f((.0193*r+.1192*g+.9505*b)/1.08883);return [116*y-16,500*(x-y),200*(y-z)];}
+function labD(a,b){const p=labOf(a),q=labOf(b);return Math.hypot((p[0]-q[0])*.8,p[1]-q[1],p[2]-q[2]);}
+// koszulki: obie drużyny (bez libero, który i tak jest jeden)
+function floorPick(home,shirts){const own=home!=null&&home>=0?strSeed('floor'+home)%3:0;const ord=[own,...FLOORS.keys()].filter((x,i,a)=>a.indexOf(x)===i);
+  const score=k=>Math.min(...shirts.map(c=>Math.min(labD(c,FLOORS[k][1]),labD(c,FLOORS[k][0])*1.7)));
+  let best=ord[0],bs=-1;for(const k of ord){const v=score(k);if(v>=45)return FLOORS[k];if(v>bs){bs=v;best=k;}}return FLOORS[best];}
+function v3dFloor(m){try{return floorPick(m.homeIdx,kitPick(m).k.map(k=>k.a));}catch(e){return FLOORS[0];}}
 function v3dHall(m){const h=m.homeIdx!=null&&m.homeIdx>=0?TEAMS[m.homeIdx]:null;const hs=h&&m.sides[1].team.idx===m.homeIdx?1:0;const sp=h?v3dSpons(m.homeIdx):{main:'',list:[]};const lv=m.hallLv||1;const own=h&&typeof teamKit==='function'?teamKit(m.homeIdx).h:null;
-  return {kind:!h||lv>=4?'big':lv>=3?'mid':'small',color:h?h.color:'#1e4fa8',color2:own?own.b:'#ffffff',short:h?h.short:'',crest:h?v3dCrestUrl(h):'',ads:sp.list.length?sp.list:v3dSpons(9001).list,sponsor:sp.main,homeSide:hs,neutral:!h,floor:v3dFloor(h&&h.color)};}
+  return {kind:!h||lv>=4?'big':lv>=3?'mid':'small',color:h?h.color:'#1e4fa8',color2:own?own.b:'#ffffff',short:h?h.short:'',crest:h?v3dCrestUrl(h):'',ads:sp.list.length?sp.list:v3dSpons(9001).list,sponsor:sp.main,homeSide:hs,neutral:!h,floor:v3dFloor(m)};}
 // ---- ustawienia ----
 function v3dSetRows(){const v=typeof v3dCan!=='function'||v3dCan();if(!v)return '';const P=(k,o,d)=>setSeg(`setPref('${k}',#);ui.tv=null;${k==='v3q'?"uiPrefSet('v3qa','high');":''}v3dView()`,o,uiPref(k,d));const OO=[['1',_t('Wł.')],['0',_t('Wył.')]];
   return `${setRow(ZL('Jakość 3D','3D quality'),P('v3q',[['auto',ZL('Automatyczna','Automatic')],['low',ZL('Niska','Low')],['mid',ZL('Średnia','Medium')],['high',ZL('Wysoka','High')]],'auto'),ZL('Automatyczna sama schodzi niżej, gdy obraz przestaje być płynny.','Automatic steps down on its own when the picture stops being smooth.'))}
