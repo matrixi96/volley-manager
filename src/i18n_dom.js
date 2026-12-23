@@ -9,8 +9,10 @@ function i18nIdx(){if(I18N.idx)return I18N.idx;const m=new Map();
   for(const k in EN_DICT){const key=k.slice(0,2);let a=m.get(key);if(!a){a=[];m.set(key,a);}a.push(k);}
   for(const a of m.values())a.sort((x,y)=>y.length-x.length);return I18N.idx=m;}
 function i18nUnits(s){return s.replace(/(\d),(\d)/g,'$1.$2').replace(/\bi (\d+) (more|więcej)/g,'and $1 more').replace(/\bza (\d+) (days|dni)/g,'in $1 days').replace(/(\d:\d)\s+z\s+/g,'$1 vs ').replace(/(\d[\dkM.,%]*(?:\s?zł)?)\s+z\s+(\d)/g,'$1 of $2').replace(/(\d+)\s+l\.(?=\s|$|·|,)/g,'$1 y.').replace(/(\d+)\s+lat\b\.?/g,'$1').replace(/(\d)[\s ]tys\.(?=[\s ]|$|\/|\))/g,'$1k').replace(/(\d)[\s ]mln\b/g,'$1M').replace(/(\d)[\s ]mld\b/g,'$1bn').replace(/(\d)[\s\u00a0]pkt\b(?!\s*(?:proc|atryb|do rozd))/g,'$1 pts');}
-function i18nStr(s){if(LANG!=='en'||!s||s.length<2)return s;let r=I18N.memo.get(s);if(r!=null)return r;
-  const t=s.trim();let out;
+// zdania ze wstawkami (nazwiska, daty, liczby), których słownik fraz nie złoży w poprawną angielszczyznę: [polski wzór, angielski szablon] — lista w i18n_rx.js
+function i18nRx(s){if(typeof EN_RX==='undefined'||!/[a-ząćęłńóśźż]/.test(s))return s;for(const [a,b] of EN_RX)if(a.test(s))s=s.replace(a,b);return s;}
+function i18nStr(s0){if(LANG!=='en'||!s0||s0.length<2)return s0;let r=I18N.memo.get(s0);if(r!=null)return r;
+  const s=EN_DICT[s0.trim()]!=null?s0:i18nRx(s0);const t=s.trim();let out;
   const ex=EN_DICT[t]!=null?EN_DICT[t]:(typeof EN!=='undefined'&&EN[t]!=null&&!/\{\d\}/.test(t)?EN[t]:null);
   let ex2=ex;if(ex2==null&&t.length>2&&t===t.toUpperCase()&&/[A-ZĄĆĘŁŃÓŚŹŻ]/.test(t)){const parts=t.split(' · ');const tr=parts.map(p=>{const c=p.charAt(0)+p.slice(1).toLowerCase();const v=EN_DICT[c]!=null?EN_DICT[c]:(typeof EN!=='undefined'&&EN[c]!=null?EN[c]:(typeof POS_NAMES!=='undefined'&&Object.keys(POS_NAMES).some(k=>POS_NAMES[k].toUpperCase()===p)?null:null));return v!=null?v.toUpperCase():p;});if(tr.join(' · ')!==t)ex2=tr.join(' · ');}
   if(ex2!=null)out=s.replace(t,ex2);
@@ -21,7 +23,7 @@ function i18nStr(s){if(LANG!=='en'||!s||s.length<2)return s;let r=I18N.memo.get(
       if(hit){o+=EN_DICT[hit];i+=hit.length;}else{o+=s[i];i++;}}
     out=o;}
   out=i18nOrdS(i18nZl(i18nUnits(out)));
-  if(I18N.memo.size>30000)I18N.memo.clear();I18N.memo.set(s,out);I18N.memo.set(out,out);return out;}
+  if(I18N.memo.size>30000)I18N.memo.clear();I18N.memo.set(s0,out);I18N.memo.set(out,out);return out;}
 // waluta po angielsku: PLN zamiast zł
 // liczebniki porządkowe po angielsku: „14. round” → „14th round”, „10. place” → „10th place”
 function i18nOrd(n){n=+n;const t=n%100;return n+(t>=11&&t<=13?'th':n%10===1?'st':n%10===2?'nd':n%10===3?'rd':'th');}

@@ -53,7 +53,7 @@ const IS={};let clicks=0,dni=0;const stat={mecze_ogladane:0,mecze_symulowane:0,d
      if(e.scrollWidth>e.clientWidth+4&&e.clientWidth>0&&cs.overflowX==='hidden'&&cs.textOverflow!=='ellipsis'&&e.innerText.trim()){o.push(['uciete',`Ucięty napis „${e.innerText.trim().slice(0,50)}”`]);break;}
      if(r.right>innerWidth+6&&r.left<innerWidth&&!e.closest('[style*=overflow],.scx,.tabscr,table')){o.push(['uklad',`Element wychodzi za okno: „${e.innerText.trim().slice(0,50)}”`]);break;}}
    for(const im of root.querySelectorAll('img'))if(im.complete&&im.naturalWidth===0&&im.getAttribute('src')&&im.offsetParent){o.push(['obrazek','Nie wczytał się obrazek '+im.getAttribute('src').slice(0,60)]);break;}
-   if(LG==='en'){const c=tx.replace(/@\S+/g,'').match(/.{0,30}(?:^|[\s(„“\"])(?:na|w|z|po|od|się|jest|nie|dla|oraz|został|przez|będzie|który|zawodnik|mecz|klub|sezon|dni|mln zł|tys\.|cel|innych|i|[a-ząćęłńóśźż]*[ąćęłńśźż][a-ząćęłńóśźż]*)(?=[\s.,!?:;)])(?:.{0,30})/m);if(c)o.push(['po-polsku',c[0].trim()]);}
+   if(LG==='en'){const c=tx.replace(/\n\s*i\s*(?=\n)/g,'\n').replace(/i\.e\./g,'').replace(/@\S+/g,'').match(/.{0,30}(?:^|[\s(„“\"])(?:na|w|z|po|od|się|jest|nie|dla|oraz|został|przez|będzie|który|zawodnik|mecz|klub|sezon|dni|mln zł|tys\.|cel|innych|i|[a-ząćęłńóśźż]*[ąćęłńśźż][a-ząćęłńóśźż]*)(?=[\s.,!?:;)])(?:.{0,30})/m);if(c)o.push(['po-polsku',c[0].trim()]);}
    const main=document.querySelector('main');if(main&&!ui.start&&main.innerText.trim().length<30)o.push(['pusty','Pusty ekran: '+ui.tab]);
    const msg=(document.querySelector('.card.msg,.tmsg')||{}).innerText||'';if(/rozegraj mecz|play (the|your) match first/i.test(msg)&&typeof pmDay==='function'&&!pmDay())o.push(['sprzeczne','Komunikat „'+msg.trim().slice(0,90)+'” w dniu bez meczu']);
    return o;},LG).catch(()=>[]);for(const [t,x] of r)await zglos(t,x,t==='uciete'||t==='uklad'?((await info()).tab+x).slice(0,60):x.replace(/\d+/g,'#'));}
@@ -133,7 +133,7 @@ const IS={};let clicks=0,dni=0;const stat={mecze_ogladane:0,mecze_symulowane:0,d
  await pg.waitForFunction(()=>SAVE&&SAVE.team!=null&&S(),null,{timeout:40000});await sleep(1200);await skan();await klikRe(/Tak, podpowiadaj|Yes/);await sleep(200);await okna();
  console.log('KLUB:',await pg.evaluate(()=>myTeam().name+' · '+LG_N[myLg()]),'·',((Date.now()-T0)/1000).toFixed(0)+' s od startu,',clicks,'kliknięć');
  // ================= GRA =================
- let prz=0,zwol=0,stoi=0,pd='',sesja=0,lastK='',reload=false,mies='';
+ let prz=0,zwol=0,menuT=0,stoi=0,pd='',sesja=0,lastK='',reload=false,mies='';
  while(Date.now()-T0<LIM){const i=await info();if(!i.d&&i.tab!=='menu'){await sleep(500);if(!(await info()).d)break;continue;}if(i.d>=END)break;
   if(i.fired){await zglos('info','Zarząd zwolnił bota — szukam nowej pracy',i.d);console.log('  zwolniony '+i.d);const c=await klikRe(/nextAction/,'.topbar',{nodead:1});const o=await znajdz(/acceptJob/,'main');if(!c||!o){await zglos('praca','Po zwolnieniu nie ma żadnej oferty pracy — nie da się grać dalej');break;}await klik(o,{nodead:1});await sleep(500);if((await info()).fired){await zglos('praca','Przyjęcie oferty pracy nie działa');break;}zwol++;if(zwol>3)break;continue;}
   if(i.d.slice(0,7)!==mies){mies=i.d.slice(0,7);await kontrola();console.log(`  ${i.d} ${i.ph} · kliknięcia ${clicks} · mecze ${stat.mecze_ogladane}+${stat.mecze_symulowane} · zgłoszenia ${Object.keys(IS).length} · ${((Date.now()-T0)/60000).toFixed(1)} min`);if(mies==='2026-09')await pg.evaluate(()=>0);}
@@ -142,7 +142,7 @@ const IS={};let clicks=0,dni=0;const stat={mecze_ogladane:0,mecze_symulowane:0,d
   if(await pg.evaluate(()=>!!document.querySelector('.modal'))){await okna();continue;}
   if(rnd()<.5&&await pg.evaluate(()=>!!document.getElementById('tipbox')))await tip();
   if((i.tab==='rozmowy'||i.tab==='juniorzy')&&!i.live)await rozmowy();
-  if(i.tab==='menu'){const c=await znajdz(/Kontynuuj|Continue|OSTATNIA|LAST/i);if(!c||!await klik(c,{nodead:1})){await zglos('menu','Z menu głównego nie da się wrócić do gry');break;}await sleep(1500);continue;}
+  if(i.tab==='menu'){const c=await znajdz(/Kontynuuj|Continue|OSTATNIA|LAST/i);if(c)await klik(c,{nodead:1});await sleep(1500);if((await info()).tab!=='menu'){menuT=0;continue;}if(++menuT>8){await zglos('menu','Z menu głównego nie da się wrócić do gry');break;}continue;}
   if(i.live){await klikRe(/nextAction/,'.topbar');await mecz();continue;}
   if(i.post){await poMeczu();continue;}
   if(i.pm){await przedMeczem();continue;}
