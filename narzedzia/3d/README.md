@@ -2,7 +2,7 @@
 
 Ten folder nie jest ładowany przez grę. Trzyma pracę nad meczem 3D, żeby nie zginęła.
 
-- Źródłem meczu 3D jest teraz plik `3d/m3d.js`. Pierwotne źródła (folder `game3d`) przepadły przy wymianie środowiska; zmiany robi się bezpośrednio w `3d/m3d.js`.
+- Czytelne źródła meczu 3D są w `tools/m3d` (główny plik `m3d.src.js`). Plik `3d/m3d.js` powstaje z nich: `NM=<node_modules> node tools/m3d/build.mjs` — nie zmieniaj go ręcznie. Po zmianie podnieś numer w `sw.js`, inaczej gra może wczytać starą wersję z pamięci.
 - `m3d_robocza.js` — kopia `m3d.js` z niewydanymi jeszcze zmianami (zapas na wypadek wymiany środowiska).
 - `t3d_test.html` — strona testowa: ładuje `3d/m3d.js`, `window.M` to moduł 3D.
 - `capture.py` — nagrywa 60 akcji z prawdziwego silnika gry (`index.html`) do `/tmp/caps.json`.

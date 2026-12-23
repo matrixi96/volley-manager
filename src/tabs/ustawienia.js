@@ -33,6 +33,7 @@ function setGraphics(){const th=themeCur();const G=navGroups();const z=uiPref('z
   <h3>${_t('Mecz')}</h3>
   ${setRow(_t('Domyślny widok meczu'),setSeg("setPref('mview',#);ui.mview=uiPref('mview')",[['hala',_t('Hala')],['klasyczny',_t('Klasyczny')]],mv))}
   ${setRow(_t('Hala'),setSeg("(function(v){try{localStorage.setItem('vm_v3d2',v);}catch(e){}ui.v3d=v==='1';render();})(#)",[['1','3D'],['0','2D']],v3?'1':'0'),_t('3D wymaga mocniejszego komputera. Na słabszym telefonie wybierz 2D.'))}
+  ${typeof v3dSetRows==='function'?v3dSetRows():''}
   ${setRow(_t('Animacja akcji'),setSeg("setPref('anim',#);ui.anim=uiPref('anim')!=='0'",[['1',_t('Wł.')],['0',_t('Wył.')]],uiPref('anim','1')))}
   ${setRow(_t('Domyślna szybkość meczu'),setSeg("setPref('speed',#);ui.speed=+uiPref('speed')",SET_SPEEDS.map(([v,l])=>[String(v),l]),uiPref('speed',String(ui.speed||1600))))}
   <details style="margin-top:12px"><summary>${_t('Kolejność menu bocznego')}</summary><p class="small mut">${_t('Na komputerze możesz po prostu przeciągać pozycje w menu po lewej. Tutaj — strzałkami (działa też na telefonie).')}</p>
