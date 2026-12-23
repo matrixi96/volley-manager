@@ -1,5 +1,6 @@
 // Mecz 3D Golden Set. Budowanie: patrz build.mjs w tym folderze.
 // Układ: x od 0 do 18 wzdłuż boiska, y w górę, z od 0 do 9 w poprzek, siatka na x = 9.
+import { HIT, JUMP, LAG, RUNUP, clasp, pathAt, platformPoint, stepFeet } from './ruchy.js';
 import {
   Vector3,
   MeshStandardMaterial,
@@ -2024,6 +2025,11 @@ function poseActor(n, e, t, i, s, r) {
     v[B] = (v[B] || 0) + G;
   };
   let E = (e && e.acl && e.acl.find((B) => clipByName[B[1]] && t >= B[0] && t < (B[2] ?? B[0]) + clipByName[B[1]].duration)) || null;
+  // po odbiciu, gdy zawodnik już biegnie dalej, nagrany ruch ustępuje biegowi
+  if (E && HIT[E[1]] && a <= 0 && t - (E[2] ?? E[0]) > HIT[E[1]].t + 0.3 && (E[3] || Math.hypot(n.vx, n.vz) > 1)) {
+    E[3] = 1;
+    E = null;
+  }
   if (E) {
     S(E[1], 1);
   } else {
@@ -2136,6 +2142,25 @@ function poseActor(n, e, t, i, s, r) {
     if (B > 5e-4) {
       n.wrap.position.y += B;
       n.wrap.updateMatrixWorld(true);
+    }
+    if (a <= 0 && B <= 5e-4) {
+      // niższe sylwetki: stopa, na której stoi zawodnik, ma dotykać parkietu
+      let lo = 9;
+      for (let ee = 0; ee < 2; ee++) {
+        n.bones.ball[ee].getWorldPosition(vA);
+        lo = Math.min(lo, vA.y - 0.035);
+      }
+      if (lo > 0.002) {
+        n.wrap.position.y -= Math.min(lo, 0.06);
+        n.wrap.updateMatrixWorld(true);
+      }
+    }
+    if (/Pass|Dig|Set/.test(E[1])) {
+      stepFeet(n, i, n.cfE !== E, fromFacing(n, [1, 0, 0]), legIK);
+      n.cfE = E;
+    }
+    if (E[1] === 'VB_Pass' || E[1] === 'VB_Dig') {
+      clasp(n, twoBoneIK);
     }
     turnPalm(n, E[1], t - (E[2] ?? E[0]));
     return;
@@ -3042,6 +3067,7 @@ function trackAt(n, e) {
   return [t[1], t[2]];
 }
 var setTouches = [];
+var armTouches = []; /* odbicia dołem: piłka w chwili kontaktu leży na przedramionach */
 var actors = [];
 var plan = {};
 var flight = [];
@@ -3169,6 +3195,7 @@ function planRally(n) {
   touches = [];
   hops = [];
   setTouches = [];
+  armTouches = [];
   let e = (v) =>
     plan[v] ||
     (plan[v] = {
@@ -3195,12 +3222,26 @@ function planRally(n) {
       track.push([0, v.x, v.y]);
     }
   }
+  let busy = {};
   // bieg do punktu; `must` — musi zdążyć, bo odbija piłkę
   let o = (v, S, E, g, x, must) => {
     if (r[v]) {
+      // atakujący i zagrywający z wyskoku najpierw lądują, potem biegną
+      if (busy[v] > S) {
+        S = busy[v];
+        E = Math.max(E, S + 0.12);
+      }
       runTo(e(v).mv, S, E, g, x, must);
       r[v] = [g, x];
     }
+  };
+  // zagrywający idzie dokładnie po torze z nagranego ruchu
+  let serveRun = (v, name, x, z, dir, end) => {
+    let mv = e(v).mv;
+    while (mv.length > 1 && mv[mv.length - 1][0] > 0.26) mv.pop();
+    let t = Math.max(0.26, mv[mv.length - 1][0] + 0.01);
+    for (; t < end; t += 0.08) mv.push([t, x + dir * pathAt(name, t + LAG), z]);
+    r[v] = [mv[mv.length - 1][1], z];
   };
   let posNow = (v, t) => posOn(e(v).mv, t);
   let l = (v) => actorById.get(v);
@@ -3222,31 +3263,33 @@ function planRally(n) {
     let x = f.y;
     let L = v ? v.height : 1.95;
     if (n.jump) {
-      u = 1.6;
-      let A = g + E * 1;
-      o(f.id, 0.5, u - 0.3, A, x);
-      o(f.id, u - 0.3, u + 0.35, g + E * 1.95, x);
-      (S.acl || (S.acl = [])).push([0, 'VB_JumpServe', -0.03]);
+      let H = HIT.VB_JumpServe;
+      u = H.t;
+      serveRun(f.id, 'VB_JumpServe', g, x, E, u + 0.45);
+      (S.acl || (S.acl = [])).push([0, 'VB_JumpServe', 0]);
       S.pose.push(
-        [0, 0.4, 'jholds'],
-        [0.4, u - 0.62, 'jtoss'],
+        [0, H.toss, 'jholds'],
+        [H.toss, u - 0.62, 'jtoss'],
         [u - 0.62, u - 0.42, 'runback'],
         [u - 0.42, u - 0.25, 'swingup'],
         [u - 0.25, u - 0.03, 'cock'],
         [u - 0.03, u + 0.1, 'hit'],
         [u + 0.1, u + 0.5, 'follow'],
       );
-      S.jump.push([u - 0.3, u + 0.35, 0.6]);
-      let C = [g + E * 0.33, L * 0.82 + 0.54, x + E * 0.18];
-      d = [A + (E * 0.95 * 0.3) / 0.65 + E * 0.2, L * 1.47 + 0.07, x + E * 0.27];
-      flight.push([0, 0.55, C, C, 0, 'Zagrywka'], [0.55, u, C, d, 1.9, 'Zagrywka']);
+      S.jump.push([u + JUMP.from, u + JUMP.to, 0.78]);
+      busy[f.id] = u + JUMP.to + 0.05;
+      let C = [g + E * L * 0.325, L * 0.927, x];
+      d = [g + E * (pathAt('VB_JumpServe', u) + L * H.fwd), L * H.up + 0.776, x + E * L * H.right];
+      flight.push([0, H.toss, C, C, 0, 'Zagrywka'], [H.toss, u, C, d, 2.3, 'Zagrywka']);
     } else {
-      u = 1.3;
-      (S.acl || (S.acl = [])).push([0, 'VB_FloatServe', -0.01]);
-      S.pose.push([0, 0.55, 'holdball'], [0.55, u - 0.16, 'floattoss'], [u - 0.16, u + 0.32, 'floathit'], [u + 0.32, u + 0.75, 'floatfol']);
-      let A = [g + E * 0.42, 1.3, x - E * 0.14];
-      d = [g + E * 0.2, L * 1.21 + 0.06, x + E * 0.3];
-      flight.push([0, 0.55, A, A, 0, 'Zagrywka'], [0.55, u, A, d, 0.75, 'Zagrywka']);
+      let H = HIT.VB_FloatServe;
+      u = H.t;
+      serveRun(f.id, 'VB_FloatServe', g, x, E, u + 0.6);
+      (S.acl || (S.acl = [])).push([0, 'VB_FloatServe', 0]);
+      S.pose.push([0, H.toss, 'holdball'], [H.toss, u - 0.16, 'floattoss'], [u - 0.16, u + 0.32, 'floathit'], [u + 0.32, u + 0.75, 'floatfol']);
+      let A = [g + E * L * 0.237, L * 0.944, x + E * L * 0.115];
+      d = [g + E * (pathAt('VB_FloatServe', u) + L * H.fwd), L * H.up, x + E * L * H.right];
+      flight.push([0, H.toss, A, A, 0, 'Zagrywka'], [H.toss, u, A, d, 0.55, 'Zagrywka']);
     }
     hops.push([u + 0.15, 1 - f.i]);
     for (let A of n.pre) {
@@ -3311,7 +3354,7 @@ function planRally(n) {
       let q = L === 'rec' && !n.jump && !K && (Math.abs(z[0] - 9) < 4.2 || Math.floor(x * 1e3 + z[0] * 31 + z[1] * 17) % 4 === 0);
       let j = C.height || 1.9;
       let de = L === 'rec' && !q && !K;
-      let ae = K ? 1.05 : q ? 0.14 : de ? 0.257 * j : L === 'dig' ? 0.235 * j : 0.62;
+      let ae = K ? 1.05 : (q ? HIT.VB_Set : de ? HIT.VB_Pass : L === 'dig' ? HIT.VB_Dig : { fwd: 0.33 }).fwd * j;
       {
         // obrońca czyta atak i rusza chwilę przed uderzeniem, przyjmujący — zaraz po zagrywce
         let start = L === 'dig' ? Math.max(T + 0.05, g - 0.32) : g + 0.06;
@@ -3319,10 +3362,10 @@ function planRally(n) {
         o(A, start, Math.max(start + 0.12, end), z[0] - k[0] * ae, z[1] - k[1] * ae, true);
       }
       let Z = L === 'dig';
-      R = [z[0], K ? 0.38 : q ? (C.height || 1.95) - 0.05 : Z ? 0.46 * j : de ? 0.6 * j : 0.86, z[1]];
+      R = [z[0], K ? 0.38 : (q ? HIT.VB_Set : Z ? HIT.VB_Dig : HIT.VB_Pass).up * j, z[1]];
       if (q) {
         let se = p[v + 1] ? [p[v + 1].to.x, p[v + 1].to.y] : [9, 4.5];
-        (e(A).acl || (e(A).acl = [])).push([Math.max(g, x - 0.75), 'VB_Set', x - 0.75]);
+        (e(A).acl || (e(A).acl = [])).push([Math.max(g, x - HIT.VB_Set.t), 'VB_Set', x - HIT.VB_Set.t]);
         e(A).pose.push([Math.max(g, x - 0.55), x, 'set'], [x, x + 0.32, 'setRel']);
         setTouches.push([x, A]);
         e(A).face.push([
@@ -3338,10 +3381,10 @@ function planRally(n) {
           e(A).pose.push([x - 0.3, x + 0.95, 'dive']);
         } else {
           if (L === 'rec') {
-            (e(A).acl || (e(A).acl = [])).push([Math.max(g, x - 0.75), 'VB_Pass', x - 0.75]);
+            (e(A).acl || (e(A).acl = [])).push([Math.max(g, x - HIT.VB_Pass.t), 'VB_Pass', x - HIT.VB_Pass.t]);
           } else {
             if (Z) {
-              (e(A).acl || (e(A).acl = [])).push([Math.max(g, x - 0.75), 'VB_Dig', x - 0.75]);
+              (e(A).acl || (e(A).acl = [])).push([Math.max(g, x - HIT.VB_Dig.t), 'VB_Dig', x - HIT.VB_Dig.t]);
             }
           }
           e(A).pose.push([Math.max(g, x - 0.75), x + 0.5, Z ? 'digD' : 'dig']);
@@ -3353,6 +3396,9 @@ function planRally(n) {
             },
           ]);
         }
+      }
+      if (!q && !K) {
+        armTouches.push([x, A]);
       }
       if (S.touch) {
         touches.push([x, String(S.touch.n), A]);
@@ -3368,10 +3414,10 @@ function planRally(n) {
         let q = [0, K];
         {
           let j = C.height || 1.95;
-          R = [N[0] + q[0] * j * 0.165, j * 0.976, N[1] + q[1] * j * 0.165];
+          R = [N[0] + q[0] * j * HIT.VB_SetB.fwd, j * HIT.VB_SetB.up, N[1] + q[1] * j * HIT.VB_SetB.fwd];
         }
         e(A).bset = [Math.max(g, x - 0.6), x + 0.4];
-        (e(A).acl || (e(A).acl = [])).push([Math.max(g, x - 0.75), 'VB_SetB', x - 0.75]);
+        (e(A).acl || (e(A).acl = [])).push([Math.max(g, x - HIT.VB_SetB.t), 'VB_SetB', x - HIT.VB_SetB.t]);
         e(A).pose.push([Math.max(g, x - 0.55), x, 'set'], [x, x + 0.34, 'setRel']);
         setTouches.push([x, A]);
         e(A).face.push([
@@ -3384,9 +3430,9 @@ function planRally(n) {
       } else {
         {
           let q = C.height || 1.95;
-          R = [N[0] + D[0] * q * 0.165, q * 0.976, N[1] + D[1] * q * 0.165];
+          R = [N[0] + D[0] * q * HIT.VB_Set.fwd, q * HIT.VB_Set.up, N[1] + D[1] * q * HIT.VB_Set.fwd];
         }
-        (e(A).acl || (e(A).acl = [])).push([Math.max(g, x - 0.75), 'VB_Set', x - 0.75]);
+        (e(A).acl || (e(A).acl = [])).push([Math.max(g, x - HIT.VB_Set.t), 'VB_Set', x - HIT.VB_Set.t]);
         e(A).pose.push([Math.max(g, x - 0.55), x, 'set'], [x, x + 0.32, 'setRel']);
         setTouches.push([x, A]);
         e(A).face.push([
@@ -3413,12 +3459,12 @@ function planRally(n) {
       if (L === 'att' && !(D.d === 'tip' && false)) {
         let K = N.slice();
         let k = K[1] < 2.6 ? -1 : K[1] > 6.4 ? 1 : 0;
-        let q = Math.abs(K[0] - 9) < 2.2 ? 2.6 : 1.6;
+        let q = -pathAt('VB_Attack', 0);
         let j = clamp(K[0] - z * q, -0.5, 18.5);
-        let de = clamp(K[1] + k * 0.9, -0.9, 9.9);
+        let de = clamp(K[1] + k * 0.8, -0.9, 9.9);
         let ae = e(A);
         // rozbieg: najpierw cofnięcie na start, potem trzy kroki do siatki; przy szybkiej piłce zaczyna się przed wystawą
-        let Z = x - 0.75;
+        let Z = x - RUNUP;
         let se = Math.max(0, Math.min(g - 0.15, T + 0.15, Z - 0.2));
         let from = posNow(A, se);
         let room = (Z - se) * 4.6;
@@ -3428,7 +3474,12 @@ function planRally(n) {
           de = lerp(from[1], de, room / far);
         }
         runTo(ae.mv, se, Z - 0.02, j, de, true);
-        ae.mv.push([Z, j, de], [x - 0.2, K[0], K[1]]);
+        // same kroki rozbiegu — po torze z nagranego ruchu
+        for (let t = Z; t < x - LAG; t += 0.08) {
+          let u = pathAt('VB_Attack', t - Z + LAG) / pathAt('VB_Attack', 0);
+          ae.mv.push([t, K[0] + (j - K[0]) * u, K[1] + (de - K[1]) * u]);
+        }
+        ae.mv.push([x - LAG, K[0], K[1]]);
         r[A] = K;
         ae.face = (ae.face || []).concat([
           [
@@ -3440,7 +3491,7 @@ function planRally(n) {
           ],
         ]);
         if (!ae.pose.some((Ne) => Ne[0] <= Z && Ne[1] > se)) {
-          ae.pose.push([se, Math.max(se + 0.05, x - 0.75), 'ready']);
+          ae.pose.push([se, Math.max(se + 0.05, Z), 'ready']);
         }
       }
       if (L === 'free') {
@@ -3448,11 +3499,13 @@ function planRally(n) {
         e(A).pose.push([Math.max(g, x - 0.45), x, 'set'], [x, x + 0.3, 'setRel']);
       } else {
         let K = D.d === 'tip';
-        R = [N[0] + z * 0.22, (C.height || 1.95) * 1.6 + 0.12, N[1] + z * 0.27];
-        e(A).jump.push([x - 0.3, x + 0.32, 0.75]);
-        if (!K) {
-          (e(A).acl || (e(A).acl = [])).push([x - 0.775, 'VB_Attack']);
-        }
+        let nm = K ? 'VB_Tip' : 'VB_Attack';
+        let H = HIT[nm];
+        let ht = C.height || 1.95;
+        R = [N[0] + z * ht * H.fwd, ht * H.up + JUMP.h * 0.995, N[1] + z * ht * H.right];
+        e(A).jump.push([x + JUMP.from, x + JUMP.to, JUMP.h]);
+        busy[A] = x + JUMP.to + 0.05;
+        (e(A).acl || (e(A).acl = [])).push([x - H.t, nm, x - H.t]);
         e(A).pose.push(
           [Math.max(g, x - 0.75), x - 0.42, 'runback'],
           [x - 0.42, x - 0.25, 'swingup'],
@@ -3906,7 +3959,7 @@ function frame(n, e) {
   {
     let c = rally ? (rally.srvId && i < rally.holdEnd ? rally.srvId : null) : holderId;
     if (c) {
-      let h = rally && !rally.jump ? handPoint(c) : rally && i > 0.42 ? handPoint(c, 1) : holdPoint(c);
+      let h = rally && !rally.jump ? handPoint(c) : holdPoint(c);
       if (h) {
         s = {
           p: h,
@@ -3931,12 +3984,23 @@ function frame(n, e) {
         let p = f
           .add(_)
           .multiplyScalar(0.5)
-          .addScaledVector(y, 0.02 * m);
-        p.y += 0.11 * m;
+          .addScaledVector(y, 0.041 * m);
+        p.y += 0.228 * m;
         let T = u < 0 ? easeInOut((u + 0.03) / 0.03) : 1 - easeInOut(u / 0.03);
         s = {
           p: [lerp(s.p[0], p.x, T), lerp(s.p[1], p.y, T), lerp(s.p[2], p.z, T)],
         };
+      }
+    }
+  }
+  if (rally) {
+    for (let [c, h] of armTouches) {
+      let u = Math.abs(i - c);
+      let d = u < 0.045 ? actorById.get(h) : null;
+      if (d) {
+        let p = platformPoint(d);
+        let T = 1 - easeInOut(u / 0.045);
+        s = { p: s.p.map((v, k) => lerp(v, p[k], T)) };
       }
     }
   }
@@ -5051,7 +5115,7 @@ function startRally(n) {
   rally = {
     srvId: n.srv,
     jump: !!n.jump,
-    holdEnd: 0.55,
+    holdEnd: n.jump ? HIT.VB_JumpServe.toss : HIT.VB_FloatServe.toss,
     done: n.done,
     onPh: n.onPh,
     onReplay: n.onReplay,
@@ -5643,6 +5707,7 @@ var M3D = {
             la: e.bones.la.map(t),
             ha: e.bones.ha.map(t),
             mi: e.bones.fing.map(t),
+            ft: e.bones.ball.map(t),
             ix: ['index_01_l', 'index_01_r'].map((k) => t(e.root.getObjectByName(k))),
             pk: ['pinky_01_l', 'pinky_01_r'].map((k) => t(e.root.getObjectByName(k))),
             ball: t(ball),
@@ -5677,9 +5742,9 @@ var M3D = {
 /* uderzenie wnętrzem dłoni: w ataku i zagrywce prawa dłoń jest obracana tak, by wnętrzem była zwrócona do przodu (do piłki), a nie grzbietem.
    Obrót rozkładany na całe ramię (oś bark–nadgarstek), przedramię i dłoń, żeby nadgarstek się nie skręcał. */
 var HIT_TIME = {
-  VB_Attack: 0.775,
-  VB_JumpServe: 1.63,
-  VB_FloatServe: 1.31,
+  VB_Attack: HIT.VB_Attack.t,
+  VB_JumpServe: HIT.VB_JumpServe.t,
+  VB_FloatServe: HIT.VB_FloatServe.t,
 };
 function turnPalm(n, nm, ct) {
   const c = HIT_TIME[nm];

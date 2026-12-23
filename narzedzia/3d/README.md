@@ -12,3 +12,11 @@ Ten folder nie jest ładowany przez grę. Trzyma pracę nad meczem 3D, żeby nie
 
 Uruchomienie: w katalogu z `index.html` i dowiązaniem `3d` → `python3 -m http.server 8800`, potem `python3 capture.py`, potem skrypty.
 Animacje Blendera: `blender/vbanim.py` wczytuje `3d/vbanim.glb` (szkielet i akcje VB_*), pozwala je poprawiać i zapisuje z powrotem (sprawdzone: zapis bez zmian daje w grze identyczny ruch). Blender w chmurze: `pip install --break-system-packages bpy`. Pierwotne skrypty, z których powstały animacje, przepadły — poprawki robi się teraz na wczytanych akcjach.
+
+## Ruchy siatkarskie (od v327)
+
+Plik `3d/vbanim.glb` powstaje ze skryptów w `ruchy/`: `python3 narzedzia/3d/ruchy/buduj.py` (potrzebne: numpy, scipy).
+- `clips.py` — pozy kluczowe każdego ruchu, `solve.py` — ustawianie rąk i nóg na szkielecie z gry, `szkielet.py` — odczyt plików GLB.
+- Skrypt wypisuje chwilę kontaktu, miejsce piłki i tor rozbiegu; te liczby są wpisane w `tools/m3d/ruchy.js`. Po zmianie ruchu trzeba je przepisać i zbudować `m3d.js`.
+- Ułożenie zaakceptowane przez właściciela gry, nie zmieniać: odbicie górą — całe dłonie powyżej nosa, piłka tuż nad czołem; odbicie dołem — ręce proste w łokciach, dłonie splecione, kciuki obok siebie i do przodu.
+- Skrypty Blendera wczytają też nowy plik, ale kolejne uruchomienie `buduj.py` nadpisze poprawki zrobione w Blenderze.
