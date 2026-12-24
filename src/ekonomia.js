@@ -26,7 +26,15 @@ function spArrive(d){if(SAVE.team==null)return;const s=SPN();if(!s.off)return;le
   for(const k in s.off){const n0=s.off[k].length;s.off[k]=s.off[k].filter(o=>!o.exp||o.exp>d);gone+=n0-s.off[k].length;}
   if(!s.pend||!s.pend.length)return;const now=s.pend.filter(o=>o.arr<=d);if(!now.length)return;s.pend=s.pend.filter(o=>o.arr>d);
   for(const o of now){o.exp=addDays(d,30);delete o.arr;(s.off[o.cat]=s.off[o.cat]||[]).push(o);s.off[o.cat].sort((a,b)=>b.m-a.m);}
-  const cn=c=>{const x=(SP_CAT.find(x=>x[0]===c)||[,c])[1];return ((typeof LANG!=='undefined'&&LANG==='en')&&typeof i18nStr==='function'?i18nStr(x):x).toLowerCase();};
-  if(typeof sendMail==='function')sendMail({cat:'spon',from:'Dział marketingu',t:now.length===1?`Nowa oferta sponsorska: ${now[0].n}`:`Nowe oferty sponsorskie (${now.length})`,
-    s:now.map(o=>((typeof LANG!=='undefined'&&LANG==='en')?`${o.n} (${cn(o.cat)}) — ${fmt(o.m)}/mo, ${o.mo} months`:`${o.n} (${cn(o.cat)}) — ${fmt(o.m)}/mies., ${o.mo} mies.`)).join(' · ')+((typeof LANG!=='undefined'&&LANG==='en')?'. The offer is valid for 30 days.':'. Oferta jest ważna 30 dni.'),b:{type:'spons',free:now.length},act:1,lab:'Oferty'});}
-{const _md2=mailDaily;mailDaily=function(d){try{spArrive(d);}catch(e){console.error(e);}return _md2.apply(this,arguments);};}
+  s.wk=(s.wk||[]).concat(now.map(o=>({id:o.id,cat:o.cat,n:o.n,m:o.m,mo:o.mo,t:o.t,exp:o.exp})));}
+// v335: nowe oferty zbieramy przez tydzień — w poniedziałek przychodzi JEDEN list ze wszystkimi (oferty widać w zakładce Sponsorzy od dnia, w którym przyszły)
+function spLive(o){return ((SPN().off||{})[o.cat]||[]).find(x=>x.id===o.id)||null;}
+const spIsMail=m=>m.cat==='spon'&&(/^(Nowa oferta sponsorska: |Nowe oferty sponsorskie \()/.test(String(m.t||''))||/^Nowy sponsor \(/.test(String(m.t||'')));
+function spWeekly(d){const en=typeof LANG!=='undefined'&&LANG==='en';if(SAVE.team==null||dow(d)!==1)return null;const s=SPN();const L=(s.wk||[]).filter(spLive);s.wk=[];if(!L.length||typeof sendMail!=='function')return null;
+  if(typeof dlg==='function'&&dlg('spons'))return null;/* umowy podpisuje dyrektor — sam o nich napisze */
+  L.sort((a,b)=>b.m-a.m);for(const x of mailBox())if(spIsMail(x)&&!x.st&&!x.ar){x.ar=1;x.r=1;x.act=0;x.aa=1;}
+  const cn=c=>{const x=(SP_CAT.find(x=>x[0]===c)||[,c])[1];return (en&&typeof i18nStr==='function'?i18nStr(x):x).toLowerCase();},o=L[0];
+  return sendMail({cat:'spon',from:'Dział marketingu',t:`Nowe oferty sponsorskie (${L.length})`,s:en?`Best one: ${o.n} (${cn(o.cat)}) — ${fmt(o.m)}/mo, ${o.mo} months.`:`Najlepsza: ${o.n} (${cn(o.cat)}) — ${fmt(o.m)}/mies., ${o.mo} mies.`,b:{type:'spons',L},act:1,lab:'Oferty'});}
+// stare zapisy: dawne listy o pojedynczych ofertach i potwierdzenia podpisu idą do archiwum
+function spMailOld(){const s=SPN();if(s.wkV)return 0;s.wkV=1;let n=0;for(const m of mailBox())if(spIsMail(m)&&!m.st&&!m.ar){m.ar=1;m.r=1;m.act=0;m.aa=1;n++;}return n;}
+{const _md2=mailDaily;mailDaily=function(d){try{spMailOld();spArrive(d);spWeekly(d);}catch(e){console.error(e);}return _md2.apply(this,arguments);};}

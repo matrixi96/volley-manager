@@ -53,7 +53,8 @@ import { makeHall } from './hall.js';
 import { fitShorts, closeSeams } from './shorts.js';
 import { faceMarks, skinMaterial, dressHead, shirtMaterial } from './look.js';
 import { JOY_ARMS, JOY_BODY, reactions } from './joy.js';
-import { view, SHOTS, heroShot, heroCam } from './director.js';
+import { view, SHOTS, heroShot, heroCam, story, AFTER, sideShot, sideCam } from './director.js';
+import { buildStep, buildGeometry, headScale } from './sylwetka.js';
 import { QUALITY, loadLod, prepareBody, setLevels, shirtLevels, attach, pickLevel } from './lod.js';
 
 var lerp = (n, e, t) => n + (e - n) * t;
@@ -847,6 +848,9 @@ async function buildFigure(n) {
       return;
     }
     let O = R.name;
+    if (R.isSkinnedMesh && /^body$|t_shirt|short|jeans/.test(O)) {
+      R.geometry = buildGeometry(R, n.body, buildStep(n.build));
+    }
     R.castShadow = /^body$|t_shirt|short|jeans|shoes|^hair/.test(O);
     R.receiveShadow = true;
     R.frustumCulled = false;
@@ -1264,6 +1268,7 @@ async function buildFigure(n) {
     loco: 0,
     k: u,
   });
+  n.bones.head.scale.setScalar(headScale(n.height));
 }
 var ARM_POSES = {
   set: (n) => [
@@ -3305,7 +3310,7 @@ function dropFigure(o) {
 async function syncActorsNow(n) {
   for (let t of n) {
     let i = actorById.get(t.id);
-    let s = JSON.stringify([t.kit, t.look]);
+    let s = JSON.stringify([t.kit, t.look, t.build]);
     if (i && i.kitKey !== s) {
       dropFigure(i);
       actorById.delete(t.id);
@@ -3323,6 +3328,7 @@ async function syncActorsNow(n) {
         body: bodyFor(t.look, r),
         look: t.look || null,
         height: clamp(t.h || 1.95, 1.7, 2.15),
+        build: t.build || 0,
         hairC: HAIR_COLORS[Math.floor(rng() * HAIR_COLORS.length)],
         hs: Math.floor(rng() * 4),
         stub: rng() < 0.45,
@@ -3831,12 +3837,16 @@ function planRally(n) {
       bounce(flight, w, m, vel, stuck);
     }
   }
+  // zbliżenia tylko w transmisji z kamerą „Automatyczna”; w pozostałych widokach przerwa po punkcie zostaje krótka
+  let emo = view.tv && view.mode === 'auto' ? n.emo || (n.short ? 0 : 1) : n.short ? 0 : 1;
+  emoNow = emo;
   reactions({
     t: w,
     type: n.sig && n.sig.type,
     winner: n.winner,
     hero: heroOf(n),
-    long: !n.short,
+    long: emo > 0,
+    emo,
     players: n.pre.map((v) => {
       let q = posNow(v.id, w);
       return { key: v.id, team: v.i, x: q[0], z: q[1] };
@@ -3845,7 +3855,7 @@ function planRally(n) {
     hash: (k) => scramble(hash(k)),
     runTo,
   });
-  tEnd = w + (n.short ? 1.1 : 2.1);
+  tEnd = w + AFTER[emo];
   return _;
 }
 var tRally = 0;
@@ -3899,7 +3909,83 @@ function holdPoint(n) {
 var camOverride = null;
 var huddle = false;
 var replayWord = 'POWTÓRKA';
-var heroSel = null; /* wybrane zbliżenie po punkcie */
+// koniec akcji (także przerwanej symulacją): podpis z nazwiskiem znika razem z ujęciem
+function hideName(r) {
+  if (r.shown != null && r.onShot) {
+    r.shown = null;
+    r.onShot(null);
+  }
+}
+var storyNo = 0; /* kolejne ważne punkty dostają różne ujęcia */
+var emoNow = 0; /* jak ważny był punkt: 0–3 (patrz director.js) */
+// w którą stronę zawodnik będzie zwrócony w chwili `t` (obowiązuje pierwszy pasujący wpis planu)
+function faceAt(o, t) {
+  let f = (plan[o.key].face || []).find((q) => t >= q[0] && t < q[1]);
+  if (!f || !f[2] || !f[2].pt) {
+    return o.face;
+  }
+  let p = posOn(plan[o.key].mv, t);
+  return Math.atan2(-(f[2].pt[1] - p[1]), f[2].pt[0] - p[0]);
+}
+// ujęcie po punkcie: zawodnik z bliska (bohater albo zawiedziony rywal), radość drużyny, ławka, trener, kibice
+function chooseShot(kind, k) {
+  let at = (o, t) => {
+    let q = posOn(plan[o.key].mv, t);
+    return { x: q[0], z: q[1], key: o.key };
+  };
+  let from = tPoint + rally.story[k][0];
+  let win = rally.winner;
+  if (kind === 'hero' || kind === 'loser') {
+    let h = actorById.get(rally.hero);
+    if (kind === 'loser') {
+      // najbliżej miejsca, gdzie spadła piłka
+      let p = flight[flight.length - 1][3];
+      let foes = actors.filter((o) => o.team === 1 - win && o.key !== rally.hero);
+      h = foes.sort((a, b) => Math.hypot(a.x - p[0], a.z - p[2]) - Math.hypot(b.x - p[0], b.z - p[2]))[0];
+    }
+    if (!h) {
+      return null;
+    }
+    let refs = staff.filter((o) => o.mode === 'stand');
+    let mates = actors.filter((o) => o !== h);
+    let when = [{ h, others: mates.concat(refs) }];
+    let last = Math.min(rally.story[k][1], tEnd - tPoint) - rally.story[k][0];
+    for (let q = 0.4; q < last + 0.1; q += 0.4) {
+      when.push({ h: at(h, from + q), others: mates.map((o) => at(o, from + q)).concat(refs) });
+    }
+    let s = heroShot(when, h.key + rally.id, faceAt(h, from + 0.5));
+    return s && { ...s, id: h.key };
+  }
+  let star = actorById.get(rally.hero);
+  let mates = actors.filter((o) => o.team === win);
+  let pts = mates.map((o) => at(o, from + 0.4));
+  let c = star && star.team === win ? at(star, from + 0.4) : null;
+  let mid = c ? [c.x, c.z] : [pts.reduce((v, o) => v + o.x, 0) / pts.length, pts.reduce((v, o) => v + o.z, 0) / pts.length];
+  return sideShot(kind, { side: win, at: mid, acts: actors, hs: (hall && hall.cfg.homeSide) || 0, small: !!hall && hall.cfg.kind === 'small', tag: '-' + rally.id });
+}
+// w ujęciach z bliska zawodnik, który wejdzie tuż pod obiektyw, znika do końca ujęcia (inaczej cały ekran zasłaniają plecy albo ręka)
+var lensOut = new Set();
+var lensKey = '';
+function clearLens(key) {
+  if (key !== lensKey) {
+    lensKey = key;
+    for (let o of lensOut) {
+      if (actors.includes(o)) {
+        o.wrap.visible = true;
+      }
+    }
+    lensOut.clear();
+  }
+  if (!/^(hero|team|bench|coach|fans)/.test(key)) {
+    return;
+  }
+  for (let o of actors) {
+    if (!lensOut.has(o) && o.wrap.visible && Math.hypot(o.x - camPos[0], o.z - camPos[2]) < 1.15) {
+      o.wrap.visible = false;
+      lensOut.add(o);
+    }
+  }
+}
 function pickCamera(n) {
   const shot = (key, pos, at, fov) => ({ key, pos, at, fov });
   if (camOverride) {
@@ -3935,17 +4021,17 @@ function pickCamera(n) {
       let q = actorById.get(rally.srvId);
       return SHOTS.end(rally.srvTeam, q ? q.z : 4.5);
     }
-    if (rally.hero && tRally > tPoint + 0.4 && tEnd - tPoint > 1.5) {
-      const h = actorById.get(rally.hero);
-      if (heroSel === null && h) {
-        let later = actors.map((o) => {
-          let q = posOn(plan[o.key].mv, tPoint + 1.25);
-          return { x: q[0], z: q[1], key: o.key };
-        });
-        heroSel = heroShot(h, actors.filter((o) => o !== h), later.find((o) => o.key === h.key), later.filter((o) => o.key !== h.key), rally.hero + rally.id) || false;
-      }
-      if (heroSel && h) {
-        return heroCam(heroSel, h, tRally - tPoint - 0.4);
+    // po punkcie: kolejne ujęcia z opowieści; gdy któregoś nie da się pokazać (ktoś zasłania), zostaje poprzednie
+    let q = tRally - tPoint;
+    let k = q > 0 ? rally.story.findIndex((o) => q >= o[0] && q < o[1]) : -1;
+    if (k >= 0 && rally.sel[k] === undefined) {
+      rally.sel[k] = chooseShot(rally.story[k][2], k) || null;
+    }
+    for (; k >= 0; k--) {
+      let o = rally.sel[k];
+      if (o) {
+        let dt = q - rally.story[k][0];
+        return o.kind ? sideCam(o, dt) : heroCam(o, actorById.get(o.id), dt);
       }
     }
   }
@@ -3973,7 +4059,7 @@ function drawHud(n) {
     return a < 0.1 ? null : [((r / a) * 0.5 + 0.5) * viewW, (1 - ((o / a) * 0.5 + 0.5)) * viewH, a];
   };
   // kółka z numerami tylko w ujęciach z gry; w trybie TV są mniejsze i znikają, gdy zasłaniałyby piłkę
-  let wide = !/^(hero|floor|block|override|sub)/.test(camKey) && !(rally && rally.replay);
+  let wide = !/^(hero|floor|block|override|sub|team|bench|coach|fans)/.test(camKey) && !(rally && rally.replay);
   let ballAtScreen = t([ball.position.x, ball.position.y, ball.position.z]);
   for (let i of view.nums === 'off' || !wide ? [] : actors) {
     let s = t([i.x, i.y + 2.3, i.z]);
@@ -4138,6 +4224,7 @@ function frame(n, e) {
       if (h.replay && h.onReplay) {
         h.onReplay(false);
       }
+      hideName(h);
       if (h.done) {
         setTimeout(h.done, 0);
       }
@@ -4251,10 +4338,20 @@ function frame(n, e) {
   let l = camCut || shot.key !== camKey ? 1 : Math.min(1, t * 2.4);
   camCut = false;
   camKey = shot.key;
+  crowd && (crowd.U.uNear.value = /^main/.test(camKey) || !view.tv ? 1 : 0);
+  // podpis z nazwiskiem tylko przy zbliżeniu na zawodnika, który zdobył punkt
+  if (rally && rally.onShot) {
+    let id = /^hero/.test(camKey) && rally.sel[0] && camKey === rally.sel[0].key ? rally.hero : null;
+    if (id !== rally.shown) {
+      rally.shown = id;
+      rally.onShot(id);
+    }
+  }
   for (let c = 0; c < 3; c++) {
     camPos[c] = lerp(camPos[c], r[c], l);
     camTarget[c] = lerp(camTarget[c], o[c], l);
   }
+  clearLens(shot.key);
   camFov = lerp(camFov, a, l);
   camera.position.set(...camPos);
   camera.lookAt(...camTarget);
@@ -4314,7 +4411,7 @@ var REF_KIT = {
 };
 async function getStaff(n, e) {
   let t = staffByKey.get(n);
-  let i = JSON.stringify([e.kit, e.look]) + e.num + 'v3' + (e.seed || '');
+  let i = JSON.stringify([e.kit, e.look, e.build]) + e.num + 'v3' + (e.seed || '');
   if (t && t.kk !== i) {
     dropFigure(t);
     staffByKey.delete(n);
@@ -4332,6 +4429,7 @@ async function getStaff(n, e) {
       body: bodyFor(e.look, s),
       look: e.look || null,
       height: e.h || 1.9,
+      build: e.build != null ? e.build : ((s >>> 9) % 5) / 2.5 - 0.8,
       hairC: HAIR_COLORS[Math.floor(rng() * HAIR_COLORS.length)],
       hs: Math.floor(rng() * 4),
       stub: rng() < 0.5,
@@ -4387,7 +4485,7 @@ async function syncBenchNow(n) {
       h: i('r2'),
       mode: 'stand',
       x: 9,
-      z: 10.75,
+      z: 11.6, /* dalej od linii: z kamery głównej nie zasłania boiska ani siatki */
       rot: Math.PI,
       seed: t,
     }),
@@ -4407,6 +4505,7 @@ async function syncBenchNow(n) {
           name: c.last,
           look: c.look,
           h: c.h,
+          build: c.build,
           mode: 'sit',
           x: h,
           z: -2.52,
@@ -4605,15 +4704,18 @@ function refSignal(n) {
   }
   return ['net', 'att', 'two'].includes(call) && e < 1.3 ? REF_SIGNALS[call](side(1 - win), e - 0.35) : e > 1.1 ? REF_SIGNALS.serve(side(win)) : null;
 }
-// drugi sędzia przechodzi na stronę drużyny, która blokuje; pierwszy na podwyższeniu tylko przenosi ciężar ciała
+// drugi sędzia między akcjami przechodzi na stronę drużyny, która będzie przyjmować; pierwszy na podwyższeniu tylko przenosi ciężar ciała
 function refWalk(n, e, ball) {
   let want = 0;
+  if (n.sx == null) {
+    n.sx = n.key === 'ref2' ? 1.35 : 0;
+  }
   if (n.key === 'ref2') {
-    let left = ball[0] < 9;
-    if (Math.abs(ball[0] - 9) > 0.8) {
-      n.wantL = left;
+    // całą akcję stoi po stronie drużyny przyjmującej, obok słupka (nie na wprost siatki)
+    if (rally && rally.srvId && !rally.replay) {
+      n.wantL = rally.srvTeam === 0;
     }
-    want = !rally || tRally > tPoint || n.wantL == null ? (n.sx || 0) * 0.98 : n.wantL ? 0.75 : -0.75;
+    want = n.wantL === false ? -1.35 : 1.35;
   } else {
     want = clamp((ball[0] - 9) * 0.012, -0.07, 0.07);
   }
@@ -4733,7 +4835,7 @@ function poseStaff(n, e, t) {
     let k = scramble(hash(n.key + ':' + Math.round(clock * 10)));
     n.moodD = n.team === 99 ? 0 : (k % 100) / 260;
     if (mood > 0) {
-      n.joy = n.team === 99 ? 'up' : n.mode === 'sit' && rally && rally.setEnd ? ['up', 'wide', 'fistUp', 'up'][(k >>> 7) % 4] : n.mode === 'coach' ? ['clap', 'fistDn', 'clap', 'fold'][(k >>> 7) % 4] : ['up', 'clap', 'fistUp', 'sitClap', 'clap', 'wide'][(k >>> 7) % 6];
+      n.joy = n.team === 99 ? 'up' : n.mode === 'sit' && rally && rally.setEnd ? ['up', 'fistDn', 'fistUp', 'up'][(k >>> 7) % 4] : n.mode === 'coach' ? ['clap', 'fistDn', 'clap', 'fold'][(k >>> 7) % 4] : ['up', 'clap', 'fistUp', 'sitClap', 'clap', 'fistDn'][(k >>> 7) % 6];
     } else if (mood < 0) {
       n.sad = n.mode === 'coach' ? ['headHands', 'hips', 'clap', ''][(k >>> 7) % 4] : ['headHands', '', 'clap', '', ''][(k >>> 7) % 5];
     }
@@ -4764,10 +4866,10 @@ function poseStaff(n, e, t) {
     h = Math.atan2(a[2] - l, a[3] - c);
     n.face = h - Math.PI / 2;
   }
-  // wstając, rezerwowy robi krok przed ławkę
+  // wstając, rezerwowy robi krok przed ławkę — taki, żeby tylna noga też stanęła przed siedziskiem
   // po wygranym secie rezerwowi wybiegają na boisko
   n.out = lerp(n.out || 0, i && rally && rally.setEnd ? 1.5 : 0, Math.min(1, e * 2.2));
-  let fwd = n.mode === 'sit' && n.team !== 99 ? (0.55 + n.out) * s * (1 - (n.hw || 0)) : 0;
+  let fwd = n.mode === 'sit' && n.team !== 99 ? (0.9 + n.out) * s * (1 - (n.hw || 0)) : 0;
   let official = n.mode === 'stand' && n.team !== 99;
   if (official) {
     refWalk(n, e, t);
@@ -4782,6 +4884,9 @@ function poseStaff(n, e, t) {
   }
   let u = n.mode === 'sit' ? (1 - s) * (1 - (n.hw || 0)) : 0;
   if (u > 0.01) {
+    // wstawanie i siadanie: stopy przez cały czas trzymają się parkietu (wcześniej w połowie ruchu znikały pod nim)
+    let hold = Math.min(1, u * 16);
+    let stood = n.bones.ft.map((q) => q.getWorldPosition(new Vector3()));
     n.bones.pelvis.getWorldPosition(vA);
     n.wrap.position.y += (0.44 + 0.1 - vA.y) * u;
     n.wrap.updateMatrixWorld(true);
@@ -4804,9 +4909,10 @@ function poseStaff(n, e, t) {
         .addScaledVector(y, n.Lt * sit.far)
         .addScaledVector(m, sit.wide * T * (T > 0 ? 1 : 0.92));
       vStaff.y = n.footY;
-      legIK(n, p, vStaff, y.clone().addScaledVector(UP, 0.3), u);
+      vStaff.lerpVectors(stood[p], vStaff, u);
+      legIK(n, p, vStaff, y.clone().addScaledVector(UP, 0.3), hold);
       let w = n.footD[p];
-      aimBone(n.bones.ft[p], n.bones.ball[p], fromFacing(n, w), u);
+      aimBone(n.bones.ft[p], n.bones.ball[p], fromFacing(n, w), hold);
       let [ua, la] = sit.arms[p];
       aimBone(n.bones.ua[p], n.bones.la[p], fromFacing(n, [ua[0], ua[1], ua[2] * T]), u);
       aimBone(n.bones.la[p], n.bones.ha[p], fromFacing(n, [la[0], la[1], la[2] * T]), u);
@@ -5080,6 +5186,9 @@ async function buildCrowd() {
     uFill: {
       value: 0.92,
     },
+    uNear: {
+      value: 1,
+    },
     uHome: {
       value: new Color('#1e6fd9'),
     },
@@ -5093,11 +5202,12 @@ async function buildCrowd() {
   let S = new ShaderMaterial({
     uniforms: v,
     vertexShader: `
-  attribute vec3 aPos;attribute vec2 aDir;attribute vec4 aInfo;attribute vec4 aTint;uniform float uTime;uniform vec2 uCheer;uniform float uFill;
+  attribute vec3 aPos;attribute vec2 aDir;attribute vec4 aInfo;attribute vec4 aTint;uniform float uTime;uniform vec2 uCheer;uniform float uFill;uniform float uNear;
   varying vec2 vUv;varying vec4 vTint;varying float vG;
   void main(){float r=aInfo.z;float side=aInfo.w;float ch=side<0.5?uCheer.x:uCheer.y;
    if(r>uFill){gl_Position=vec4(2.0,2.0,2.0,1.0);return;}
    float pose=0.0;if(fract(r*7.13)<0.1)pose=1.0;if(fract(r*13.7)<ch)pose=2.0;
+   if(uNear>0.5&&aPos.z>13.0&&aPos.z<17.2)pose=0.0;// pierwsze rzędy pod kamerą główną siedzą: podniesione ręce wystawały u dołu obrazu
    float hop=pose>1.5?abs(sin(uTime*9.0+r*40.0))*0.13:sin(uTime*1.7+r*30.0)*0.008;
    float f=aInfo.x*3.0+pose;vec2 cell=vec2(mod(f,${FAN_COLS}.0),floor(f/${FAN_COLS}.0));
    vUv=(cell+uv*vec2(0.98,0.985)+0.01)/vec2(${FAN_COLS}.0,${FAN_ROWS}.0);vG=aInfo.y;vTint=aTint;
@@ -5130,7 +5240,7 @@ async function buildCrowd() {
       v.uTime.value = L;
       let A = cheerTeam;
       for (let C of [0, 1]) {
-        let R = x ? x[C] : A === C ? 0.85 : rally && rally.greet ? 0.25 : 0.03;
+        let R = x ? x[C] : A === C ? [0.4, 0.55, 0.85, 1][emoNow] : rally && rally.greet ? 0.25 : 0.03;
         g[C] = lerp(g[C], R, 0.06);
       }
       v.uCheer.value.set(g[0], g[1]);
@@ -5391,8 +5501,11 @@ function startRally(n) {
     endCam: !!n.srv && (n.spin === 2 || !!n.big),
     hero: heroOf(n),
     wantReplay: !!n.replay,
+    story: view.tv && view.mode === 'auto' ? story(emoNow, /err|f3m|net/i.test((n.sig && n.sig.type) || ''), storyNo++) : [],
+    sel: [],
+    onShot: n.onShot,
+    shown: null,
   };
-  heroSel = null;
 }
 // Powtórka: ten sam plan akcji, wolniejszy zegar i inna kamera. Nic nie trzeba nagrywać.
 function startReplay(want) {
@@ -6020,6 +6133,7 @@ var M3D = {
       let n = rally;
       rally = null;
       holdStill();
+      hideName(n);
       if (n.done) {
         n.done();
       }

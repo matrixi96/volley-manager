@@ -57,7 +57,7 @@ function signSponsor(cat,id){const s=SPN();const o=(s.off[cat]||[]).find(x=>x.id
   if(cat==='tit'){const cur=s.act.find(c=>c.cat==='tit');if(cur){if(ui.confirm!=='spt'+id){ui.confirm='spt'+id;render();return;}ui.confirm=null;breakSponsor(cur.id,true);}}
   const m=o.m,mo=o.mo;const c={id:o.id,cat,n:o.n,col:o.col,m,left:mo-1,months:mo,start:today(),t:o.t};if(typeof spBudAdd==='function')spBudAdd(m,mo,cat);s.act.push(c);achEv('sp');s.off[cat]=s.off[cat].filter(x=>x.id!==id);
   money(m,'Sponsor');finLog(`Sponsor ${o.n}: pierwsza rata`,m);news(`🤝 Nowy sponsor (${SP_CAT.find(x=>x[0]===cat)[1].toLowerCase()}, ${'★'.repeat(o.t)}): ${o.n} — ${fmt(m)} miesięcznie przez ${mo} mies.`);
-  ui.spMsg={ok:true,t:`Podpisano umowę z ${o.n}: ${fmt(m)}/miesiąc, ${mo} mies.`};save();render();}
+  ui.spMsg={ok:true,t:LANG==='en'?`Signed a deal with ${o.n}: ${fmt(m)}/month, ${mo} months.`:`Podpisano umowę z ${o.n}: ${fmt(m)}/miesiąc, ${mo} mies.`};save();render();}
 function addMonths(d,n){const [y,m]=d.split('-').map(Number);const t=new Date(Date.UTC(y,m-1+n,1));return t.getUTCFullYear()+'-'+String(t.getUTCMonth()+1).padStart(2,'0')+'-01';}
 // 1. dnia miesiąca: raty, wygasanie umów, nowe oferty. Zwraca {inc}
 function sponsorsMonth(d){const s=SPN();let inc=0;const ended=[],ending=[];s.brk=Math.round((s.brk||0)*0.75*100)/100;
@@ -72,9 +72,17 @@ function initSponsors(){const s=SPN();if(s.init)return;s.init=1;genSpOffers();
   sendMail({cat:'spon',from:'Dział marketingu',t:'Sponsorzy klubu',s:'Mamy tytularnego i głównego sponsora na najbliższe miesiące. Kolejne oferty czekają.',b:{type:'spons'},act:1,lab:'Oferty'});}
 function spStars(t){return `<span style="color:#e8b73a" title="${SP_TIER_N[t||3]}">${'★'.repeat(t||3)}<span class="mut">${'★'.repeat(5-(t||3))}</span></span>`;}
 function sponsMailHtml(m){const b=m.b;if(b.type==='spexp')return `<p class="mtext">${b.soon?`To ostatni miesiąc umowy ze sponsorem <b>${esc(b.c.n)}</b> (${fmt(b.c.m)}/mies.).`:`Umowa ze sponsorem <b>${esc(b.c.n)}</b> wygasła.`}</p><div class="mact"><button class="btn" onclick="mailDone('${m.id}');go('sponsorzy')">Sponsorzy</button></div>`;
+  if(b.L)return spWeekHtml(m);
   const s=SPN();const L=Object.values(s.off).flat().sort((a,b)=>b.m-a.m).slice(0,6);if(m.act&&(!L.length||m.d&&daysBetween(m.d,today())>30))m.act=0;/* oferta ważna 30 dni — potem nie „wymaga działania” */return `<p class="mtext">Oferty odświeżają się 1. dnia miesiąca. Liczba chętnych sponsorów i ich poziom zależą od renomy klubu, wyników, gwiazd w składzie, siedziby i social mediów.</p>
    <div class="tw"><table><thead><tr><th class="l">Sponsor</th><th class="l">Rodzaj</th><th>Poziom</th><th>${LANG==='en'?'Per month':'Mies.'}</th><th>Umowa</th></tr></thead><tbody>${L.map(o=>`<tr><td class="l">${esc(o.n)}</td><td class="l">${SP_CAT.find(x=>x[0]===o.cat)[1]}</td><td>${spStars(o.t)}</td><td><b>${fmt(o.m)}</b></td><td>${o.mo} ${LANG==='en'?'months':'mies.'}</td></tr>`).join('')}</tbody></table></div>
    <div class="mact"><button class="btn" onclick="mailDone('${m.id}');go('sponsorzy')">Sponsorzy</button></div>`;}
+// v335: tygodniowy list — oferty z tego tygodnia i ich aktualny stan
+function spWeekHtml(m){const en=LANG==='en',s=SPN(),L=m.b.L;const st=o=>s.act.some(x=>x.id===o.id)?`<span class="good">${en?'signed':'podpisana'}</span>`:spLive(o)?(en?`valid until ${fmtShort(o.exp)}`:`ważna do ${fmtShort(o.exp)}`):`<span class="mut">${en?'no longer available':'już nieaktualna'}</span>`;
+  const all=Object.values(s.off||{}).flat().length;if(m.act&&!L.some(spLive))m.act=0;
+  return `<p class="mtext">${en?'All sponsor offers from the past week. Each one is valid for 30 days.':'Wszystkie oferty sponsorów z ostatniego tygodnia. Każda jest ważna 30 dni.'}</p>
+   <div class="tw"><table><thead><tr><th class="l">Sponsor</th><th class="l">${en?'Type':'Rodzaj'}</th><th>${en?'Level':'Poziom'}</th><th>${en?'Per month':'Mies.'}</th><th>${en?'Contract':'Umowa'}</th><th>${en?'Offer':'Oferta'}</th></tr></thead><tbody>${L.map(o=>`<tr><td class="l">${esc(o.n)}</td><td class="l">${(SP_CAT.find(x=>x[0]===o.cat)||[,''])[1]}</td><td>${spStars(o.t)}</td><td><b>${fmt(o.m)}</b></td><td>${o.mo} ${en?'months':'mies.'}</td><td>${st(o)}</td></tr>`).join('')}</tbody></table></div>
+   ${all>L.filter(spLive).length?`<p class="small mut">${en?`Offers waiting in total: ${all}`:`Wszystkich czekających ofert: ${all}`}</p>`:''}
+   <div class="mact"><button class="btn" onclick="mailDone('${m.id}');go('sponsorzy')">${en?'Sponsors':'Sponsorzy'}</button></div>`;}
 function spBadge(c){return `<span class="spb" style="--sc:${c.col}">${esc(c.n.split(' ').map(w=>w[0]).join(''))}</span>`;}
 function sponsorView(){initSponsors();const s=SPN();const q=spQuality();const [sb,star]=spStar();const cap=spCap(),nt=spNonTit();const next=addMonths(today(),1);const tm=spTierMean();
   return `<div class="kstrip"><div><span>Od sponsorów</span><b class="acc">${fmt(spMonthly())}</b><small>miesięcznie (płatne 1. dnia)</small></div><div><span>Sponsorzy</span><b>${nt+(spUsed('tit')?1:0)}</b><small>${LANG==='en'?`no limit (only one title sponsor) · approx. ${Math.max(1,Math.round(spOfferN()))} new offers a month at your current reputation`:`bez limitu (tytularny tylko jeden) · ok. ${Math.max(1,Math.round(spOfferN()))} nowych ofert miesięcznie przy obecnej renomie`}</small></div>

@@ -12,7 +12,7 @@ function scnSuit(seed,age,col,z,x,y,fem){return scnPut(faceSvg(seed,{size:z,age,
 function scnFem(seed,p){return (hashN(String(seed))%100)<p;}
 function scnTxt(x,y,t,o){o=o||{};return `<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" font-size="${o.s||11}" font-weight="${o.w||700}" fill="${o.f||'#e5e7eb'}" font-family="Barlow Condensed,Arial,sans-serif"${o.op?` opacity="${o.op}"`:''}>${esc(t)}</text>`;}
 // tabliczka z nazwiskiem na blacie
-function scnPlate(x,y,name,sub,col){const w=Math.max(84,String(name).length*6.4+18,String(sub||'').length*4.6+16);
+function scnPlate(x,y,name,sub,col){y=Math.min(y,sub?172:180);/* tabliczka nie wychodzi poza dół obrazka */const w=Math.max(84,String(name).length*6.4+18,String(sub||'').length*4.6+16);
   return `<rect x="${x-w/2}" y="${y}" width="${w}" height="${sub?26:17}" rx="2" fill="#f1f5f9"/><rect x="${x-w/2}" y="${y}" width="${w}" height="3" fill="${col||scnCol()}"/>${scnTxt(x,y+13,name,{s:11,f:'#0f172a'})}${sub?scnTxt(x,y+23,sub,{s:8.5,w:600,f:'#475569'}):''}`;}
 // sylwetka od tyłu (dziennikarze, publiczność)
 function scnBack(x,y,r,f){return `<path d="M${x-r*2.3} 200 Q${x-r*2.1} ${y+r*0.9} ${x} ${y+r*0.85} Q${x+r*2.1} ${y+r*0.9} ${x+r*2.3} 200Z" fill="${f||'#06080d'}"/><ellipse cx="${x}" cy="${y}" rx="${r*0.82}" ry="${r}" fill="${f||'#06080d'}"/>`;}

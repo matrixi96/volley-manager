@@ -54,6 +54,23 @@ if(document.addEventListener){document.addEventListener('mousemove',tvWake,{pass
 // kiedy powtórka: ostatnia piłka seta zawsze; as, blok i długa wymiana — najwyżej raz na 5 punktów
 function v3dWantRep(m,ev){if(uiPref('v3rep','1')!=='1'||ui.speed<800||ev.pend)return false;const n=m.rallies||0;const set=ev.setEnd||m.over;const last=m._repN;
   const sq=ev.seq||[];const long=sq.filter(x=>x.k==='att').length>=3;const hot=ev.type==='ace'||ev.type==='block'||long;if(!(set&&ev.type!=='serr')&&(!hot||(last!=null&&n-last<5&&n>=last)))return false;m._repN=n;return true;}
+// jak ważny był punkt: 0 — zwykły, 1 — zbliżenie na atakującego, 2 — as, blok, długa wymiana, piłka setowa albo seria punktów, 3 — koniec seta
+function v3dEmo(m,ev,rep){const w=ev.winner;const k=m._stk&&m._stk[0]===w?m._stk[1]+1:1;m._stk=[w,k];const n=m.rallies||0;
+  if(uiPref('v3emo','1')!=='1')return 0;if(ev.setEnd||m.over)return 3;const err=/err|f3m|net/i.test(ev.type||'');const long=(ev.seq||[]).filter(x=>x.k==='att').length>=3;
+  // as i blok zawsze; przy powtórce wystarczy samo zbliżenie, żeby przerwa nie była za długa
+  if(!err&&(ev.type==='ace'||ev.type==='block'||long)||v3dBig(m,ev)||(k>=4&&k%2===0)){m._emoN=n;return rep?1:2;}
+  if(!err&&(ui.speed>=1600||m._emoN==null||n-m._emoN>=3||n<m._emoN)){m._emoN=n;return 1;}
+  return 0;}
+// budowa ciała od -1 (szczupły) do 1 (masywny): pozycja na boisku + cechy własne zawodnika + wiek
+function v3dBuild(p,role){const r=role&&role!=='X'?role:p.pos;const base={S:0.45,A:0.35,P:0,R:-0.15,L:-0.45}[r]||0;const own=(strSeed('bud'+p.id)%101)/100-0.5;
+  return Math.max(-1,Math.min(1,Math.round((base+own*1.3+(p.age<=20?-0.4:p.age>=31?0.15:0))*2)/2));}
+// podpis pod zbliżeniem: numer, nazwisko i co zawodnik zrobił w tym meczu
+function v3dLow(m,id,ev){let e=document.getElementById('tvlow');if(!id||!document.body.classList.contains('tvm')){if(e)e.remove();return;}
+  let i=-1,p=null;for(const s of [0,1])for(const q of m.sides[s].pl)if(String(q.id)===String(id)){i=s;p=q;}if(!p||/err|f3m|net/i.test(ev.type||''))return;
+  const st=p.st||{},pts=(st.kill||0)+(st.ace||0)+(st.blk||0);const nth=(n,pl,en)=>LANG==='en'?`${n} ${en}${n===1?'':'s'} in the match`:`${n}. ${pl} w meczu`;
+  const t=ev.type==='ace'?nth(st.ace||1,'as','ace'):ev.type==='block'?nth(st.blk||1,'punktowy blok','kill block'):LANG==='en'?`${pts} point${pts===1?'':'s'} in the match`:`${pts} ${pts===1?'punkt':pts%10>=2&&pts%10<=4&&(pts%100<12||pts%100>14)?'punkty':'punktów'} w meczu`;
+  const root=document.getElementById('tvroot');if(!root)return;if(!e){e=document.createElement('div');e.id='tvlow';e.className='tvlow';root.appendChild(e);}
+  e.style.setProperty('--c',kitColors(m)[i]);e.innerHTML=`<b>${esc(p.num)}</b><div><strong>${esc((p.first?p.first+' ':'')+p.last)}</strong><span>${esc(t)}</span></div>`;}
 function v3dOnRep(on){document.body.classList.toggle('v3rep',!!on);}
 // wideoweryfikacja: po zgłoszeniu challenge'u miejsce upadku piłki z bliska
 {const _cd=chDecide;chDecide=function(use){const r=_cd.apply(this,arguments);try{const M=V3D.mod;if(use&&M&&M.again&&v3dOn()&&ui.match&&!ui.match.over&&!ui.to)M.again('floor',v3dOnRep,()=>{if(ui.match&&!ui.match.animating&&V3D.mod)v3dStatic(ui.match);});}catch(e){console.error(e);}return r;};}
@@ -89,6 +106,7 @@ function v3dSetRows(){const v=typeof v3dCan!=='function'||v3dCan();if(!v)return 
   ${setRow(ZL('Mecz na pełnym ekranie','Full-screen match'),P('tv',OO,'1'),ZL('Mecz zaczyna się jak transmisja w telewizji. Esc wraca do paneli.','The match starts like a TV broadcast. Esc returns to the panels.'))}
   ${setRow(ZL('Kamera','Camera'),P('v3cam',TV_CAMS,'auto'),ZL('Realizator sam wybiera ujęcia. W trakcie meczu kamerę zmienia też klawisz C.','The director picks the shots. During a match the C key also changes the camera.'))}
   ${setRow(ZL('Powtórki','Replays'),P('v3rep',OO,'1'),ZL('Po asach, blokach i długich wymianach, najwyżej raz na pięć punktów. Spacja pomija.','After aces, blocks and long rallies, at most once every five points. Space skips.'))}
+  ${setRow(ZL('Zbliżenia po punktach','Close-ups after points'),P('v3emo',OO,'1'),ZL('Radość zawodników, ławki i trybun po asach, blokach i ważnych piłkach. Wyłączone — mecz idzie szybciej.','Players, bench and crowd celebrating after aces, blocks and big points. Off: the match runs faster.'))}
   ${setRow(ZL('Numery nad zawodnikami','Numbers above players'),P('v3num',[['on',_t('Wł.')],['off',_t('Wył.')]],'on'))}`;}
 // ---- wygląd nakładki ----
 (function(){const s=document.createElement('style');s.textContent=`
@@ -99,6 +117,7 @@ body.tvm{overflow:hidden}
 .tvsb{background:#0b1018f0;border-radius:4px;overflow:hidden;box-shadow:0 6px 24px #0007}
 .tvt{display:grid;grid-template-columns:6px 34px 62px 14px 26px 46px;align-items:center;height:38px;font-size:19px;border-bottom:1px solid #ffffff14}.tvt:last-child{border:0}
 .tvt i{height:100%}.tvt svg,.tvt img{margin:auto;display:block}.tvt b{letter-spacing:.04em}.tvt strong{background:#f5c518;color:#14100a;height:100%;display:flex;align-items:center;justify-content:center;font-size:22px;font-variant-numeric:tabular-nums}
+.tvlow{position:absolute;left:28px;bottom:104px;z-index:6;display:flex;align-items:stretch;background:#0b1220e6;color:#fff;border-left:6px solid var(--c);border-radius:4px;overflow:hidden;animation:tvlow .28s ease-out;pointer-events:none}.tvlow b{font-size:34px;line-height:1;padding:14px 14px;background:#ffffff14;display:flex;align-items:center}.tvlow div{padding:9px 18px 10px 14px}.tvlow strong{display:block;font-size:21px;line-height:1.2}.tvlow span{font-size:15px;color:#cbd5e1}@keyframes tvlow{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
 .tvst{text-align:center;color:#aeb7c4;font-size:17px}.tvsv{width:8px;height:8px;border-radius:50%}.tvsv.on{background:#f5c518}
 .tvset{background:#0b1018d9;color:#c9d1dc;font-size:13px;font-weight:600;padding:4px 10px;border-radius:0 0 4px 4px;margin-top:1px;display:flex;gap:12px}.tvset span{color:#8f9bab;font-weight:500}.tvset .tvserv b{color:#f3f5f8}
 .tvcap{position:absolute;left:0;right:0;bottom:92px;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;transition:bottom .25s;text-align:center;padding:0 24px}
