@@ -87,6 +87,7 @@ function ntInj(m){for(const sd of m.sides)for(const cp of sd.pl){const x=cp.st;i
   if(R()<0.008*(1.3-p.kon/20*0.6)*(hasT(p,'odp')?0.65:1)*reinjF(p)){const days=7+Math.floor(R()*R()*35);p.inj=days;p.injUntil=addDays(today(),days);p.injN=injName(days);p.injD=days;if(p.tm===SAVE.team)news(`🚑 ${p.first} ${p.last} doznał kontuzji na zgrupowaniu reprezentacji ${natN(pNat(p))} — przerwa ok. ${days} dni.`);}}}
 
 // ---- podgląd składu dowolnej reprezentacji ----
+function ntTab(){ui.sub=ui.sub||{};ui.sub.kadra='k';go('kadra');}
 function ntOpen(c){ui.ntSel=ui.ntSel===c?null:c;ui.sub=ui.sub||{};ui.sub.kadra='k';render();if(ui.ntSel)setTimeout(()=>{const e=document.getElementById('ntsq');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},30);}
 function ntSquadCard(){const c=ui.ntSel;if(!c)return '';const called=!!(SAVE.ntT&&SAVE.ntT.call&&SAVE.ntT.call[c]);const pl=ntSquad(c).slice().sort((a,b)=>({R:0,A:1,P:2,S:3,L:4})[a.pos]-({R:0,A:1,P:2,S:3,L:4})[b.pos]||rating(b)-rating(a));
   const s=S();const res=s&&s.nt?s.nt.comps.filter(cp=>cp.groups.flat().includes(c)).map(cp=>`${cp.n}: ${ntPlace(cp,c)<=8||cp.champ?ntPlace(cp,c)+'. miejsce':'w grze'}`).join(' · '):'';

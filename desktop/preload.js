@@ -4,6 +4,7 @@ const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('vmDesk',{
   saveWrite:(name,data)=>ipcRenderer.invoke('vm-save-write',String(name),String(data)),
   saveRead:name=>ipcRenderer.invoke('vm-save-read',String(name)),
+  saveBackup:name=>ipcRenderer.invoke('vm-save-backup',String(name)),
   saveDelete:name=>ipcRenderer.invoke('vm-save-delete',String(name)),
   achieve:api=>ipcRenderer.invoke('vm-steam-ach',String(api)),
   steam:()=>ipcRenderer.invoke('vm-steam-info'),

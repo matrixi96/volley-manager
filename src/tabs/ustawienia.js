@@ -8,6 +8,10 @@ function setApply(){try{const z=Math.min(+uiPref('zoom','100')||100,Math.max(100
   document.body.classList.toggle('calm',uiPref('calm','0')==='1');}catch(e){}}
 // domyślne ustawienia widoku meczu przy starcie gry
 (function(){try{const sp=+uiPref('speed','0');if(sp)ui.speed=sp;const mv=uiPref('mview',null);if(mv)ui.mview=mv;if(uiPref('anim','1')==='0')ui.anim=false;}catch(e){}setTimeout(setApply,0);addEventListener('resize',setApply);})();
+function setMview(v){setPref('mview',v);ui.mview=uiPref('mview');}
+function setHala3d(v){try{localStorage.setItem('vm_v3d2',v);}catch(e){}ui.v3d=v==='1';render();}
+function setAnimPref(v){setPref('anim',v);ui.anim=uiPref('anim')!=='0';}
+function setSpeedPref(v){setPref('speed',v);ui.speed=+uiPref('speed');}
 function setSeg(k,opts,cur){return `<div class="seg">${opts.map(([v,l])=>`<button class="${String(cur)===String(v)?'on':''}" onclick="${k.split('#').join("'"+v+"'")}">${l}</button>`).join('')}</div>`;}
 function setRow(label,ctrl,hint){return `<div class="setrow"><div><b>${label}</b>${hint?`<small class="mut">${hint}</small>`:''}</div><div>${ctrl}</div></div>`;}
 function setGeneral(){return `<div class="card"><h2>${_t('Ogólne')}</h2>
@@ -31,11 +35,11 @@ function setGraphics(){const th=themeCur();const G=navGroups();const z=uiPref('z
   ${setRow(_t('Rozmiar interfejsu'),setSeg("setPref('zoom',#)",[['90','90%'],['100','100%'],['110','110%'],['125','125%']],z),_t('Większy przydaje się na dużych ekranach, mniejszy na laptopach.'))}
   ${setRow(_t('Ograniczenie animacji'),setSeg("setPref('calm',#)",[['0',_t('Wył.')],['1',_t('Wł.')]],uiPref('calm','0')),_t('Wyłącza migające i pulsujące elementy interfejsu.'))}
   <h3>${_t('Mecz')}</h3>
-  ${setRow(_t('Domyślny widok meczu'),setSeg("setPref('mview',#);ui.mview=uiPref('mview')",[['hala',_t('Hala')],['klasyczny',_t('Klasyczny')]],mv))}
-  ${setRow(_t('Hala'),setSeg("(function(v){try{localStorage.setItem('vm_v3d2',v);}catch(e){}ui.v3d=v==='1';render();})(#)",[['1','3D'],['0','2D']],v3?'1':'0'),_t('3D wymaga mocniejszego komputera. Na słabszym telefonie wybierz 2D.'))}
+  ${setRow(_t('Domyślny widok meczu'),setSeg("setMview(#)",[['hala',_t('Hala')],['klasyczny',_t('Klasyczny')]],mv))}
+  ${setRow(_t('Hala'),setSeg("setHala3d(#)",[['1','3D'],['0','2D']],v3?'1':'0'),_t('3D wymaga mocniejszego komputera. Na słabszym telefonie wybierz 2D.'))}
   ${typeof v3dSetRows==='function'?v3dSetRows():''}
-  ${setRow(_t('Animacja akcji'),setSeg("setPref('anim',#);ui.anim=uiPref('anim')!=='0'",[['1',_t('Wł.')],['0',_t('Wył.')]],uiPref('anim','1')))}
-  ${setRow(_t('Domyślna szybkość meczu'),setSeg("setPref('speed',#);ui.speed=+uiPref('speed')",SET_SPEEDS.map(([v,l])=>[String(v),l]),uiPref('speed',String(ui.speed||1600))))}
+  ${setRow(_t('Animacja akcji'),setSeg("setAnimPref(#)",[['1',_t('Wł.')],['0',_t('Wył.')]],uiPref('anim','1')))}
+  ${setRow(_t('Domyślna szybkość meczu'),setSeg("setSpeedPref(#)",SET_SPEEDS.map(([v,l])=>[String(v),l]),uiPref('speed',String(ui.speed||1600))))}
   <details style="margin-top:12px"><summary>${_t('Kolejność menu bocznego')}</summary><p class="small mut">${_t('Na komputerze możesz po prostu przeciągać pozycje w menu po lewej. Tutaj — strzałkami (działa też na telefonie).')}</p>
    ${G.map(([g,ks])=>`<div class="small mut" style="margin-top:6px">${_t(g)}</div>${ks.map(k=>`<div class="res row small" style="gap:6px"><span>${NAV_L[k]}</span><span class="sp"></span><button class="ghost sm" onclick="navStep('${k}',-1)">▲</button><button class="ghost sm" onclick="navStep('${k}',1)">▼</button></div>`).join('')}`).join('')}
    <button class="ghost sm" style="margin-top:8px" onclick="navReset()">${_t('Przywróć domyślną kolejność')}</button></details></div>`;}

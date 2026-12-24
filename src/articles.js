@@ -36,7 +36,7 @@ function aArticle(x){const key=(x.d||'')+'|'+aPlain(x.t);const {r,pick}=aRng(key
     out.lead=aL(`${aPlain(x.t)}. ${pick(['Cenne zwycięstwo','Ważny krok w turnieju','Potwierdzenie dobrej formy'])} — ${W0}.`,`${aPlain(x.t)}. ${W0} ${pick(['add a valuable win','take a step forward in the tournament','confirm their good form'])}.`);
     const st=aSets(x.nt.sets,H,A,pick);if(st)out.p.push(st);
     out.p.push(aL(`„${pick(['Drużyna zagrała z charakterem','Każdy mecz w tym turnieju to walka','Jesteśmy na dobrej drodze'])}” — ocenił selekcjoner zwycięzców.`,`“${pick(['The team showed real character','Every match in this tournament is a battle','We are on the right track'])},” said the winning head coach.`));
-    out.btn=[aL('Reprezentacja','National team'),"aClose();ui.sub=ui.sub||{};ui.sub.kadra='k';go('kadra')"];return out;}
+    out.btn=[aL('Reprezentacja','National team'),'aClose();ntTab()'];return out;}
   if(x.champ){const C=natN(x.champ);out.title=aL(`${x.cn}: ${C} ze złotym medalem`,`${x.cn}: gold for ${C}`);
     out.lead=aL(`Reprezentacja — ${C} — wygrała turniej ${x.cn} i sięgnęła po złoty medal.`,`${C} won the ${x.cn} and took the gold medal.`);
     out.p.push(aL(pick(['Finał stał na wysokim poziomie, a zwycięzcy w kluczowych momentach byli skuteczniejsi w ataku i lepiej bronili.','Droga do złota nie była łatwa, ale drużyna rosła z meczu na mecz.','Trener zwycięzców podkreślał po finale siłę zespołu i atmosferę w szatni.']),pick(['The final was high quality, with the winners sharper in attack and defence at the key moments.','The road to gold wasn\'t easy, but the team grew match by match.','The winning coach praised the squad\'s strength and the dressing-room spirit.'])));

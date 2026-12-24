@@ -10,6 +10,7 @@
     "productName": "Golden Set",
     "files": [
       "main.js",
+      "bezp.js",
       "preload.js",
       "www/**/*"
     ],
@@ -18,7 +19,8 @@
       "enableNodeOptionsEnvironmentVariable": false,
       "enableNodeCliInspectArguments": false,
       "enableEmbeddedAsarIntegrityValidation": true,
-      "onlyLoadAppFromAsar": true
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
     },
     "asarUnpack": [
       "node_modules/steamworks.js/**"
@@ -61,7 +63,11 @@
     }
   },
   "dependencies": {
-    "electron": "^45.3.3",
-    "steamworks.js": "^0.4.0"
-  }
+    "steamworks.js": "0.4.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.1"
+  },
+  "private": true
 }

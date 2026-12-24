@@ -1,0 +1,15 @@
+// Zasady z desktop/bezp.js sprawdzone także dla ścieżek Windows (gra działa na Windows, a testy na Linuksie). Uruchom: node tests/bezp.js
+const S=require('../desktop/bezp.js');const W=require('path').win32,P=require('path').posix;let zle=0,n=0;const T=(a,b,m)=>{n++;if(JSON.stringify(a)!==JSON.stringify(b)){zle++;console.log('✗',m,'→',a);}};
+const R='C:\\Gra\\resources\\app.asar\\www',Q='/gra/www';
+for(const x of ['/index.html','/3d/m3d.js','/icon-512.png'])T(S.inDir(R,x,W),R+x.replace(/\//g,'\\'),'dobry plik '+x);
+for(const x of ['/../main.js','/..\\main.js','\\..\\..\\x','/3d/../../x','/../www-obcy/x','C:\\Windows\\win.ini','/C:/Windows/win.ini','/x.png::$DATA','/index.html:ads','/con','/CON.png','/3d/aux.js','/nul','/com1.txt','/x.png.','/x.png ','/..','/.','','/a\0b.png','/a\nb.png','/?x','/"x','/<x>'])T(S.inDir(R,x,W),null,'Windows '+JSON.stringify(x));
+T(S.inDir(R,'\\\\serwer\\udzial\\x.png',W),R+'\\serwer\\udzial\\x.png','adres sieciowy zostaje w folderze gry');
+for(const x of ['/../x','/a/../../x','/..'])T(S.inDir(Q,x,P),null,'Linux '+x);
+T(S.urlPath('app://gra/%'),null,'zły zapis procentowy');T(S.urlPath('app://gra/a%00b'),null,'bajt zerowy');T(S.urlPath('app://gra/'),'/index.html','strona główna');
+for(const u of ['https://github.com/matrixi96/volley-manager/issues/new?title=a','https://matrixi96.github.io/volley-manager/','https://store.steampowered.com/app/1234/Golden_Set/'])T(S.extOk(u),true,u);
+for(const u of ['http://github.com/matrixi96/x','https://github.com/matrixi96','https://github.com/matrixi96evil/x','https://github.com/x/matrixi96/','https://github.com/matrixi96/../x/y','https://github.com:444/matrixi96/x','https://a@github.com/matrixi96/x','https://github.com.x.pl/matrixi96/x','https://gіthub.com/matrixi96/x','https://store.steampowered.com/linkfilter/?u=x','file:///c:/x','javascript:1','data:,x','steam://x','ms-settings:','',null,'https://github.com/matrixi96/x?'+'a'.repeat(9999)])T(S.extOk(u),false,'obcy '+String(u).slice(0,60));
+for(const x of ['vm_save_v2.json','vm_save_v2_slot6.json'])T(S.saveNameOk(x),true,x);for(const x of ['con.json','NUL.json','lpt9.json','a.b.json','a/b.json','a\\b.json','.json','a.json\n','a.json ',7,null,{}])T(S.saveNameOk(x),false,'zapis '+x);
+for(const x of ['','x','[]','null','MZ{}','{}x'])T(S.saveDataOk(x),false,'treść '+x);T(S.saveDataOk('{}'),true,'{}');
+const A=[{x:0,y:0,width:1920,height:1040}];T(S.winState(null,A),{width:1440,height:900},'okno null');T(S.winState({width:1e12,height:'x',x:NaN,y:{}},A),{width:1440,height:900},'okno śmieci');T(S.winState({width:1200,height:800,x:50,y:60},A),{width:1200,height:800,x:50,y:60},'okno dobre');T(S.winState({width:1200,height:800,x:5000,y:60},A),{width:1200,height:800},'okno na odłączonym monitorze');
+for(const u of ['app://gra/index.html'])T(S.gameUrl(u),true,u);for(const u of ['app://obcy/index.html','https://gra/','app://gra.x/','app:gra'])T(S.gameUrl(u),false,u);
+console.log(zle?`SĄ BŁĘDY: ${zle} z ${n}`:`Zasady bezpieczeństwa OK (${n})`);process.exit(zle?1:0);

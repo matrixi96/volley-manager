@@ -7,7 +7,8 @@ const KEY='vm_save_v2';
 // a kolory tylko postać #rrggbb. Dzięki temu cudzy, spreparowany kod zapisu nie uruchomi żadnego skryptu.
 const SAN_ID=new Set(['id','idx','tm','team','ti','pid','op','k','slot','sub','share','fee','tab','key','role','pos','cat','type','lg']);
 const SAN_COL=/^(color|colour|c1|c2|c3|bg|col|acc)$/;
-function sanStr(s){return s.replace(/[<>"'`;=\\]/g,'');}
+// & przed literą lub # to początek kodu znaku (&#39 = apostrof) — odstęp po nim zamienia go w zwykły tekst
+function sanStr(s){return s.replace(/[<>"'`;=\\]/g,'').replace(/&(?=[#\w])/g,'& ').replace(/[\u0000-\u0008\u000b-\u001f\u202a-\u202e\u2066-\u2069]/g,'');}
 function sanSave(o,k,d){d=d||0;if(d>40)return undefined;if(typeof o==='string'){
     if(SAN_COL.test(k||'')&&!/^#[0-9a-fA-F]{3,8}$/.test(o))return undefined;
     if(SAN_ID.has(k)&&!/^[\w\-.:#|ąćęłńóśźżĄĆĘŁŃÓŚŹŻ ]*$/.test(o))return undefined;

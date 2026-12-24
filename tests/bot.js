@@ -50,12 +50,12 @@ const FILE='file://'+path.resolve(__dirname,'..','index.html');
         if(!best)break;const before=me.players.length;makeOffer(best.p.id,best.fee,best.w,2);ui.tmsg=null;if(myTeam().players.length>before){window.__mk.buys++;window.__mk.spent+=best.fee;window.__mk.log.push(`${d} ${best.p.last} (${best.p.pos}, ${rating(best.p)}, +${best.gain}) ${best.from>=0?TEAMS[best.from].short:'wolny'} ${Math.round(best.fee/1e3)}k/${Math.round(best.w/1e3)}k`);SAVE.lineup=autoLineup(myTeam());}else break;}
     }catch(e){window.__mk.err=e.message;}};
     window.__decide=function(m,att){const box=document.getElementById('botbox');let h='';try{h=mailBodyHtml(m);}catch(e){return 'wyjatek: '+e.message;}box.innerHTML=h;
-      const bs=[...box.querySelectorAll('button[onclick]')].filter(x=>!x.disabled);if(!bs.length)return 'brak przycisków';
-      const act=bs.filter(x=>{const o=x.getAttribute('onclick');return !/^\s*(ui\.[a-zA-Z]+=[^;]+;)*\s*go\(/.test(o)&&!/openCard\(|openPop\(/.test(o);});
+      const bs=[...box.querySelectorAll('button[data-onclick]')].filter(x=>!x.disabled);if(!bs.length)return 'brak przycisków';
+      const act=bs.filter(x=>{const o=x.getAttribute('data-onclick');return !/^\s*(ui\.[a-zA-Z]+=[^;]+;)*\s*go\(/.test(o)&&!/openCard\(|openPop\(/.test(o);});
       if(act.length){const pick=act[(att+((window.__R=window.__R||{})[m.id]??=Math.floor(Math.random()*act.length)))%act.length];try{pick.click();}catch(e){return 'wyjatek: '+e.message;}return 'klik: '+pick.textContent.trim().slice(0,40);}
       // tylko nawigacja: przejdź i poszukaj przycisku z identyfikatorem sprawy
       try{bs[0].click();}catch(e){}const id=(m.b||{}).id;const app=document.getElementById('app');
-      const cand=id?[...app.querySelectorAll('button[onclick]')].filter(x=>x.getAttribute('onclick').includes(id)):[];
+      const cand=id?[...app.querySelectorAll('button[data-onclick]')].filter(x=>x.getAttribute('data-onclick').includes(id)):[];
       if(cand.length){const pick=cand[(att+Math.floor(Math.random()*cand.length))%cand.length];try{pick.click();}catch(e){return 'wyjatek: '+e.message;}return 'zakładka: '+pick.textContent.trim().slice(0,40);}
       return 'nawigacja bez decyzji';};
     // ---------- zdrowie świata po sezonie (długie kariery) ----------

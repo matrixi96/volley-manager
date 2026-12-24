@@ -5,7 +5,7 @@ const FP={ok:false,root:[],nat:{},dir:''};
     if(FP.ok&&typeof render==='function'&&SAVE&&SAVE.team!=null)try{render();}catch(e){}}).catch(()=>{});}catch(e){}})();
 function fpCount(){return FP.root.length+Object.values(FP.nat).reduce((a,x)=>a+x.length,0);}
 function fpPick(p){const L=(p.nat&&FP.nat[p.nat]&&FP.nat[p.nat].length?FP.nat[p.nat]:FP.root.length?FP.root:Object.values(FP.nat).flat());if(!L.length)return null;return L[strSeed('fp'+p.id)%L.length];}
-{const _pf=pFace;pFace=function(p,size){if(FP.ok&&p&&!p.jr){const f=fpPick(p);if(f){const z=size||36;return `<img class="face fphoto" src="twarze/${encodeURI(f)}" width="${z}" height="${z}" alt="" loading="lazy" onerror="this.outerHTML=''">`;}}return _pf.apply(this,arguments);};}
+{const _pf=pFace;pFace=function(p,size){if(FP.ok&&p&&!p.jr){const f=fpPick(p);if(f){const z=size||36;return `<img class="face fphoto" src="twarze/${f.split('/').map(encodeURIComponent).join('/')}" width="${z}" height="${z}" alt="" loading="lazy" onerror="this.outerHTML=''">`;}}return _pf.apply(this,arguments);};}
 // informacja w „Ustawienia i zapis gry” (tylko wersja PC)
 function fpCard(){if(typeof location==='undefined'||location.protocol!=='app:')return '';const n=fpCount();
   return `<div class="card"><h2>Zdjęcia twarzy</h2><p class="small">${n?`Znaleziono <b>${n}</b> ${n===1?'zdjęcie':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'zdjęcia':'zdjęć'} — zawodnicy mają zdjęcia zamiast rysunków.`:'Brak zdjęć — zawodnicy mają rysowane twarze.'}</p>

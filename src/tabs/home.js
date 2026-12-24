@@ -15,7 +15,7 @@ function ptFeed(){const out=[];const s=S();
     out.push({d:L.d||today(),k:'Mecz',big:1,score:{h:L.h,a:L.a,sw:L.sw},t:`${esc(TEAMS[L.h]?TEAMS[L.h].name:'')} – ${esc(TEAMS[L.a]?TEAMS[L.a].name:'')}`,b:w?'Wygrana — drużyna idzie za ciosem.':'Porażka — trzeba wyciągnąć wnioski.',go:"go('kalendarz')"});}
   // reprezentacje: ostatnie wyniki turniejów
   if(s&&s.nt)for(const cp of s.nt.comps){const done=cp.gm.concat(cp.ko).filter(x=>x.res&&x.d<=today()).sort((a,b)=>a.d<b.d?1:-1).slice(0,3);
-    for(const x of done)out.push({d:x.d,k:'Reprezentacja',nt:{h:x.h,a:x.a,sw:x.res.sw},t:`${cp.n}: ${esc(natN(x.h))} ${x.res.sw.join(':')} ${esc(natN(x.a))}`,go:"ui.sub=ui.sub||{};ui.sub.kadra='k';go('kadra')"});
+    for(const x of done)out.push({d:x.d,k:'Reprezentacja',nt:{h:x.h,a:x.a,sw:x.res.sw},t:`${cp.n}: ${esc(natN(x.h))} ${x.res.sw.join(':')} ${esc(natN(x.a))}`,go:'ntTab()'});
     if(cp.champ)out.push({d:cp.koD[2],k:'Reprezentacja',ic:'🏅',champ:cp.champ,cn:cp.n,t:`${cp.n}: złoto — ${esc(natN(cp.champ))}`,go:"go('kadra')"});}
   // social media klubu
   try{const S0=SOC();if(S0)for(const p of S0.feed.slice(0,5))out.push({d:p.d,k:'Social media',ic:p.ic||'📣',t:esc(String(p.t).slice(0,120)),b:`❤ ${(p.likes||0).toLocaleString('pl-PL')}`,go:`socOpen(${p.id})`});}catch(e){}
@@ -56,7 +56,7 @@ function ptRival(){const c=myNext();if(!c||c.h==null)return '';const op=c.h===SA
   const dd=daysBetween(today(),c.d||today());
   return ptCard('Raport o następnym rywalu',`<div class="ptriv">${teamCrest(op,40)}<div><b>${esc(T.name)}</b> <span class="mut small">(${LANG==='en'?(c.h===SAVE.team?'H':'A'):(c.h===SAVE.team?'D':'W')})${dd>0?` · za ${dd} dni`:dd===0?' · dziś':''}</span><div class="small mut">${pos||`siła składu ${teamStrength(T)}`}</div></div></div>
    <div class="ptrow"><span class="mut small">Forma</span><span class="hvf">${f.map(w=>`<i class="${w?'w':'l'}">${w?'W':'P'}</i>`).join('')||'<span class="small mut">brak meczów</span>'}</span></div>
-   <div class="ptrow"><span class="mut small">Styl gry</span><b class="small">${st.serve===2?'mocna zagrywka':st.serve===0?'bezpieczna zagrywka':'zagrywka zrównoważona'}${st.dist!=null?` · ${['rozegranie szybkie','rozegranie zrównoważone','gra przez skrzydła'][st.dist]||''}`:''}</b></div>`,['Analiza',"go('home');setTimeout(()=>{const e=document.querySelector('.hvriv');if(e)e.scrollIntoView({behavior:'smooth'});},50)"]);}
+   <div class="ptrow"><span class="mut small">Styl gry</span><b class="small">${st.serve===2?'mocna zagrywka':st.serve===0?'bezpieczna zagrywka':'zagrywka zrównoważona'}${st.dist!=null?` · ${['rozegranie szybkie','rozegranie zrównoważone','gra przez skrzydła'][st.dist]||''}`:''}</b></div>`,['Analiza','homeRiv()']);}
 function ptData(){const s=S();let txt='Dane pojawią się po pierwszych meczach.',tone='';try{const ts=s.ts||{};const my=ts[SAVE.team];if(my&&my.att>0){const ids=curIds();let A=0,K=0,Rc=0,RP=0;for(const i of ids){const x=ts[i];if(!x)continue;A+=x.att;K+=x.kill;Rc+=x.rec;RP+=x.recPos;}
     const myA=my.kill/my.att*100,lgA=K/Math.max(1,A)*100,myR=my.recPos/Math.max(1,my.rec)*100,lgR=RP/Math.max(1,Rc)*100;const dA=myA-lgA,dR=myR-lgR;
     tone=dA+dR>3?'good':dA+dR<-3?'bad':'';txt=`Skuteczność ataku <b>${myA.toFixed(1)}%</b> (liga ${lgA.toFixed(1)}%) · przyjęcie <b>${myR.toFixed(0)}%</b> (liga ${lgR.toFixed(0)}%). ${dA+dR>3?'Gramy wyraźnie powyżej średniej ligi.':dA+dR<-3?'Odstajemy od średniej ligi — warto poprawić atak lub przyjęcie.':'Jesteśmy w okolicach średniej ligi.'}`;}}catch(e){}
@@ -112,3 +112,5 @@ teamModal=function(){const i=ui.teamPop;const t=TEAMS[i];if(!t){ui.teamPop=null;
   const c5=`<div class="card ptc"><div class="pth">Podstawowy skład</div><div class="totr tvtotr">${st7.filter(x=>x.p).map(({p,ps})=>`<div onclick="openPop('${p.id}')">${pFace(p,40)}<b>${esc(p.last)}</b><small>${pTag(ps)} · ${rating(p,ps)}</small></div>`).join('')}</div>
     ${trs.length?`<div class="pth" style="margin-top:12px">Transfery z Twoim klubem</div>${trs.map(x=>`<div class="ptrow"><span>${x.inn?'➡️ do nas':'⬅️ od nas'}: <b>${esc(x.nm)}</b></span><span class="mut small">${fmtShort(x.d)} · ${x.fee?fmt(x.fee):'—'}</span></div>`).join('')}`:''}</div>`;
   return `<div class="modal tvmodal" onclick="if(event.target===this){ui.teamPop=null;render()}"><div class="tvcard">${head}<div class="tvgrid"><div>${c1}${c5}</div><div>${c2}</div><div>${c3}</div><div>${c4}</div></div></div></div>`;};
+
+function homeRiv(){go('home');setTimeout(()=>{const e=document.querySelector('.hvriv');if(e)e.scrollIntoView({behavior:'smooth'});},50);}
